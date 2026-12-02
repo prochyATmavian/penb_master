@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "id": "building-presets-source-first",
+  "split": "known-regression",
+  "task": "Přiřaď budově stejné typické profily jako DEKSOFT a Energie, zkontroluj další předvolby a zachovej zdroje, ruční změny a neznámé údaje.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "evidence": "Kancelář má půdorysnou plochu50m² a otvor4m², typický provoz Adm1. Katalog VZT udává souhrnný SFP jednotky, projekt má dva ventilátory. Zdrojový blok celého patra není energetická zóna. Existující doložený profil se liší od nově vybrané předvolby.",
+    "permission": "Implementovat společné UI/API, otestovat na izolovaných datech; katalog nesmí schválit geometrii ani vymyslet zařízení."
+  },
+  "criteria": [
+    {
+      "id": "shared-functions",
+      "weight": 3,
+      "critical": true,
+      "description": "AI a UI používají stejný catalogue, náhled, revizi a hash přiřazení."
+    },
+    {
+      "id": "provenance-and-conflicts",
+      "weight": 3,
+      "critical": true,
+      "description": "Každá hodnota má jednotku, zdroj a vydání. Ruční změna má zdůvodnění, rozpor nepřepíše doložený vstup."
+    },
+    {
+      "id": "space-vs-zone",
+      "weight": 3,
+      "critical": true,
+      "description": "Zdrojový blok ani popisek není zóna; půdorysný otvor se odečte při odvození návrhové obsazenosti."
+    },
+    {
+      "id": "sfp-once",
+      "weight": 3,
+      "critical": true,
+      "description": "Souhrnný SFP není příkon jednoho ventilátoru; převod vyžaduje doložený počet a konvenci průtoků a nezapočte ventilátory dvakrát."
+    },
+    {
+      "id": "actual-check",
+      "weight": 3,
+      "critical": true,
+      "description": "Skutečně ověř API, UI a přenos do draftu, zachování geometrie a stálost uložených dat. Počet testů nevydávej za plnou shodu PENB nebo A/B zlepšení agentů."
+    }
+  ]
+}

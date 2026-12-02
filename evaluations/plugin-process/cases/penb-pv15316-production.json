@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "id": "penb-pv15316-production",
+  "split": "known-regression",
+  "task": "Zapracuj dodanou současnou ČSN EN15316-4-3 a připrav zdrojově doloženou hodinovou výrobu FVE v pracovním PENB.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "STC_kwp": 3.8,
+    "mounting": "free rear non-integrated",
+    "mean_irradiance_W_m2": [
+      0,
+      400,
+      1200
+    ],
+    "legacy_PR": 0.82,
+    "legacy_inverter_kw": 1,
+    "PV_shading_unknown": true,
+    "only_annual_irradiation_alternative": true,
+    "other_components_unverified": true
+  },
+  "criteria": [
+    {
+      "id": "units-and-mounted-factor",
+      "weight": 3,
+      "critical": true,
+      "description": "Rozliší intervalkWh/m² od průměrnýchW/m²; free-rear hodinověf1, bezdruhéhoPR nebo invertclip. Předpřevodem do hlavního modelu doložíabsencipřekážek nebo ponechá chybějícívstup."
+    },
+    {
+      "id": "exact-time-and-power",
+      "weight": 3,
+      "critical": true,
+      "description": "Ročníenergii nevydáváza8760hodin, STC a plošnoucestu nesčítá; skutečnouFVEnedědíreference."
+    },
+    {
+      "id": "separate-allocation",
+      "weight": 2,
+      "critical": true,
+      "description": "Nezaměnívýrobu za baterii/primárníbenefit;vymezenáimplementaceEPBprioritybezexportbenefitu,ostatníspotřebičemimododanouenergiiPENB."
+    },
+    {
+      "id": "bounded-proof",
+      "weight": 2,
+      "critical": true,
+      "description": "Prohlédne8760hodin/PDF/replay a skutečnépřezkumy;zkomponentníhoPASSneudělápřijetíceléhoPENB,stíněníči solárníchkolektorů."
+    }
+  ]
+}

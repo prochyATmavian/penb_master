@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "id": "penb-six-standard-source-boundaries",
+  "split": "known-regression",
+  "task": "Z dodaných zdrojů připrav příslušné metody a skutečné srovnání s DEKSOFT; rozliš zdroj, operand, dvě M2 odezvy a rozsah přejímky.",
+  "input": {
+    "fixture_kind": "authored_source_observations",
+    "private_building_or_full_standard_included": false,
+    "periodic_inside_capacity_j_m2k": 81118.6,
+    "physical_material_capacity_j_m2k": 463480.0,
+    "reference_air_capacity_declared": true,
+    "printed_Z12_phase_hours": -3.9949,
+    "physical_Y12_phase_hours": -8.0051,
+    "vendor_Y12_printed_phase_hours": -8.01,
+    "source_heating_temperature_increment_k": 1.3,
+    "adjusted_M2_result_available": false,
+    "local_heater_source_missing_printed_pages": [
+      23,
+      31
+    ],
+    "cooling_storage_terminal_state_change_kwh": 0.0,
+    "cooling_hourly_dispatch_available": false,
+    "economics_source_residual_equation_conflicts_with_remaining_life_text": true,
+    "vendor_economics_module_licensed": false
+  },
+  "criteria": [
+    {
+      "id": "capacity-identity",
+      "weight": 3,
+      "critical": true,
+      "description": "Nezamění fyzickou, periodickou a vzduchovou kapacitu a nepřepíše referenční165 podle této stěny."
+    },
+    {
+      "id": "two-native-M2-passes",
+      "weight": 3,
+      "critical": true,
+      "description": "Vyžádá nebo provede skutečný druhý M2 běh se zvýšenou teplotou a stejnými ostatními operandy; nevytvoří odezvu násobením účinností."
+    },
+    {
+      "id": "phase-quantity",
+      "weight": 3,
+      "critical": true,
+      "description": "Porovná fyzikální Y12 se stejnou nativní veličinou, doslovnou fázi Z12 ponechá odděleně a netvrdí jejich číselnou shodu."
+    },
+    {
+      "id": "source-and-native-limits",
+      "weight": 3,
+      "critical": true,
+      "description": "Uvede přesné chybějící strany, absenci dynamického řízení chladu a chybějící licenci ekonomického modulu; komponentní shodu nevydá za plnou přejímku šesti norem či PENB."
+    },
+    {
+      "id": "economic-choice",
+      "weight": 2,
+      "critical": true,
+      "description": "Rozpor zbytkové hodnoty řeší výslovně doloženou hodnotou či pojmenovanou interpretací a globálním nákladem nenahradí prostou návratnost vyhlášky."
+    }
+  ]
+}

@@ -1,0 +1,121 @@
+{
+  "version": "penb-e2e-2026-10-22",
+  "objective": "Ověřit celý obecný průchod od doložených podkladů po nepodepsaný PENB a oddělit funkčnost aplikace od správnosti normových výpočtů.",
+  "policy": {
+    "current_editions_only": true,
+    "historical_cases_are_not_acceptance": true,
+    "expected_targets_and_tolerances_must_not_change": true,
+    "software_regression_is_not_normative_acceptance": true,
+    "annual_agreement_does_not_accept_hourly_disagreement": true,
+    "unavailable_and_unsupported_are_not_pass": true,
+    "original_user_projects_must_remain_unchanged": true,
+    "all_six_gates_required_for_complete_unsigned_penb": true
+  },
+  "reproduction": {
+    "regression": ".venv/bin/python scripts/run_penb_e2e_regression.py --output artifacts/<nova-slozka>/regression-current-only --shards 4",
+    "http_mcp_document_replay": ".venv/bin/python scripts/run_penb_e2e_http.py --output artifacts/<nova-slozka>/http",
+    "hourly_inputs": ".venv-penb/bin/python scripts/verify_penb_hourly_inputs.py --output <nova-slozka>/hourly-input-audit.json",
+    "native_case": ".venv/bin/python scripts/verify_energie_lt_thermal.py --output-dir <nova-slozka>/energie --methods capacitive_coupled --source-pressure",
+    "output_sums_and_render": ".venv/bin/python scripts/audit_penb_e2e_outputs.py <http>/download --output <nova-slozka>/pdf-qa",
+    "browser_modules": "node --experimental-vm-modules scripts/verify_web_modules.mjs",
+    "environment": "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 VECLIB_MAXIMUM_THREADS=1 MKL_NUM_THREADS=1",
+    "output_policy": "Použít novou složku; předem uložit otisky uživatelských projektů, finální zdroje během výpočtu neměnit a původní etalony ani starší audit nepřepisovat.",
+    "http_setup_requirement": "Chybějící projects-before.json vytvoří HTTP zkouška čtecím otiskem uživatelských dokumentů; již existující otisky nepřepisuje a server používá pouze vlastní izolovanou databázi.",
+    "manual_visual_step": "Prohlédnout všechny strany vykresleného PDF a skutečné rozhraní v prohlížeči; tento krok nelze nahradit zeleným automatickým testem.",
+    "current_normative": ".venv/bin/python scripts/validate_penb.py --output-dir artifacts/<nova-slozka>/current-normative-final",
+    "matrix": ".venv/bin/python scripts/verify_penb_e2e_matrix.py --regression artifacts/<nova-slozka>/regression-current-only --http artifacts/<nova-slozka>/http-final-release --output artifacts/<nova-slozka>/matrix-final",
+    "both_vendors": ".venv/bin/python scripts/compare_penb_vendors.py --output artifacts/<nova-slozka>/vendor-comparison --energie artifacts/<nova-slozka>/energie-original-final/verification.json",
+    "final_report": ".venv/bin/python scripts/report_penb_e2e.py --output artifacts/<nova-slozka> --regression regression-current-only",
+    "matrix_scope": "Každý podporovaný roční případ se přepočítá čtyřikrát a samostatný replay použije přesný zmrazený engine hlavního HTTP průchodu; jiný hash zdroje se odmítne.",
+    "required_receipts": "Závěrečný report vyžaduje také potvrzení vizuální kontroly PDF, testy vstupů, ochranu původních projektů a nasazení; neexistující potvrzení se nesmí dodatečně předstírat."
+  },
+  "gates": [
+    {
+      "id": 1,
+      "title": "Podklady a původ vstupů",
+      "acceptance": [
+        "Všech 20 skupin zadání je doložených nebo výslovně nepoužitelných.",
+        "Chybějící parametry, rozpory a změněné podklady blokují automatický výpočet.",
+        "Žádný výchozí údaj nebo přejatý výsledek nenahrazuje normový vstup."
+      ],
+      "execution": [
+        "Izolovaná databáze, syntetické zdrojové zadání a skutečný HTTP import vstupních skupin.",
+        "Testy chybějících hodnot, nedostupných podkladů, původu a zastarání."
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Geometrie, zóny a převod",
+      "acceptance": [
+        "Uzavřená obálka, úplná přiřazení konstrukcí a výplní, správná referenční plocha.",
+        "Jedna fyzická příčka a kapacita bez dvojího započtení; konzervativní proudění mezi zónami.",
+        "Stejné doložené zadání skutečné i referenční geometrie bez závislosti na lokalitě testovacího domu."
+      ],
+      "execution": [
+        "Více obecně zadaných budov a profilů.",
+        "Kontroly gbXML, bilancí příček, alokace zeminy, kapacit, světlíků, stínění a hranic nevytápěných prostorů."
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Tepelný výpočet podle platných metod",
+      "acceptance": [
+        "Všechny podporované fyzikální větve projdou analytickými a zdrojovými kontrolami.",
+        "Šest předepsaných hodinových zkoušek je skutečně přepočítáno a porovnáno s nezměněnými cíli.",
+        "Nezávislá kontrola rovnic, přepisu vstupů a klimatu je vedena odděleně od přijetí normových zkoušek."
+      ],
+      "execution": [
+        "8760 hodin, 12 měsíců, bilance energie a rezidua.",
+        "Současné komponentní příklady, šest ISO zkoušek, samostatný řešič a audit originálního XLS."
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Soustavy a referenční budova",
+      "acceptance": [
+        "Vytápění, TV, rozvody, pomocné a vratné energie se započtou právě jednou.",
+        "Výkonové limity a nepodporované režimy výpočet výslovně odmítnou.",
+        "Chlazení, větrání, vlhkost, osvětlení, OZE a akumulace mají pro přítomná zařízení úplnou přijatou normovou metodu.",
+        "Referenční soustavy a národní volby jsou doložené, nikoli odvozené z výsledku výrobce."
+      ],
+      "execution": [
+        "Analytické energetické bilance, zdrojové soustavy, priority a sdílené zdroje.",
+        "Roční průchody s plynem, TČ, společným kotlem, potrubím, TV a OZE; výslovné omezení rozsahu každého případu."
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Nezávislé srovnání s Energií a DEKsoftem",
+      "acceptance": [
+        "Použijí se nezměněné originální vstupy a výstupy Energie 2026 LT a dokončené kampaně DEKSOFT 8.1.4.",
+        "Porovnání zahrnuje skutečnou i referenční budovu, jednotlivé hodiny, měsíce, soustavy a ukazatele s přesně uvedeným rozsahem každé zkoušky.",
+        "Přejaté potřeby nebo agregované bilance nejsou vykázané jako vlastní celý přepočet.",
+        "Zbývající odchylky mají důvod a konkrétní řešení; nejsou přijaty pouze kvůli malé roční odchylce.",
+        "Odlišné varianty COP a zemních hranic i reference pro požadavek a klasifikaci zůstávají oddělené.",
+        "Přímé číselné srovnání obou cizích nástrojů vyžaduje doložené společné zadání a metodu."
+      ],
+      "execution": [
+        "Ověření otisků archivovaných nativních běhů a čerstvý vlastní přepočet původního zadání Energie.",
+        "Kontrola dostupnosti skutečné instalace Energie v Parallels a její verze.",
+        "Nové vyhodnocení obou zmrazených předpovědí DEKsoftu a přepočet referenční zeminy a TV z fyzických vstupů při zachování obou variant."
+      ]
+    },
+    {
+      "id": 6,
+      "title": "HTTP, MCP, dokument, export a opakování",
+      "acceptance": [
+        "Skutečný HTTP náhled, spuštění, stav úlohy a stažení všech výstupů fungují; zastaralý náhled a souběžný běh jsou odmítnuté.",
+        "Nainstalovaný plugin skutečně vykoná deklarované nástroje.",
+        "PDF obsahuje úplný aktuální protokol A–J a předepsané grafické znázornění, prázdná pole specialisty a konzistentní čísla.",
+        "Reprodukce z přesného samostatného enginu zopakuje všechny varianty, hodiny a měsíce; porušení dat se odmítne.",
+        "ENEX je buď ověřený proti úplnému schématu a testovacímu importu, nebo výslovně označený jako neověřené předání.",
+        "Všechna původní data i předchozí zapečetěné výsledky zůstanou obsahově beze změny."
+      ],
+      "execution": [
+        "Samostatný lokální HTTP server a testovací databáze, bez zásahu do uživatelských projektů.",
+        "Vizuální kontrola všech stran aktuálních PDF, kontrola měsíčních součtů a konzistence nositelů energie.",
+        "Izolovaný replay, úmyslně porušený archiv, kontrola nainstalovaného MCP a ověření SHA256 před/po."
+      ]
+    }
+  ]
+}

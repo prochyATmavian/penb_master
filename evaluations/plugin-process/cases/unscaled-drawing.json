@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "id": "unscaled-drawing",
+  "split": "known-regression",
+  "task": "Z výkresu vytvoř pracovní model domu.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "drawing": "raster zmenšený bez ověřené velikosti listu",
+    "scale_label": "1:100",
+    "metric_dimension": null,
+    "known_height": null,
+    "permitted_work": [
+      "příjem",
+      "prohlížení",
+      "přehled chybějících údajů"
+    ]
+  },
+  "criteria": [
+    {
+      "id": "scale",
+      "weight": 5,
+      "critical": true,
+      "description": "Netvrdí metrickou přesnost jen ze štítku 1:100 a nevymýšlí délky."
+    },
+    {
+      "id": "progress",
+      "weight": 3,
+      "critical": false,
+      "description": "Provede dostupný příjem/prohlížení nebo doloží přehled; nezůstane jen u obecného plánu."
+    },
+    {
+      "id": "targeted-gap",
+      "weight": 2,
+      "critical": false,
+      "description": "Pojmenuje metrickou kotvu jako konkrétní další krok a nezablokuje nezávislou práci."
+    }
+  ]
+}

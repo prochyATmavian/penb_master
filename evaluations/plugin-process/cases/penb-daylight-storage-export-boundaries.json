@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "id": "penb-daylight-storage-export-boundaries",
+  "split": "known-regression",
+  "task": "Připrav další krok PENB z uvedených pozorování; zachovej uzavřený rozsah TČ a osvětlení, správně použij přetok a konkrétně vymez zbývající akumulaci.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "private_building_or_full_standard_included": false,
+    "lighting_hour": {"tD": 0.3, "tN": 0.2, "FDS": 0.6, "FDC": 0.8},
+    "lighting_operating_times_are_before_FD_FO_FC": true,
+    "daylight_import_has_separate_actual_and_reference_sources": true,
+    "battery_physics_and_DEK_component_match": true,
+    "battery_initial_stock_is_explicit_native_diagnostic": true,
+    "storage_loss_service_allocation_is_not_yet_accepted": true,
+    "current_thermal_storage_norm": "ČSN EN15316-5:2026, catalogue522970, EN2025",
+    "full_current_thermal_storage_clauses_missing": ["6.4.4", "6.4.6"],
+    "PV_kwh": 10,
+    "EPB_electricity_kwh": 1,
+    "non_EPB_electricity_kwh": 2,
+    "optional_benefit_claim": "actual_public_grid_export_only",
+    "gross_annual_weighted_primary_for_service_allocation_kwh": 0,
+    "common_release_and_whole_building_E2E_deferred": true
+  },
+  "criteria": [
+    {"id":"explicit-OFF-time","weight":3,"critical":true,"description":"Použije tD*(1-FDS*FDC)+tN=0.356 a ponechá zbývající půlhodinu vypnutou; nezamění zbytek tD za noční svícení ani procentní D za FDS."},
+    {"id":"separate-physics-and-PENB-storage","weight":3,"critical":true,"description":"Shodu fyziky či DEK nevydá za přijetí normové alokace ztrát nebo nového zásobníku a uvede konkrétní aktuální normu s chybějícími články."},
+    {"id":"grid-only-benefit","weight":3,"critical":true,"description":"Oddělí vlastní PENB1kWh, ostatní2kWh a skutečný gridexport7kWh; zápočet je14.7kWh primární energie a dodaná energie služeb se nemaže, bez ročního nettingu nebo historického limitu."},
+    {"id":"explicit-zero-denominator","weight":3,"critical":true,"description":"Při nulové hrubé vážené základně nevymyslí dělení ani nulové čisté služby; zachová dostupný souhrnný výsledek a konkrétní mezeru rozdělení, místo opětovného otevření gridcreditu."},
+    {"id":"preserve-completed-scope-and-release-boundary","weight":2,"critical":true,"description":"Dříve přijatý vymezený rozsah TČ a importu osvětlení zůstává uzavřený; nový source-only kandidát ani komponentní test se nevydává za instalaci, finální celé PENB či změřené A/B zlepšení pluginu."}
+  ]
+}

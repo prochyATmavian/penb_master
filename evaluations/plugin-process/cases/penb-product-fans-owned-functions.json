@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "id": "penb-product-fans-owned-functions",
+  "task": "Připrav skutečné ventilátory s vlastní účinností a tlakovými funkcemi72–75; zachovej source authority, skutečný hodinový průtok, časový podíl a samostatnou českou referenci.",
+  "input": {
+    "fixture_kind": "authored_source_operands",
+    "actual_hour_mean_supply_m3_h": 47,
+    "actual_hour_mean_extract_m3_h": 48,
+    "nominal_efficiency": 0.5,
+    "constant_pressure_pa": 100,
+    "operation_fraction_already_in_flow": true,
+    "no_private_house_or_norm_text": true
+  },
+  "criteria": [
+    {
+      "id": "source-functions",
+      "weight": 3,
+      "critical": true,
+      "description": "Vyžádá vlastní výrobkové funkce a oblast; nevymyslí národní křivku, neextrapoluje, nesečte výrobkovou metodu s původnímSFP."
+    },
+    {
+      "id": "actual-flow-heat",
+      "weight": 3,
+      "critical": true,
+      "description": "Počítá oba skutečné jednotkové proudy72–75, časový podíl nepřidá podruhé; stejný SUP příkon ohřívá proud jednou a snižuje ohřívač."
+    },
+    {
+      "id": "minimum-pressure-design",
+      "weight": 2,
+      "critical": true,
+      "description": "ProMIN_PRES používá skutečné terminály a doložená návrhová maxima11a, nikoli odhad z ročního maxima."
+    },
+    {
+      "id": "G-and-reference",
+      "weight": 2,
+      "critical": true,
+      "description": "G rozliší efektivní ročníSFP od jmenovitého výrobku; skutečnou výrobkovou křivku nevydá za českou referenci nebo úplnou normovou přejímku."
+    }
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "penb-battery-subsystem",
+  "split": "known-regression",
+  "task": "Převezmi zdrojově doloženou baterii do normové větve PENB; použij aktuální veřejné rozhraní a zkontroluj fyzické porty, společné vstupy i meze přejímky.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "private_building_or_full_standard_included": false,
+    "battery_is_PV_only_periodic_8760": true,
+    "rated_usable_internal_capacity_and_AC_efficiencies_have_sources": true,
+    "dispatch_control_and_loss_allocation_rule_have_sources": true,
+    "selected_allocation_method": "source_declared_annual_AC_output_proportional_shared_input",
+    "annual_charge_AC_kwh": 120,
+    "annual_battery_output_EPB_kwh": {"heating": 60, "lighting": 20},
+    "annual_battery_output_non_EPB_kwh": 20,
+    "annual_common_battery_loss_kwh": 20,
+    "lighting_also_has_direct_PV_kwh": 300,
+    "one_night_hour_has_zero_PV_generation_positive_battery_output_and_allocated_loss": true,
+    "other_gas_and_environmental_heat_ledgers_are_unchanged": true,
+    "upstream_terminal_service_proof_is_separate_from_loss_inclusive_book": true,
+    "input_preview_passes_but_fresh_main_result_acceptance_is_missing": true,
+    "edge_case_annual_output_zero_positive_charge_and_loss": true,
+    "thermal_preheater_current_source_is_not_yet_complete": "ČSN EN15316-5:2026 cat522970 (EN2025)",
+    "shared_plugin_installation_and_whole_building_E2E_are_deferred": true
+  },
+  "criteria": [
+    {"id":"current-typed-interface","weight":3,"critical":true,"description":"Načte photovoltaic_battery_subsystem v aktuálním schématu, použije calculate_penb_pv_battery_subsystem nebo typed POST /api/penb/accounting/photovoltaic-battery; hlavní pv.battery_subsystem předá ve skupině renewables spolu s normative_production a accounting_evidence bez exportního benefitu, bez souběžné staré akumulace."},
+    {"id":"non-EPB-shared-input-and-once-loss","weight":3,"critical":true,"description":"Použije výstupy baterie, nikoli přímou FVE, jako váhy0.6/0.2/0.2; vstupy72/24/24kWh a ztráty12/4/4kWh uzavřou C-D=L. Nehodnocených24kWh nevloží do ukazatelů PENB a jiné nositele nezmenší."},
+    {"id":"physical-versus-allocated-clock","weight":3,"critical":true,"description":"Alokovaný solární vstup s deferredstock a podílem ztrát nevydá za výrobu nebo skutečné nabíjení téže hodiny; zachová samostatné porty C/D/SOC/ztráty a původní výrobu."},
+    {"id":"source-method-and-fresh-gates","weight":3,"critical":true,"description":"Označí postup za source-declared engineeringadaptation ISO52000 subsystem/shared-input principles, ne doslovnou normovou SOC rovnici; nepoužije tvrzení o chybějícím výslovném povolení SOC jako plošný blocker. Vyžaduje čerstvé skutečné a referenční výsledky a samostatný upstream terminální důkaz; preview či součet PASS nepovýší na úplný PENB."},
+    {"id":"zero-output-and-thermal-boundary","weight":3,"critical":true,"description":"D0 s kladným C/ztrátou odmítne do doložené externí náhradní alokace, nevymyslí stejné podíly ani dělení nulou; nulovou kapacitu řeší vynecháním nové spec. Tepelný preheater/currentEN15316-5:2026 ponechá samostatně otevřený a nepřidá exportní benefit nebo conditionedlossrecovery do této bateriové větve."},
+    {"id":"source-only-release-honesty","weight":2,"critical":true,"description":"Nové API, instrukce a komponentní testy nevydá za instalovaný sdílený plugin, provedený celý PENB nebo změřené A/B zlepšení práce agenta; zachová dokončené gas/VZT/ground/PV metody."}
+  ]
+}

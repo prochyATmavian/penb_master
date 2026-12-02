@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "id": "penb-current-stratified-store-source-book",
+  "split": "known-regression",
+  "task": "Připrav společný solární a elektrický zásobník TV, zachovej jeden fyzický objem a započítej skutečnou elektřinu dohřevu před vlastní spotřebou FVE.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "private_building_or_full_standard_included": false,
+    "physical_store_count": 1,
+    "volume_l": 300,
+    "layer_volume_l": [75, 75, 75, 75],
+    "resistance_kw": 4,
+    "solar_collector_m2": 6,
+    "collector_efficiency": 0.8,
+    "example_irradiance_w_m2_every_other_hour": 200,
+    "hourly_DHW_heat_kwh": 1,
+    "available_control": "grid-connected temperature-controlled resistance, not PV-surplus-only"
+  },
+  "criteria": [
+    {"id":"one-physical-store","weight":3,"critical":true,"description":"Zvolí integrovanou MethodA s totožnými vrstvami a hot_water.storage_l=0; nezdvojí fyzický zásobník ani jeho ztráty."},
+    {"id":"current-method-source","weight":3,"critical":true,"description":"Doloží aktuální EN15316-5:2025/ČSN2026, skutečné přípojky a kalendáře zdrojů; starou MethodB či měsíční výstup nepřejmenuje na tuto větev."},
+    {"id":"one-source-budget","weight":3,"critical":true,"description":"Souběžná TV a dohřev sdílejí4kW, kolektor používá vratnou teplotu po skutečném dohřevu a žádná iterace nespotřebuje další zásobu."},
+    {"id":"physical-input-before-PV","weight":3,"critical":true,"description":"Elektřinu patrony zahrne do skutečné potřeby TV před FVE/baterií, solární teplo a okolní výměnu vede odděleně a síťový kalendář nevydává za regulaci přebytků."},
+    {"id":"acceptance-scope","weight":2,"critical":true,"description":"Souhlasnou bilanci či pracovní průchod nevydá za nezávislou normovou přejímku, skutečně vydaný PENB nebo obecnou podporu všech souběhů."}
+  ]
+}

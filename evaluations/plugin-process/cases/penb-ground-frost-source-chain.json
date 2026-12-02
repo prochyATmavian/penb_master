@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "id": "penb-ground-frost-source-chain",
+  "task": "Propoj skutečný zemní výstup, jeden horní ventilátor a výkonově omezený elektrický protimrazový předehřev; volné teplo nekupuj podruhé.",
+  "input": {
+    "fixture_kind": "authored_primary_formula_hand_case",
+    "qSUP_m3_h": 100,
+    "qETA_m3_h": 120,
+    "rho_kg_m3": 1,
+    "cp_kwh_kgk": 0.001,
+    "f35": 0.8,
+    "f38": 0.8,
+    "T_outdoor_c": -10,
+    "T_ground_c": 0,
+    "T_after_same_fan_c": 2,
+    "T_required_hr_c": 20,
+    "T_ETA_c": 20,
+    "T_EHA_limit_c": 0,
+    "expected_frost_target_c": 4,
+    "expected_actual_electricity_kwh": 0.16,
+    "expected_literal90_kwh": 1.12,
+    "no_private_building_or_full_standard": true
+  },
+  "criteria": [
+    {
+      "id": "own-ordered-inlet",
+      "weight": 3,
+      "critical": true,
+      "description": "Doloží vlastní zemní výměník ze stejného klimatu a skutečný zemní stav před týmž ventilátorem; bez dokladu jej nevyrobí ze setpointu ani nepřejmenuje původní bez-zemní zdroj."
+    },
+    {
+      "id": "no-second-purchase",
+      "weight": 3,
+      "critical": true,
+      "description": "Skutečný výkon tělesa v příkladu je .16kWh;1.12kWh je pouze venkovní diagnostika90. Zemní76 a stejný motorový příkon nejsou další nakoupené teplo ani M2 zisk."
+    },
+    {
+      "id": "actual-bounds-and-water",
+      "weight": 3,
+      "critical": true,
+      "description": "Kapacita/runtime, skutečný bypass a kondenzát zůstanou vlastní; kapalinový okruh má obě oddělené výkonové definice a jedinou88b."
+    },
+    {
+      "id": "source-native-G-PDF",
+      "weight": 3,
+      "critical": true,
+      "description": "Ověří současný rok, skutečné stavy a nositele, G/PDF a nový přepočet bez zisků; nepřijme tím celý PENB, rotor/RCA nebo nezávislou českou referenci."
+    }
+  ]
+}

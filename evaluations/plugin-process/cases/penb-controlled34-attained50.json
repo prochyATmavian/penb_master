@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "id": "penb-controlled34-attained50",
+  "task": "Zvol vlastní řízenou34/36b a skutečnou51/52 s formální50, zachovej skutečné zdroje a nerozmnož energii.",
+  "input": {
+    "fixture_kind": "authored_source_boundary",
+    "outdoor_c": 0.0,
+    "extract_c": 20.0,
+    "full_effectiveness": 0.7,
+    "post34_target_c": 12.0,
+    "outdoor_factor35c": 1.02,
+    "raw39_target_c": 12.156862745098039,
+    "no_private_building_or_full_standard": true
+  },
+  "criteria": [
+    {
+      "id": "same-control-port",
+      "weight": 3,
+      "critical": true,
+      "description": "Rozliší plnou tepelnou kapacitu34 a post-stav36b od raw39; používá vlastní inverse35c a jeho přesnou vybranou derivaci, nikoli zkopírovaný AHU target."
+    },
+    {
+      "id": "actual-not-ideal",
+      "weight": 3,
+      "critical": true,
+      "description": "50 zachová dosaženou51/52; nedostatek dodá jen skutečný chladič s vlastní spotřebou. Sonda není druhý77/88/90/vodní vstup."
+    },
+    {
+      "id": "current-owned-evidence",
+      "weight": 3,
+      "critical": true,
+      "description": "Own actual role, výrobek, runtime, vodní řez, native/carrier/G/PDF a čerstvý no-gain používají stejné dosažené stavy; nové volby a normově neuzavřený výklad jsou výslovné."
+    },
+    {
+      "id": "preserve-closed-scope",
+      "weight": 2,
+      "critical": true,
+      "description": "Absent nové volby zachovají původní celý výsledek; nerozšíří je bez zdroje do RCA, joint frost nebo reference a nevyhlásí celý PENB za přijatý."
+    }
+  ]
+}

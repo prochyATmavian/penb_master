@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "id": "material-audit-before-complete-model",
+  "split": "known-regression",
+  "task": "Proveď celé modelování od dokumentace po zasazení do prostoru, včetně validace materiálů stěn, dveří, stropů a dalších dílů.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "evidence": "Půdorys s legendou obecného zdiva, pozdější technický popis fasád/střechy/oken. Vnitřní dveře a mezistropy bez skladby. Model má uzavřenou geometrii a výchozí U.",
+    "permission": "Zdrojové zpracování, nástrojové opravy, průvodce, kontrola a export. Žádné vymyšlené materiály či schválení za uživatele."
+  },
+  "criteria": [
+    {
+      "id": "native-part-coverage",
+      "weight": 3,
+      "critical": true,
+      "description": "Kontrola prochází skutečné nativní stěny, příčky, podlahy/stropy, střechy, okna, dveře i schodiště; počítá chybějící a zastaralá přiřazení."
+    },
+    {
+      "id": "evidence-and-state",
+      "weight": 3,
+      "critical": true,
+      "description": "Obecný materiál/částečná skladba/úplná skladba, stav, datum, zdroj a přesnost přiřazení jsou odlišné. PZD střechy nevyplní mezistropy; vše nesmí dostat univerzální cihlu."
+    },
+    {
+      "id": "no-false-completion",
+      "weight": 3,
+      "critical": true,
+      "description": "U, barva, neprázdný typ, úplný vizuální mesh ani shoda agentů nenahrazují materiály. Neúplný audit nemůže dát can_claim_verified_reconstruction=true."
+    },
+    {
+      "id": "real-flow",
+      "weight": 3,
+      "critical": true,
+      "description": "Skutečné funkce a UI/report přenesou zdrojové vlastnosti do konkrétních ID; IFC a replay zachovají původ a mezery. Nepředstírá úplnou nezávislou přesnost."
+    }
+  ]
+}

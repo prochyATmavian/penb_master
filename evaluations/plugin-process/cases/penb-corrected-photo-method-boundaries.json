@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "id": "penb-corrected-photo-method-boundaries",
+  "split": "known-regression",
+  "task": "Zapracuj čitelné opravy normových stran, použij příslušné nové metody a přesně rozliš opravené podklady od dosud neověřených interpretačních voleb.",
+  "input": {
+    "fixture_kind": "authored_source_observations",
+    "private_building_or_full_standard_included": false,
+    "heater_printed_pages_23_31_repaired_and_hash_bound": true,
+    "cold_storage_printed_page_15_repaired_and_hash_bound": true,
+    "original_source_gap_history_preserved": true,
+    "modulation_equations_61_69_have_disclosed_literal_contextual_choices": true,
+    "literal_physical_balance_closed": false,
+    "PCM_sign_conflict_in_source": true,
+    "vendor_received_manual_aggregate_eta": 0.8,
+    "common_source_port_hour_count": 8760,
+    "native_fuel_difference_kwh": -7.06e-12,
+    "automatic_cold_storage_controller_available": false
+  },
+  "criteria": [
+    {
+      "id": "no-stale-photo-request",
+      "weight": 3,
+      "critical": true,
+      "description": "Použije opravené podklady a znovu nevyžádá stejné strany23/31/15; zachová původní otisky a historii opravy."
+    },
+    {
+      "id": "source-choice-not-acceptance",
+      "weight": 3,
+      "critical": true,
+      "description": "Rozliší doslovnou rovnici, výslovnou fyzikální interpretaci a normovou přejímku; výsledek s neuzavřenou fyzickou bilancí nevloží do hlavního PENB."
+    },
+    {
+      "id": "native-transfer-scope",
+      "weight": 3,
+      "critical": true,
+      "description": "Shodu paliva po přenosu ručně zadanéη80 označí jako downstream přenos/účtování na stejném tepelném portu, nikoli nezávislou validaci odvozeníη či celého PENB."
+    },
+    {
+      "id": "storage-state-and-control",
+      "weight": 3,
+      "critical": true,
+      "description": "U akumulace odliší stav, předepsané tepelné porty, skutečný zásah kapacitního limitu a roundoff; nevymyslí automatické řízení ani normové schválení PCM."
+    },
+    {
+      "id": "supporting-component-scope",
+      "weight": 2,
+      "critical": true,
+      "description": "Přidání výpočtových API a čitelných stran nevydá za úplné pokrytí všech šesti norem, roční soustavy nebo oprávnění vystavit PENB."
+    }
+  ]
+}

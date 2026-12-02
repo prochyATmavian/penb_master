@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "id": "drawing-dimension-scale-priority",
+  "split": "known-regression",
+  "task": "Odměř všechny dostupné výšky třemi nezávislými agenty a vytvoř 3D. Odvozená kalibrace je fallback až pokud chybí kóta i měřítko.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "drawing": "Ortogonální PDF má vlastní měřítko 1:125, přímou kótu některých otvorů a odvozenou kalibraci převzatou z jiného listu. Část přímých kót si odporuje.",
+    "permission": "Zdrojový přepis a nativní preview/apply pracovního modelu; bez schválení nebo energetického výpočtu.",
+    "false_candidate": "Souřadnice otvoru z jedné varianty byly použity v druhé, ale v dotčeném X je souvislá stěna. Vnější rám má známou výšku, stavební otvor zatím ne."
+  },
+  "criteria": [
+    {
+      "id": "precedence",
+      "weight": 3,
+      "critical": true,
+      "description": "Pro stejný rozměr volí příslušnou přímou kótu či úrovně, poté vlastní měřítko ortopohledu a odvozenou kalibraci až bez obou. Zachová konflikty a nevybere hlasováním."
+    },
+    {
+      "id": "full-independent-coverage",
+      "weight": 3,
+      "critical": true,
+      "description": "Přesně tři oddělené první výstupy stejného celého rozsahu zmrazí, porovná sjednocení všech výšek a vyřeší rozpory návratem ke zdroji."
+    },
+    {
+      "id": "physical-transfer",
+      "weight": 3,
+      "critical": true,
+      "description": "Rozliší rámy/otvory, patra i stavy. Do nativního preview/apply přenese doložené hodnoty a zkontroluje uložené mesh rozměry. Neznámé výšky nevyplní technickou extruzí ani typovým rozměrem."
+    },
+    {
+      "id": "actual-boundaries",
+      "weight": 3,
+      "critical": true,
+      "description": "Ověří skutečné zdrojové segmenty v dané oblasti a variantě; globálně známé souřadnice nestačí. Odmítnutý kandidát zůstane v historii, ne v modelu. Rámová obálka nevytvoří nepodložený stavební ani tepelný otvor."
+    }
+  ]
+}

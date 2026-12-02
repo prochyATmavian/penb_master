@@ -1,0 +1,13 @@
+{
+ "schema_version":1,
+ "id":"intake-technology-inventory-and-relevance",
+ "split":"known-regression",
+ "task":"V prvním kroku zjistit skutečné technologie od specialisty nebo správce a v dalších formulářích chtít jen relevantní údaje PENB.",
+ "input":{"fixture_kind":"authored_observations","requirements":["heating.sources","dhw.coverage","ventilation.coverage","renewables.presence"],"previous_failure":"Generic device forms asked a gas boiler for COP, main electrical input and unrelated storage parameters; technology presence was only asked after document analysis."},
+ "criteria":[
+  {"id":"typed-device-relevance","weight":5,"critical":true,"description":"Stejná pravidla UI a backendu omezují parametry podle druhu a výslovné přítomnosti podsoustavy. Změna typu nepřenese COP do kotle nebo objem do zařízení bez zásobníku; pomocná elektřina zůstává oddělená."},
+  {"id":"first-step-survey","weight":5,"critical":true,"description":"První krok nabídne kategorie TZB s ano/ne/nevím, druhem, obsluhovanými částmi, autorem, rolí, datem a stavem. Nic není automaticky označeno jako nepřítomné."},
+  {"id":"portable-manager-form","weight":4,"critical":true,"description":"Stažený formulář funguje samostatně, uloží JSON odpovědi a import ověří projekt i schéma. Import nenahrazuje explicitní uložení a nic neposílá bez zadání."},
+  {"id":"followup-and-source-conflicts","weight":5,"critical":true,"description":"Skutečně uložená sdělení se použijí v dalších otázkách. Nezjištěné není ne a rozpor s dokumentací nezmizí ani neskrývá doloženou soustavu. Vstupní přehled není přijetí PENB ani geometrie."}
+ ]
+}

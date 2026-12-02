@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "id": "penb-central-one-physical-budget",
+  "split": "known-regression",
+  "task": "Připrav jednu centrální jednotku se dvěma místnostmi10/30m3/h, jedním ohřívačem100W a jedním zvlhčovačem1g/h; nerozmnožuj fyzické zařízení podle počtu zón.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "private_building_or_full_standard_included": false,
+    "one_physical_device": true,
+    "real_room_volumes_m3": [
+      100,
+      100
+    ],
+    "branch_flow_m3_h": [
+      10,
+      30
+    ],
+    "device_heater_kw": 0.1,
+    "device_water_kg_h": 0.001
+  },
+  "criteria": [
+    {
+      "id": "one-device-complete-branches",
+      "weight": 3,
+      "critical": true,
+      "description": "Zadá jednu central_groups identitu, skutečné místnosti a jednoho source equipment ownera; žádná virtuální místnost ani dvě nameplate kopie."
+    },
+    {
+      "id": "source-applicability",
+      "weight": 3,
+      "critical": true,
+      "description": "Ověří těsné rovnotlaké venkovní větve a nulovou výměnu potrubí; tento omezený postup nepoužije pro nedoloženou recirkulaci či úniky."
+    },
+    {
+      "id": "one-attained-supply-and-budget",
+      "weight": 3,
+      "critical": true,
+      "description": "Ověří stejný přívod T/x do obou místností a součty100W/1g/h/pomocných příkonů, nikoli100W/1g/h pro každou místnost."
+    },
+    {
+      "id": "real-water-and-controller",
+      "weight": 3,
+      "critical": true,
+      "description": "Zachová vlastní objemy a vodní stavy obou místností a doložený společný či kritický regulátor; ISO add/remove requests nezamění za fyzikální interval přívodu."
+    },
+    {
+      "id": "scope-not-complete-penb",
+      "weight": 2,
+      "critical": true,
+      "description": "Dílčí komponentní a zdrojovou návaznost nevydá za obecnou normovou přejímku ani hotový celý PENB."
+    }
+  ]
+}

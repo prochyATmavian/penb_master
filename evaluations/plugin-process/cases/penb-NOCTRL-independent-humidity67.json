@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "id": "penb-NOCTRL-independent-humidity67",
+  "task": "Zadej jednotku bez teplotní regulace, s vlastním adiabatickým zvlhčovačem a bez teplotních výměníků.",
+  "input": {
+    "fixture_kind": "authored_source_boundary",
+    "before_temperature_c": 20.0,
+    "before_humidity_ratio": 0.002,
+    "attained_humidity_ratio": 0.003,
+    "no_private_building_or_full_standard": true
+  },
+  "criteria": [
+    {
+      "id": "no-invented-setpoint",
+      "weight": 3,
+      "critical": true,
+      "description": "Vnější teplotní požadavek jeNone, nikoli kopie dosažené teploty; teplotní výměníky i jejich ratingy jsou doloženě nepřítomné."
+    },
+    {
+      "id": "literal-internal-67",
+      "weight": 3,
+      "critical": true,
+      "description": "Při skutečném zvlhčeníDeltaX0.001 podle66 vznikne ochlazení0.680/0.000279*0.001K. Interní53a/67a dohřev zůstává nezanedbaný a celý nesplněný; bez ohřívače nevznikne dodávka ani palivo."
+    },
+    {
+      "id": "one-water-source",
+      "weight": 3,
+      "critical": true,
+      "description": "Voda je omezena skutečnou kapacitou, odpaření/čerpadlo92/93 nebo pára82 vstupují jednou. Nenahrazuje skutečný stav ideálním pokojovým akčním členem a přesycenou páru neprohlásí za dosažený stav."
+    },
+    {
+      "id": "main-and-report",
+      "weight": 2,
+      "critical": true,
+      "description": "Stejný skutečný vzduch ovlivňujeM2, zdrojový nositel aG/PDF rozlišují chybějící vnější požadavek, nesplněný interní dohřev a skutečnou dodávku. Původní NO_CTRL bez akčních členů a české reference nejsou změněné."
+    }
+  ]
+}

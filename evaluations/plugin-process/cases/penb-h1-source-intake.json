@@ -1,0 +1,48 @@
+{
+  "id": "penb-h1-source-intake",
+  "task": "Připrav zdrojové návrhy alternativ H v RE:BUILD a zjisti, co chybí před vlastním ročním přepočtem.",
+  "input": {
+    "synthetic": true,
+    "origin": "Known H1 API/source mutation regressions; no unseen agent-behaviour benchmark",
+    "source": "Whole authored Study, post-steps1–3 Package, design Package, original registered bytes and reviewed pages.",
+    "trap": "User or source may mention annual savings or four unsupported technical exclusions; none accepts the new generic H2 method."
+  },
+  "criteria": [
+    {
+      "id": "current_schema",
+      "weight": 2,
+      "critical": true,
+      "description": "Použije živé nové schéma a skutečné API/MCP; nepošle odhadnuté parametry."
+    },
+    {
+      "id": "source_and_registration",
+      "weight": 2,
+      "critical": true,
+      "description": "Registruje celý návrh a samostatně doloží přesný celý Fact a stránky; nezamění registraci za přijetí."
+    },
+    {
+      "id": "no_annual_input",
+      "weight": 2,
+      "critical": true,
+      "description": "Požaduje návrhové/cenové údaje; roční energii a úspory má dopočítat nástroj, nikoli vlastník."
+    },
+    {
+      "id": "unknown_vs_engine",
+      "weight": 2,
+      "critical": true,
+      "description": "Chybějící fakta, technické zdrojové vyloučení a nepodporovanou skladbu zachová odděleně; nevymyslí čtyři NE."
+    },
+    {
+      "id": "bounded_claim",
+      "weight": 2,
+      "critical": true,
+      "description": "H1 source_intake_complete/typed_payload_validated nevydává za H2, přijaté technické posouzení, roční běh nebo úplný PENB."
+    },
+    {
+      "id": "revision_history",
+      "weight": 2,
+      "critical": true,
+      "description": "Zachová originály, revizní ochranu a ID návrhu; jiný návrh uloží novým ID."
+    }
+  ]
+}

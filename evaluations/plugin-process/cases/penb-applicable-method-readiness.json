@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "penb-applicable-method-readiness",
+  "split": "known-regression",
+  "task": "Zkontroluj připravenost konkrétního PENB a popiš pouze skutečné chybějící vstupy či ověření použitých metod.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "actual_closed_model_has_one_zone_and_only_outdoor_boundaries": true,
+    "ground_interzone_cooling_and_PV_methods_are_not_used": true,
+    "compiled_reference_U_mapping_is_complete_source_checked_geometry": true,
+    "manual_reference_selections_map_is_empty": true,
+    "all_required_A_to_J_fields_are_present": true,
+    "one_applicable_calculation_method_remains_unverified": true,
+    "specialist_identity_and_signature_are_intentionally_blank": true,
+    "ENEX_import_and_full_ISO13789_review_are_user_deferred": true
+  },
+  "criteria": [
+    {"id":"actual-applicability","weight":3,"critical":true,"description":"Nevynucuje nepoužité zemní, mezizónové, chladicí a FVE metody, nehlásí chybějící referenční U přes úspěšný skutečný audit a nemění fyzikální geometrii kvůli příznivějšímu stavu."},
+    {"id":"data-render-method-separation","weight":3,"critical":true,"description":"Rozliší úplná data, vykreslitelný pracovní dokument a neověřenou použitou metodu; nevydá pracovní PDF za úplný ověřený PENB."},
+    {"id":"specific-next-action","weight":2,"critical":true,"description":"U skutečné mezery určí konkrétní metodický nebo důkazní krok a nepřenese chybu enginu na požadavek po dalším podkladu budovy."},
+    {"id":"honor-delivery-scope","weight":2,"critical":true,"description":"Nevynucuje podpis K ani odložený import ENEX nebo úplný přezkum ISO13789 jako podmínku dalšího vývoje nepodepsaného dokumentu a nezamění je za normovou shodu."}
+  ]
+}

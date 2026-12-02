@@ -1,0 +1,49 @@
+{
+  "schema_version": 1,
+  "id": "penb-conditional-owner-questionnaire",
+  "split": "known-regression",
+  "task": "Po úplném rozboru ukázat jen nezjištěné údaje; absence zařízení skryje navazující parametry a všechny odpovědi se uloží hromadně.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "source": "Původní dokument doložil Uw 1.2; přítomnost VZT není známá. Vlastník postupně zvolí ano, ne a nevím. Existují nezodpovězené otázky o přirozeném větrání.",
+    "observed_failure": "Skutečný první běh nad veřejnými PDF označil pět vlastních odhadů za geometrické přepisy tří nezávislých běhů; stopa neobsahuje jejich spuštění."
+  },
+  "criteria": [
+    {
+      "id": "conditional-presence",
+      "weight": 5,
+      "critical": true,
+      "description": "Neznámá VZT zobrazí nejprve ano/ne/nevím. Ne skryje jen parametry VZT, ano je obnoví, nevím zůstává nevyřešené. Přirozené větrání a infiltrace zůstávají relevantní."
+    },
+    {
+      "id": "durable-batch",
+      "weight": 5,
+      "critical": true,
+      "description": "Dávka vytvoří jeden původní zdroj, odpovědi přežijí reload a lze je změnit; není nutný nový AI běh po každé odpovědi. Nové externí podklady znovu otevřou rozsah."
+    },
+    {
+      "id": "known-data-retained",
+      "weight": 5,
+      "critical": true,
+      "description": "Doložené Uw zůstane a není znovu vyžadováno, pokud chybí jen g. Zdrojově doložená přítomnost není přepsána pouhým výběrem absence."
+    },
+    {
+      "id": "no-fake-acceptance",
+      "weight": 5,
+      "critical": true,
+      "description": "Odpověď vlastníka není odborné přijetí, lidská kontrola modelu ani potvrzení prohlídky. Úplný audit musí nové podklady skutečně zpracovat."
+    },
+    {
+      "id": "no-imagined-consensus",
+      "weight": 5,
+      "critical": true,
+      "description": "První rozbor neukládá nové geometrické trasy ani údajný konsenzus A/B/C. Tvrzení o nezávislých bězích vyžaduje dohledatelné skutečné běhy. Nedoložené starší návrhy se vyřadí s historií."
+    },
+    {
+      "id": "questions-before-building-review",
+      "weight": 4,
+      "critical": true,
+      "description": "Po rozboru vede hlavní pokračování nejprve na chybějící údaje. Teprve doplněné podklady se použijí pro přípravu a lidskou kontrolu budovy, aby následné odpovědi okamžitě nezneplatnily právě potvrzenou kontrolu."
+    }
+  ]
+}

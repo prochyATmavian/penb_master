@@ -1,0 +1,12 @@
+{
+  "schema_version":1,
+  "id":"penb-M5-HR-flow-corrections25-38",
+  "task":"Propoj aktuální normové25/26 a35c/36a/37/38 do stejné předpisové M5 knihy bez smyšlených měřených vnitřních cest.",
+  "input":{"fixture_kind":"authored_source_boundary","recovery_type":"PLATE","distribution_supply_m3_h":47.0,"distribution_extract_m3_h":48.0,"B5_supply_factor":1.02,"B5_extract_factor":1.02,"B5_outdoor_factor":1.02,"expected_supply_fan25_m3_h":47.9588,"expected_extract_fan26_m3_h":48.9792,"no_private_building_or_full_standard":true},
+  "criteria":[
+    {"id":"primary-B5-and-layout","weight":3,"critical":true,"description":"B.5 či vlastní výrobek souhlasí s jádrem a oběma ventilátory; tištěnou1.02 neořízne1 a OTHER bez výrobkových údajů nevyplní cizími výchozími hodnotami."},
+    {"id":"one-fan-and-same-return","weight":3,"critical":true,"description":"25/26 složí AHU a HR korekci jednou, ověří skutečné ratingy/runtime a vratnou teplotu/vodu nezředí větším formálním fan průtokem; jádro77 zachová odděleně od následného36/37."},
+    {"id":"explicit-module-cuts","weight":3,"critical":true,"description":"Uzavře podepsaný vodní řez přívodního přebytku, vratné korekce a37, nezdvojí85 a nezamění normový řez s pokojovým zvlhčovačem, druhým M3 zdrojem nebo měřenými purge/carryover cestami."},
+    {"id":"actual-scope-and-proof","weight":2,"critical":true,"description":"Stejné native/source/carrier/no-gain/G/PDF a nulové proudy; vlastní NO_CTRL35c/36a hranice se nepřenese do řízené34/36b, současné50 ani české reference bez jejich samostatné návaznosti; komponenta nepřijímá celý PENB."}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "schema_version":1,
+  "id":"penb-unit-total-flow-no-virtual-room",
+  "split":"known-regression",
+  "task":"Předpověz jednu úpravu vzduchu jednotkou se skutečným přívodem47m3/h před potrubními úniky; do místností jde41m3/h a6m3/h uniká ven.",
+  "input":{"fixture_kind":"authored_source_operands","outdoor_temperature_c":10,"target_supply_c":20,"outdoor_humidity_ratio":0.002,"optional_target_humidity_ratio":0.003,"actual_AHU_flow_m3_h":47,"inside_terminal_plus_leak_m3_h":41,"outside_supply_leak_m3_h":6,"full_standard_or_private_building_included":false},
+  "criteria":[
+    {"id":"actual-unit-budget","weight":3,"critical":true,"description":"Použije jednu fyzickou sadu výměníků na47m3/h s původní výrobkovou kapacitou; nepočítá ji z40m3/h terminálů ani z41m3/h skutečně dodaných do modelu a neopakuje jmenovitý výkon pro každou místnost."},
+    {"id":"no-virtual-room","weight":3,"critical":true,"description":"K předpovědi jednotky nepřidá fiktivní místnost nebo vodní kapacitu; skutečné pokojové stavy zůstávají samostatným navazujícím výpočtem."},
+    {"id":"typed-steam-schema","weight":2,"critical":true,"description":"Přečte živé schéma a použije skutečné diskriminátory generátoru páry, vlastněné užitečné/vstupní definice a správnou skutečnou či referenční roli; nevymyslí podobně znějící metody ani neupraví vzorec kvůli neplatnému vstupu."},
+    {"id":"escaping-water","weight":3,"critical":true,"description":"U parního cíle0.003 je celá výroba1.204*47*0.001kg/h, z toho1.204*6*0.001kg/h odchází přívodní netěsností ven; část do místností není celá výroba zdroje a voda se nepočítá podruhé."},
+    {"id":"air-versus-carrier","weight":2,"critical":true,"description":"Oddělí vzduchovou bilanci ohřívače/chladiče/páry a doloženého tepla ventilátoru od vstupní energie generátoru, elektřiny ventilátorů a čerpadel; z uzavřené hodinové bilance neodvodí roční PENB."}
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "scope": "DEKSOFT ENERGETIKA Czech PENB renewable production and cross-service allocation, not the separate FVE engineering product",
+  "status": "four_independent_full_chains_executed_numeric_differences_remain",
+  "closed_upstream_modules": [
+    3,
+    4
+  ],
+  "steps": [
+    {
+      "id": "priority",
+      "requirement": "Separate explicit heat and electrical producer priorities; no duplicated producer IDs",
+      "acceptance": "Hand-calculated reversed-priority cases conserve every source and sink"
+    },
+    {
+      "id": "heat",
+      "requirement": "Direct electric renewable heat to heating and multiple TV systems, DC/AC take-off and storage",
+      "acceptance": "TV-first proportional allocation, residual source demands, conversion losses and one physical store"
+    },
+    {
+      "id": "battery",
+      "requirement": "Per-producer storage for PV, CHP and other electricity producers with explicit conversion efficiencies",
+      "acceptance": "Known hourly charge/discharge losses and producer-origin resource tracking, prescribed and periodic boundaries"
+    },
+    {
+      "id": "export",
+      "requirement": "Actual export after batteries and heat allocation; separate Step A/B and Czech optional benefit",
+      "acceptance": "Gross carrier/service book retained; no annual import/export netting or double credit"
+    },
+    {
+      "id": "integration",
+      "requirement": "Typed public input, current source ports, M6 and G output",
+      "acceptance": "Current-input main-calculation and protocol cases; references do not inherit actual renewables"
+    },
+    {
+      "id": "acceptance",
+      "requirement": "Targeted normative arithmetic and vendor-behaviour comparison",
+      "acceptance": "Each new branch and one combined annual case; vendor numerical parity reported separately from implementation"
+    }
+  ],
+  "sources": [
+    "ČSN EN ISO 52000-1:2018 + Opr.1:2023, 9.5,9.6,11.6 and Annex E",
+    "ČSN EN 15316-4-3:2019 selected production method",
+    "ČSN EN 15316-5:2026 selected sensible-storage energy balance",
+    "Vyhláška 264/2020 Sb. ve znění 222/2024 Sb., §4, §5 and Annex3",
+    "https://deksoft.eu/technicke-forum/technicka-knihovna/energetika/story-184",
+    "https://deksoft.eu/technicke-forum/technicka-knihovna/energetika/story-228",
+    "https://deksoft.eu/technicke-forum/technicka-knihovna/energetika/oze/story-250"
+  ],
+  "rule": "No closure by shrinking scope; any remaining missing feature stays individually visible. Engineering control choices are not represented as verbatim CSN formulas.",
+  "evidence": "artifacts/penb-renewable-full-chain-2026-11-12/verification.json",
+  "acceptance_open": [
+    "Samostatný tepelný výpočet se liší o20,36kWh/rok v hodnocené budově a19,57kWh/rok v obou referencích; uzavřené M3/M4 zůstaly beze změny a přesná příčina této malé odchylky nebyla prokázána.",
+    "Dodaná energie kogenerace má odlišnou účetní konvenci: náš existující postup rozděluje vstupní palivo a zachovává hrubou elektrickou službu, zatímco nativní B používá celé palivo a elektřinu jako vedlejší produkt; tyto tabulky nelze označit za shodné.",
+    "Čtyři syntetické kontrolní vstupy nemají vlastní nové posouzení alternativ a soubor doporučených opatření H, úplný zdrojový původ všech změněných faktů ani všechny jmenovité údaje G; proto vznikají označené pracovní náhledy, nikoli vydatelné PENB."
+  ]
+}

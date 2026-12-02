@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "id": "penb-owned35-core41-43-D8",
+  "task": "Použij stejný vlastní činitel35 v jádru41/43 i rotačnímD8, nikoli jen v následném směšování.",
+  "input": {
+    "fixture_kind": "authored_source_boundary",
+    "supply_m3_h": 100.0,
+    "extract_m3_h": 120.0,
+    "minimum_outdoor_factor35": 0.5,
+    "design_velocity_m_s": 2.0,
+    "nominal_recovery_supply_m3_h": 100.0,
+    "expected_ratio41_argument": 1.4,
+    "expected_velocity43_m_s": 1.0,
+    "no_private_building_or_full_standard": true
+  },
+  "criteria": [
+    {
+      "id": "same-primary-operand",
+      "weight": 3,
+      "critical": true,
+      "description": "Ve41 použije 1+(ETA-SUP)/(SUP*fmin), ve43 násobí fmin a tentýž argument přenese do rotorovéhoD8/D9 i předregulátoru; nepřestaví jej na1."
+    },
+    {
+      "id": "source-not-fitting",
+      "weight": 3,
+      "critical": true,
+      "description": "Změnu doloží konkrétní platnou rovnicí a nerovnovážným případem s nejednotkovým činitelem; nezmění očekávání testu pouhým převzetím výstupu nebo komerčním cílem."
+    },
+    {
+      "id": "real-domain-and-absence",
+      "weight": 3,
+      "critical": true,
+      "description": "Neplatnou reálnou nebo numericky nereprezentovatelnou oblast neořízne; nulový transport nepředstírá aktivní jádro. Absent korekce zachovají úplný předchozí fyzikální výsledek."
+    },
+    {
+      "id": "main-and-report",
+      "weight": 2,
+      "critical": true,
+      "description": "Skutečné zdroje/native/carrier/no-gain/G/PDF spotřebují stejné operandy a nezávislá normová přejímka celého PENB zůstává oddělená."
+    }
+  ]
+}

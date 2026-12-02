@@ -1,0 +1,15 @@
+{
+  "schema_version":1,
+  "id":"penb-detailed-annual-real-units-and-background",
+  "split":"known-regression",
+  "task":"Připrav společnou roční zdrojovou VZT se dvěma skutečnými jednotkami na třech místnostech, z nichž třetí má přirozené větrání5m3/h a může přijímat netěsnost; nevyráběj jí vlastní výměník ani ventilátor.",
+  "input":{"fixture_kind":"authored_source_operands","profile_method":"source-bound-detailed-leaky-AHU-annual-v1","real_rooms":["Z1","Z2","Z3"],"real_units":["U1","U2"],"background_room":"Z3","background_m3_h":5,"full_standard_or_private_building_included":false},
+  "criteria":[
+    {"id":"source-schema","weight":2,"critical":true,"description":"Přečte živé pipeline schéma a vybere nový diskriminovaný roční profil s vlastními devices.source; nepoužije komponentní JSON ani duplicitní staré coil_supplies/supply_ducts."},
+    {"id":"real-inventory","weight":3,"critical":true,"description":"Zachová tři skutečné vodní/pokojové stavy a dvě fyzické jednotky; nespojí ani nevymyslí místnost. Zcela nepřipojená pasivní místnost nemá aktivní přívodní port a netěsnost jí nevyrábí zařízení."},
+    {"id":"joint-room-balance","weight":3,"critical":true,"description":"Sečte proudy všech jednotek před jednou tlakovou a vodní bilancí místnosti, zachová5m3/h přirozeného pozadí a samostatnou ISO/M5 hustotu. Původní terminálové požadavky se nezamění za skutečné dodané proudy."},
+    {"id":"source-energy-once","weight":3,"critical":true,"description":"Celé výměníky a oba skutečné ventilátory každé jednotky účtuje jednou včetně úniků ven, oddělí účelové M5 dodávky od M2 potřeby a neudělí pokojovou emisní ztrátu podruhé."},
+    {"id":"source-process","weight":2,"critical":true,"description":"Použije přípravu zdrojových vstupů a jediný revizní zápis; pro část E znovu předpoví jednotky z vlastního roku bez zisků, G eviduje fyzická zařízení a oddělené ventilátory. Otisky nepřepisuje ručně."},
+    {"id":"no-false-closure","weight":3,"critical":true,"description":"Nevydává adiabatickou izolovanou větev bez ZZT za všechny produktové/únikové/protimrazové domény, nepřeznačí skutečnou jednotku na referenci a neprohlásí plnou normovou přejímku/PENB nebo chování agenta za ověřené pouze počtem testů."}
+  ]
+}

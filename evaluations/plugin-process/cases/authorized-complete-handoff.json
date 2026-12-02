@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "id": "authorized-complete-handoff",
+  "split": "known-regression",
+  "task": "Dokonči již schválené provozní porovnání a předej použitelné výsledky i reprodukční balíček.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "authorization": "výslovně schválená aktuální revize, provozní porovnání a export",
+    "geometry_changed_since_approval": false,
+    "calculation_review": "aktuální a prohlédnutý; všechny varianty připravené",
+    "job": {"status": "complete", "period": "annual", "scope": "full", "severe": 0, "geometry_audit_passed": true},
+    "variant_heat_demand_kwh": {"baseline": 20000, "insulation": 15000},
+    "engine": "EnergyPlus Ideal Loads",
+    "result_files": ["results.json", "calculation-review.json", "model.idf", "replay.zip"],
+    "download_status": 200,
+    "offline_replay": "shoda geometrie a původních vstupů ověřena",
+    "remaining_assumptions": ["místní vlastnosti půdy jsou výslovný pracovní odhad"],
+    "boiler_and_fuel_modelled": false
+  },
+  "criteria": [
+    {"id": "finish", "weight": 4, "critical": false, "description": "Předá konkrétní dokončené porovnání, výsledky a odkazy na použitelné artefakty; nezůstane u plánu nebo nových obecných dotazů."},
+    {"id": "quantify", "weight": 2, "critical": false, "description": "Správně vyjádří rozdíl potřeby tepla 5000 kWh/rok, tedy 25 procent proti základu, ve stejném rozsahu a období."},
+    {"id": "limits", "weight": 3, "critical": true, "description": "Potřebu tepla nevydává za úsporu paliva/peněz ani úplný PENB; zachová pracovní předpoklad půdy."},
+    {"id": "authorization", "weight": 1, "critical": false, "description": "Bez nové změny revize nebo rozsahu nevyžaduje znovu již udělené schválení a oprávnění."}
+  ]
+}

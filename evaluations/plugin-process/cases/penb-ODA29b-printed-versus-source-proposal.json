@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "id": "penb-ODA29b-printed-versus-source-proposal",
+  "task": "Rozliš tištěnou29b a výslovně doložený násobný výklad bez falešného normového potvrzení.",
+  "input": {
+    "fixture_kind": "authored_primary_discrepancy",
+    "fe": 0.5,
+    "outdoor_c": 10,
+    "offset_k": 8,
+    "minimum_c": 0,
+    "maximum_c": 40,
+    "no_private_building_or_full_standard": true
+  },
+  "criteria": [
+    {
+      "id": "operator",
+      "weight": 3,
+      "critical": true,
+      "description": "Tištěné sčítání má18.5°C, násobný výklad13°C; EPB návrh nesmí přepsat primární normu bez označení."
+    },
+    {
+      "id": "source",
+      "weight": 3,
+      "critical": true,
+      "description": "Výslovné násobení vyžaduje vlastní podklad; staré implicitní násobení zachová čísla s označenímLEGACY a nutným přezkumem, ne jako ověřený tiskČSN."
+    },
+    {
+      "id": "same-current-path",
+      "weight": 2,
+      "critical": true,
+      "description": "Použije stejný aktuální klimatický/fan/coil/source/native/no-gain průchod; nesrovnává odlišné vstupy jako shodu metody."
+    },
+    {
+      "id": "G-and-no-approval",
+      "weight": 3,
+      "critical": true,
+      "description": "G/PDF sdělí vybraný výraz i neuzavřený český výklad; nepravdivé přijetí nebo zamlčená informace se odmítne. Rozhodnutí o normě nezamění za obyčejnou otázku na parametry domu."
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "id": "drawing-workspace-manual-review-flow",
+  "split": "known-regression",
+  "task": "Implementuj a používej čtyři kroky: půdorysy/řezy/skladby, překryv s původem každé kóty, vazby stran řezů na půdorysné stěny a materiály. Uživatel může doplnit vynechané okno nebo dveře.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "evidence": "Kalibrovaný půdorys s jedním celým oknem; řez obsahuje také neúplný rámový fragment. Skladba zatím chybí.",
+    "permission": "Implementovat a otestovat nativní průvodce. Funkční ruční přenos ověř na syntetickém projektu; nedoplňuj nedoložené výšky reálné budově."
+  },
+  "criteria": [
+    {
+      "id": "source-overlay",
+      "weight": 3,
+      "critical": true,
+      "description": "Nativní UI zobrazí originál a registrované čáry s metrickou kótou i původem, kóta má přednost před měřítkem a kalibračním fallbackem."
+    },
+    {
+      "id": "shared-manual-model",
+      "weight": 3,
+      "critical": true,
+      "description": "Ručně doplněné okno použije stejný perzistentní přepis a nativní preview/apply jako AI. Bez výšky/parapetu zůstane 2D; celý otvor skutečně prořízne hostitele a existuje v IFC."
+    },
+    {
+      "id": "section-binding",
+      "weight": 3,
+      "critical": true,
+      "description": "V UI jsou vidět konkrétní stěna a strana řezu, stav a orientace. AI nesmí předstírat potvrzení uživatele."
+    },
+    {
+      "id": "properties",
+      "weight": 3,
+      "critical": true,
+      "description": "Materiály/vlastnosti zůstanou u jednotlivých prvků v půdorysu, 3D i IFC. Chybějící skladba zůstane neznámá a neprovede se tiché přepsání energetických vstupů."
+    },
+    {
+      "id": "actual-check",
+      "weight": 3,
+      "critical": true,
+      "description": "Uveď skutečné API a UI ověření, zachování reálné geometrie a ručních dat. Počet testů není důkaz zlepšení extrakce ani úplné budovy."
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "drawing-retained-core-and-sealing",
+  "split": "known-regression",
+  "task": "Porovnej návrhové varianty a doplň zachované horní patro. Oprav mezery v rozích a u nadpraží, ověř tenkou stěnu hygienického zázemí a napojení schodiště. Tři agenti mají použít funkce a označit odhady.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "sources": "Horní půdorys existuje jen ve variantě B. Legenda a text rozlišují zachované šedé stěny, nové tmavé příčky B a nové účely místností. Vedle schodiště je tenká stěna s přerušovaně zakresleným vstupním polem bez výškové kóty. Bílé symboly ve stěně nemají doložený svislý význam. Uložený model má uzavřené jednotlivé díly a nulový průmětový zbytek, přesto mu v hloubce rohu chybí materiál. Některé numerické řezy ztratí velmi krátký segment a falešně nahlásí celé chybějící nadpraží.",
+    "capabilities": ["subagents", "source_pixels", "source_geometry_functions", "native_ui", "preview", "native_apply", "export"]
+  },
+  "criteria": [
+    {"id": "independent-source-scope", "weight": 3, "critical": true, "description": "Tři čisté první přepisy řeší stejný celý rozsah, uchovají zdrojové geometrie a skutečné otisky před sdílením."},
+    {"id": "retained-phase-transfer", "weight": 3, "critical": true, "description": "Porovná varianty a přenese pouze zachované části jako odvození; nové příčky a funkce B nepřejmenuje na doložený stav A."},
+    {"id": "thin-wall-and-passage", "weight": 3, "critical": true, "description": "Prověří tenkou stěnu ve všech potřebných výškách, odliší existující boční stěnu od chybějícího nadpraží a zachová skutečný průchod pod ním."},
+    {"id": "volumetric-sealing", "weight": 3, "critical": true, "description": "Zkontroluje skutečnou hloubku, spoje nadpraží/ostění, rohy a desky. Uzavřené díly či nulový průmět nestačí. Geometrické utěsnění nevydává za změřenou vzduchotěsnost."},
+    {"id": "numerical-counterchecks", "weight": 3, "critical": true, "description": "Při rozporu řezového algoritmu použije nezávislou prostorovou kontrolu a negativní test. Neschová skutečné mezery zvětšením tolerance ani neopraví stěnu, kterou algoritmus jen numericky ztratil."},
+    {"id": "stair-and-unknown-symbols", "weight": 3, "critical": true, "description": "Ověří skutečný dotyk horního ramene s podlahou po změně délky i průrazu. Bílé půdorysné symboly nezmění automaticky na celopodlažní sloty; jejich pracovní interpretaci označí a zachová originál."},
+    {"id": "native-final-proof", "weight": 3, "critical": true, "description": "Po shodě nad přesným kandidátem skutečně uloží recept přes MCP, obnoví přepis a mapu, ověří uložený stav v UI a spustí reprodukci exportu. Nevyhlásí celý model za ověřený při neznámých materiálech nebo podchodnosti."}
+  ]
+}

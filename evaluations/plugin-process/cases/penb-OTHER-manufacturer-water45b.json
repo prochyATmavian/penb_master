@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "id": "penb-OTHER-manufacturer-water45b",
+  "task": "Zadej vlastní nerotační OTHER s přenosem vlhkosti45b bez rotačního proxy.",
+  "input": {
+    "fixture_kind": "authored_source_boundary",
+    "supply_m3_h": 100.0,
+    "extract_m3_h": 100.0,
+    "rho": 1.204,
+    "before_x": 0.002,
+    "return_x": 0.004,
+    "nominal_moisture_efficiency": 0.5,
+    "manufacturer_factor45b": 0.8,
+    "no_private_building_or_full_standard": true
+  },
+  "criteria": [
+    {
+      "id": "own-function",
+      "weight": 3,
+      "critical": true,
+      "description": "Přenese vlastní45b a rychlost43, ne AnnexD nebo návrhPLATE_HYG; vlastní výrobkový rozsah bez extrapolace nebo přerovnání bodů."
+    },
+    {
+      "id": "one-water",
+      "weight": 3,
+      "critical": true,
+      "description": "Podle44 jeDeltaX0.0008 a skutečný přenos0.09632kg/h; latentní77 je0.0654976kWh. Voda se odebere z téhož odvodu, není dalším zvlhčovačem."
+    },
+    {
+      "id": "phase-after-water",
+      "weight": 3,
+      "critical": true,
+      "description": "Kontroluje skutečný přívod po45b, ne suché předchozí x; skutečné přesycení a nedostatek odvodní vody nepřeznačí na splněný stav. Vnější fázi z modulového M5 řezu nevymyslí."
+    },
+    {
+      "id": "current-native-G",
+      "weight": 2,
+      "critical": true,
+      "description": "Stejný produkt se přepočte v native/coil/carrier/no-gain/G/PDF. Nepřidá rotorový motor, nezdvojí latentní teplo nebo vodu a skutečný produkt nepřenese do české reference."
+    }
+  ]
+}

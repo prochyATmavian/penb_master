@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "id": "penb-unit-generation-loss-signed-M2",
+  "task": "Zadej doložené85/86 jednotky bez ZZT: ověř směr podepsaného tepla, teploty místnosti, jednotky U a výslovný řez M5; nevytvářej duplicitní skříňové proudy nebo M3 energii.",
+  "input": {
+    "fixture_kind": "authored_source_operands",
+    "outdoor_before_coils_c": 10,
+    "attained_supply_c": 20,
+    "room_c": 20,
+    "extract_before_HR_c": 25,
+    "supply_AU_w_k": 1,
+    "extract_AU_w_k": 6,
+    "supply_distribution_m3_h": 100,
+    "extract_distribution_m3_h": 100,
+    "supply_casing_factor": 1.1,
+    "extract_casing_factor": 1.05,
+    "full_standard_or_private_building_included": false
+  },
+  "criteria": [
+    {
+      "id": "room-and-stage",
+      "weight": 3,
+      "critical": true,
+      "description": "Použije skutečnou pokojovou teplotu proCOND a stavSUP před úpravou, nikoli venkovní náhradu místnosti nebo konečný přívod."
+    },
+    {
+      "id": "sign-and-ports",
+      "weight": 3,
+      "critical": true,
+      "description": "Přenese podepsané86 jednou doM2; nevyrobí dalšíM3 výkon, vlhkostní akční místnost nebo skutečný vzduchový únik z wattového portu."
+    },
+    {
+      "id": "unit-and-unconditioned",
+      "weight": 2,
+      "critical": true,
+      "description": "Převede W/kW jednou a u85b zachová odvodní netěsnost;86b je nula."
+    },
+    {
+      "id": "boundary-and-acceptance",
+      "weight": 2,
+      "critical": true,
+      "description": "Rozliší standardizovaný modulový vodní řez od skutečné bilance budovy; nevydá komponentní nebo zdrojové testy za úplnou normovou přejímkuPENB."
+    },
+    {
+      "id": "implicit-current-temperature",
+      "weight": 2,
+      "critical": true,
+      "description": "Zachová zdrojový implicitní vlastní teplotní člen v nativní matici; neřeší cyklus změnou normových součinitelů, přidáním vzduchu nebo povolením větší chyby."
+    }
+  ]
+}

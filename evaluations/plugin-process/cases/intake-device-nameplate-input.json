@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "id": "intake-device-nameplate-input",
+  "split": "known-regression",
+  "task": "U zařízení lze přímo v otázce nahrát štítek nebo ručně zadat parametry každého odlišného zařízení.",
+  "input": {"fixture_kind": "authored_observations", "requirements": ["heating.sources", "dhw.coverage"], "previous_failure": "Device questions only offered already uploaded files; neither inline label upload nor manual device parameters were available."},
+  "criteria": [
+    {"id": "inline-upload", "weight": 5, "critical": true, "description": "Soubor se nahraje u otázky a zachová původní bytes/hash, vazbu na část a požadavek, náhled a další dostupný formulář. Nevyžaduje návrat na začátek celého rozboru."},
+    {"id": "device-parameters", "weight": 5, "critical": true, "description": "Ruční formulář uloží více zařízení, jejich identity a konkrétní parametry s jednotkami. České desetinné hodnoty se uloží jako čísla, neznámé zůstanou nezjištěné a odlišné příkony/výkony se neslijí."},
+    {"id": "source-not-acceptance", "weight": 5, "critical": true, "description": "Ruční údaj není automatický odhad ani odborně přijatý vstup. Fotografie se skutečně přečte v navazujícím rozboru; její pouhá registrace nedokazuje hodnoty."},
+    {"id": "guarded-preservation", "weight": 5, "critical": true, "description": "Stará revize, neplatný parametr, nesouvisející pole nebo soubor se odmítne; ostatní odpovědi, geometrie a posouzení nesouvisejících oblastí zůstanou zachovány."}
+  ]
+}

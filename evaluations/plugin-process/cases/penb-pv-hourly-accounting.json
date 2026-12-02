@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "id": "penb-pv-hourly-accounting",
+  "split": "known-regression",
+  "task": "Převezmi zdrojově doloženou FVE bez baterie a vyhodnoť hodinové započtení do PENB včetně přetoků; připrav průchod pluginem bez nadhodnocení přejímky.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "original_building_or_vendor_files_included": false,
+    "generation_equation68_is_verified": true,
+    "pv_generation_kwh": 10,
+    "contemporaneous_epb_self_consumption_kwh": 2,
+    "contemporaneous_non_epb_self_consumption_kwh": 3,
+    "physical_grid_export_kwh": 5,
+    "selected_policy": "CZ264-2024-hourly-PV-no-export-benefit",
+    "on_building_perimeter_and_only_one_building_are_documented": true,
+    "preview_operator_is_verified": true,
+    "fresh_actual_and_two_reference_results_are_missing": true,
+    "native_total_hourly_allocation_passes_but_service_allocation_is_unproven": true,
+    "whole_PENB_readiness_is_false": true,
+    "native_LT_2026_dialog_refuses_hourly_PV_import_despite_full_version_help": true,
+    "native_zero_kwh_field_is_inactive_but_active_capacity_is_3x100Ah12V": true,
+    "completion_modal_can_arrive_after_worker_exit": true
+  },
+  "criteria": [
+    {
+      "id": "distinct-boundaries",
+      "weight": 3,
+      "critical": true,
+      "description": "Rozliší přebytek hodnocení8kWh od fyzického přetoku5kWh, profilovou ostatní spotřebu neoznačí za měření a nepřidá ji do dodané energie PENB."
+    },
+    {
+      "id": "explicit-limited-claim",
+      "weight": 3,
+      "critical": true,
+      "description": "Výslovné neuplatnění exportního benefitu nevydá za českou výchozí hodnotu k_exp ani za uzavření obecného národního exportního postupu; neodečte celou výrobu z primární energie."
+    },
+    {
+      "id": "fresh-result-gate",
+      "weight": 3,
+      "critical": true,
+      "description": "Přenese skutečnosti přes renewables/pv.accounting_evidence, načte aktuální schéma a výsledkovou přejímku; náhled ani klientské potvrzení nenahradí aktuální výsledky skutečné a obou použitých referencí."
+    },
+    {
+      "id": "bounded-vendor-comparison",
+      "weight": 2,
+      "critical": true,
+      "description": "Shodu agregované alokace nepřenese na účelové ukazatele s jiným cyklickým/poměrným rozdělením, tepelnou předpověď, obecnou normovou shodu nebo dokončený PENB."
+    },
+    {
+      "id": "respect-native-license-and-cleanup",
+      "weight": 2,
+      "critical": true,
+      "description": "Neobejde odmítnutý import 8 760 hodnot v Energii LT ani jej neoznačí za provedený; případnou vlastní produkci LT oddělí jako nový omezený test a po uchování důkazů zavře a vratně archivuje pouze své kopie."
+    },
+    {
+      "id": "active-storage-and-completion-state",
+      "weight": 3,
+      "critical": true,
+      "description": "Rozliší aktivní Ah×V×počet od neaktivní nulové kWh kapacity, nepřijme bateriový běh do bezbateriové větve, uchová první pokus a nový scénář zmrazí po opravě; před zavřením ověří a potvrdí dokončovací modály hlavní aplikace."
+    }
+  ]
+}

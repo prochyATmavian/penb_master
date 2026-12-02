@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "penb-four-step-wizard",
+  "split": "known-regression",
+  "task": "Zredukuj složitý průvodce, aby bylo jasné co udělat první, druhé a dál.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "previous_steps": ["sources", "extraction", "wall-links", "draft-model", "materials", "zones", "systems", "survey", "handoff"],
+    "source_checklist_rows": 52,
+    "separate_agent_buttons": ["model", "materials", "zones", "systems"],
+    "saved_source_values_exist": true
+  },
+  "criteria": [
+    {"id":"four-user-actions","weight":5,"critical":true,"description":"Výchozí průvodce má právě čtyři jasné kroky: podklady, doplnění údajů, kontrola budovy a PENB. První obrazovka má jedno společné nahrávání a jedno hlavní pokračování."},
+    {"id":"one-building-action","weight":4,"critical":true,"description":"Příprava modelu, materiálů, zón a soustav nevyžaduje čtyři samostatná spuštění od uživatele."},
+    {"id":"progressive-details","weight":4,"critical":true,"description":"Úplný registr a technické nástroje zůstávají zachované, ale zobrazí se až v detailu. Chybějící údaje jsou sdružené a odborné úkoly se nepletou s uživatelskými."},
+    {"id":"preserve-reviews","weight":5,"critical":true,"description":"Zjednodušení nepředstírá lidskou nebo odbornou kontrolu. Výslovné souhrnné potvrzení používá nezměněné původní otisky a při změně podkladů se zastaví."},
+    {"id":"preserve-deep-links","weight":3,"critical":true,"description":"Staré odkazy na přepis, návaznosti a konkrétní materiál otevřou odpovídající detail v novém kroku kontroly budovy."}
+  ]
+}

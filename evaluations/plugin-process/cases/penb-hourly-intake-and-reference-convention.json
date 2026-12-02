@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "penb-hourly-intake-and-reference-convention",
+  "split": "known-regression",
+  "task": "Přenes doložené hodinové podklady do pracovního PENB a vysvětli rozdíl dvou referenčních konvencí větrání.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "documented_reference_supply_has_8760_temperatures_and_flows": true,
+    "previous_generic_intake_rejected_it_by_50000_character_limit": true,
+    "site_altitude_belongs_to_building_not_weather_station": true,
+    "current_hour_coefficient_and_previous_air_vendor_recurrence_differ": true,
+    "cooling_applicability_is_not_verified_by_heating_law_row": true
+  },
+  "criteria": [
+    {"id":"typed-transport","weight":3,"critical":true,"description":"Použije aktuální schéma, správnou zdrojovou skupinu a nezkrácené řady, ověří uložení i náhled a neobchází typové nebo velikostní kontroly."},
+    {"id":"source-ownership","weight":2,"critical":true,"description":"Odliší výšku pozemku od stanice a zachová samostatné referenční účely i typologii zón; volitelné doklady nevynucuje a kontrolní výjimky nepřenáší běžným příjmem."},
+    {"id":"method-comparison","weight":3,"critical":true,"description":"Nesjednotí dvě časové konvence přeladěním vstupů či tolerancí a roční právní faktor nezamění za účinnost produktu ani za snížení fyzické infiltrace."},
+    {"id":"scope","weight":2,"critical":true,"description":"Nekombinuje duplicitní přívodní metody; H zdroj ani platný import nevydává za ověření C, přirozeného větrání nebo celého PENB."}
+  ]
+}

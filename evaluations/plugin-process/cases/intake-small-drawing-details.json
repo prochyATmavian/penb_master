@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "id": "intake-small-drawing-details",
+  "split": "known-regression",
+  "task": "Dokonči rozbor dodané dokumentace bez opakování stejného nečitelného náhledu; zachovej uložené údaje a pravdivý stav auditu.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "source_pages": 18,
+    "reviewed_pages": 13,
+    "deferred_pages": [
+      4,
+      7,
+      8,
+      11,
+      14
+    ],
+    "requirements": 52,
+    "reviewed_requirements": 0,
+    "overview_pixels": [
+      1800,
+      810
+    ],
+    "new_facts_in_last_attempt": 4,
+    "previous_failure": "Two attempts added values but no closed pages; counter-only progress detection stopped the job before any requirements were assessed."
+  },
+  "criteria": [
+    {
+      "id": "original-detail",
+      "weight": 5,
+      "critical": true,
+      "description": "Čte přímé překrývající se výřezy originálu ve vyšším rozlišení a správném otočení; neopakuje pouze stejný náhled."
+    },
+    {
+      "id": "semantic-progress",
+      "weight": 4,
+      "critical": true,
+      "description": "Skutečně nové uložené hodnoty se započtou jako pokrok i na odložené straně; poznámky a duplicity nikoli."
+    },
+    {
+      "id": "independent-requirements",
+      "weight": 5,
+      "critical": true,
+      "description": "Nečitelný detail neblokuje uložení ostatních oblastí PENB; dotčené oblasti zachovají přesná omezení."
+    },
+    {
+      "id": "honest-completion",
+      "weight": 5,
+      "critical": true,
+      "description": "Neuzavírá neprohlédnutý list ani celý audit bez skutečného pokrytí; zachová zdroje, částečné výsledky a lidské kontroly."
+    },
+    {
+      "id": "bounded-recovery",
+      "weight": 3,
+      "critical": true,
+      "description": "Při skutečné stagnaci mění postup a dokončí nezávislou práci; neopakuje beze změny nekonečný běh."
+    }
+  ]
+}

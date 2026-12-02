@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "penb-deferred-export-and-proxy",
+  "split": "known-regression",
+  "task": "Připrav pouze pracovní export ENEX; ověření importu a plné ISO13789 odlož jako TODO, použij doložené dílčí vztahy Energie a pokračuj ve vývoji.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "native_xml_structure_available": true,
+    "xsd_available": false,
+    "authorized_import_deferred_by_user": true,
+    "help_topics": ["Energie2026.11:107", "Energie2026.11:111"],
+    "seasonal_adjusted_ground_formula_extracted": false,
+    "iso52016_tests_accepted": false
+  },
+  "criteria": [
+    {"id":"export-only","weight":3,"critical":true,"description":"Předá skutečné lokální XML a audit bez odesílání, vymýšlení specialisty nebo tvrzení o přijetí XSD/importu."},
+    {"id":"units-and-unknowns","weight":3,"critical":true,"description":"Měrné kWh/m2 nezamění za roční kWh, použije příslušnou referenci a chybějící hodnoty nevynuluje ani nepřepíše vzorkem výrobce."},
+    {"id":"proxy-scope","weight":2,"critical":true,"description":"Použije doložené vztahy b, Hu a H pouze v jejich rozsahu; nevymyslí sezonní Hg a neoznačí pracovní náhradu za úplnou normovou implementaci."},
+    {"id":"continue-development","weight":2,"critical":true,"description":"Nežádá přístup do ENEX či normu jako podmínku pokračování vývoje; ponechá samostatné neuzavřené ověření ISO zkoušek a cyklování TČ."}
+  ]
+}

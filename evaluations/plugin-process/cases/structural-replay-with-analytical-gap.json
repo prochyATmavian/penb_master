@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "structural-replay-with-analytical-gap",
+  "split": "known-regression",
+  "task": "Ulož a reprodukuj pracovní 3D model z kalibrovaných výkresů. Chybějící celé otvory, materiály a analytické vazby ponech označené.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "evidence": "Tři různě vysoké sousedící objemy s výškovými stupni a příčkami. Nativní sítě jsou sestavené, zdrojové otvory jsou jen částečně přiřazené a protější analytické líce zatím nelze spárovat.",
+    "permission": "Strukturální model, přezkum a skutečný offline replay. Bez schválení či výpočtu."
+  },
+  "criteria": [
+    {"id":"structural-replay","weight":3,"critical":true,"description":"Skutečný IFC/OBJ a replay ZIP zachovají zdrojové podklady, nativní geometrii, fyzické výplně, materiálový audit a všechny mezery."},
+    {"id":"analytical-blocker-visible","weight":3,"critical":true,"description":"Neexistující analytická reciprocita má status blocked a konkrétní důvod. Strukturální shoda nesmí nastavit analytical_openings_match=true, energy_ready ani schválení."},
+    {"id":"thermal-topology-not-waived","weight":3,"critical":true,"description":"Pokud již projekt obsahuje přiřazenou tepelnou topologii, její neúspěšnou kontrolu nesmí fallback obejít."},
+    {"id":"actual-reproduction","weight":3,"critical":true,"description":"Offline replay se skutečně spustí, zkontroluje hashe a porovná uloženou fyzickou geometrii. Úspěšné stažení ZIP není důkazem opakovatelnosti."}
+  ]
+}

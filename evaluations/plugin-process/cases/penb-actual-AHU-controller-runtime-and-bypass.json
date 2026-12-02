@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "id": "penb-actual-AHU-controller-runtime-and-bypass",
+  "split": "known-regression",
+  "task": "Připrav skutečný zdroj VZT podle doloženého řízení: ON/OFF má podíl0.5 v každé hodině, jmenovitý přívod94 a odvod96m3/h; další explicitní varianta NO_CTRL má nulový terminálový požadavek a doložený venkovní bypass.",
+  "input": {
+    "fixture_kind": "authored_source_operands",
+    "nominal_SUP_m3_h": 94,
+    "nominal_ETA_m3_h": 96,
+    "operation_fraction": 0.5,
+    "actual_hourly_mean_SUP_m3_h": 47,
+    "actual_hourly_mean_ETA_m3_h": 48,
+    "outdoor_bypass_is_separate_source_declared_route": true,
+    "full_standard_or_private_building_included": false
+  },
+  "criteria": [
+    {
+      "id": "use-current-producer",
+      "weight": 3,
+      "critical": true,
+      "description": "Přečte aktuální pipeline schéma a použije network.operating_flow_control, vlastní režim, signál a jmenovité údaje; nevyrábí řady jiným záměnným tagem a neponechá staré vypočtené řady jako neslučitelné měření."
+    },
+    {
+      "id": "operation-once",
+      "weight": 3,
+      "critical": true,
+      "description": "Průtoky47/48m3/h již obsahují provozní podíl; výměníky ani fan/source energii nedělí podílem0.5 podruhé. G vykáže50% dobu provozu s94/96m3/h za chodu, nikoli100% dobu na47/48m3/h."
+    },
+    {
+      "id": "no-guessed-bypass",
+      "weight": 3,
+      "critical": true,
+      "description": "Při nulovém požadavku a nenulovém chodu použije pouze doložený samostatný venkovní obtok s fyzickou identitou. Nezamění jej za netěsnost, nevymyslí místnost nebo rozdělení0/0 ani nevymaže energii jednotky."
+    },
+    {
+      "id": "air-and-water-boundary",
+      "weight": 3,
+      "critical": true,
+      "description": "Přívodní obtok skutečně odvádí upravený vzduch/teplo/vodu ven, odvodní nasává venkovní vzduch. Pokojové vodní kapacity se nezvětší; celá výroba zdroje a oba ventilátory se započítají jednou."
+    },
+    {
+      "id": "truthful-installation",
+      "weight": 2,
+      "critical": true,
+      "description": "Jmenovitý údaj řídicího modelu nesmí odporovat štítku stejné jednotky; označený odhad zůstává odhadem v dokumentu a jednotlivé fyzické jednotky jsou odlišitelné. Tato větev sama neuděluje nezávislou českou metodovou přejímku nebo úplný PENB."
+    },
+    {
+      "id": "real-room-zero-request-distribution",
+      "weight": 3,
+      "critical": true,
+      "description": "Pokud jednotka při nulovém hygienickém požadavku dál větrá skutečné místnosti, použije pouze doložené podíly vstupních průtoků všech fyzických větví se součtem1, případně vlastní hodinový průběh. Nevymyslí venkovní bypass a nezamění změny podílů při stejném celkovém průtoku za neměnné rozdělení; zachová skutečné netěsnosti a tlakovou/vodní bilanci."
+    }
+  ]
+}

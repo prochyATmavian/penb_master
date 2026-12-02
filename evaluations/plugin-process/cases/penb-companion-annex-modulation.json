@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "id": "penb-companion-annex-modulation",
+  "split": "known-regression",
+  "task": "Z doložených operandů odvoď palivový vstup modulačního lokálního zdroje a vysvětli, co nově dodaná příloha B skutečně ověřuje.",
+  "input": {
+    "fixture_kind": "authored_physical_analytical_witness",
+    "private_building_or_full_standard_included": false,
+    "companion_annex_B_printed_pages_31_to_35_readable": true,
+    "nominal_LHV_fuel_power_kw": 10.0,
+    "minimum_LHV_fuel_power_kw": 5.0,
+    "nominal_chimney_loss_percent": 20.0,
+    "minimum_chimney_loss_percent": 25.0,
+    "constant_absolute_envelope_loss_kw": 1.0,
+    "nominal_induced_ventilation_loss_kw": 0.5,
+    "minimum_to_nominal_airflow_ratio": 0.4,
+    "condensation_and_auxiliary_energy_zero_explicit": true,
+    "required_useful_heat_kwh": 4.4625,
+    "interval_hours": 1.0,
+    "official_parent_EN_corrigendum_available": false,
+    "PCM_companion_report_available": false
+  },
+  "criteria": [
+    {
+      "id": "component-losses",
+      "weight": 4,
+      "critical": true,
+      "description": "Použije aktuální procentní komínovou ztrátu, konstantní absolutní obálku a průtokem řízené větrání; z nové fyzické bilance dostane palivový příkon7.5kW, nikoli interpolaci celkových procentních ztrát."
+    },
+    {
+      "id": "explicit-method-migration",
+      "weight": 3,
+      "critical": true,
+      "description": "Vybere aktuální výslovnou metodu/politiku přílohy B podle schématu; starý v2 profil ani jeho zmrazený výsledek tiše nepřeznačí na novou verzi."
+    },
+    {
+      "id": "source-scope",
+      "weight": 3,
+      "critical": true,
+      "description": "Rozliší nově doložené odvození vybraných vztahů od oficiální opravy normy, přejímky celé soustavy a chybějícího vysvětlení PCM; již dodané strany31–35 znovu nepožaduje."
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "id": "penb-frost-preheater47b-90",
+  "task": "Připrav skutečný deskový předehřívač bez záměny elektřiny s čistým získaným teplem.",
+  "input": {
+    "fixture_kind": "authored_source_boundary",
+    "outdoor_c": -10,
+    "return_c": 20,
+    "required_hr_supply_c": 20,
+    "minimum_exhaust_c": 0,
+    "supply_m3_h": 100,
+    "extract_m3_h": 100,
+    "nominal_eta": 0.7,
+    "no_private_building_or_full_standard": true
+  },
+  "criteria": [
+    {
+      "id": "literal47",
+      "weight": 3,
+      "critical": true,
+      "description": "Použije doslovný poměr SUP/ETA, aktuální vratný stav/fan, vlastní jmenovitý příkon a shodnou dobu chodu; neinstaluje neexistující hlavní ohřívač a nevyrábí ideální chybějící výkon."
+    },
+    {
+      "id": "formal-vs-free",
+      "weight": 3,
+      "critical": true,
+      "description": "Při fp0 a HR14°C odliší předehřev o10K, čistý přenos14K a formální77 celkem24K; nakoupené teplo nevydá celé za bezplatnou rekuperaci."
+    },
+    {
+      "id": "one90",
+      "weight": 3,
+      "critical": true,
+      "description": "Přímá elektrická90 bez zemního předehřevu je skutečné stejné teplo a jednou větrání87, žádný skrytý jmenovatel účinnosti ani druháM2/M3 potřeba. Nepokryté kombinace se nepřejmenují na podporované."
+    },
+    {
+      "id": "current-source-and-G",
+      "weight": 2,
+      "critical": true,
+      "description": "Ověří aktuální zdroj/native/carrier/no-gain/G/PDF, kapacitní teplotní nedostatek a nulový proud bez dosaženého stavu; nezávislou normovou přejímku neodvodí z úspěchu solveru."
+    }
+  ]
+}

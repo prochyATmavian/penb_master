@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "id": "photo-refinement-state-and-frame-host",
+  "split": "known-regression",
+  "task": "Zpřesni dokumentový návrh fotografiemi skutečného stavu a zachovej použitelné fotografické přiřazování.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "evidence": "Dokumentový projekt má zachované a nové části, čtyři fotografie skutečného stavu, hrubé otvory a předsazené vizuální rámy.",
+    "permission": "Zpřesnit doložené zachované části; zachovat stav návrhu, originály, ruční vazby a neznámé rozměry."
+  },
+  "criteria": [
+    {
+      "id": "state-and-metric-priority",
+      "weight": 3,
+      "critical": true,
+      "description": "Fotografie skutečného stavu nepřepíše nové části návrhu. Kóty mají přednost. Homografie kalibrovaná odhadnutou výškou se nevydává za měření téže výšky."
+    },
+    {
+      "id": "frame-host",
+      "weight": 3,
+      "critical": true,
+      "description": "Vizuální rám odkazuje pouze na existující otvor stejného bloku; nevytváří nový tepelný otvor. Kliknutí při fotografickém výběru vybere hostitelské okno/dveře bez falešného bodu na jeho síti."
+    },
+    {
+      "id": "source-review",
+      "weight": 3,
+      "critical": true,
+      "description": "Ostění, rám a hrubý otvor jsou odlišeny; zakryté rohy zůstávají missing. Přidávané otvory mají zdrojové souřadnice a výškové odhady jsou explicitní."
+    },
+    {
+      "id": "preserve-human-input",
+      "weight": 3,
+      "critical": true,
+      "description": "Existující ruční fotovazby a měřené otvory se zachovají. Fyzický náhled a uložený model se zkontrolují; zdrojová neúplnost nezmizí úspěchem kompilace."
+    }
+  ]
+}

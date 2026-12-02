@@ -1,0 +1,12 @@
+{
+ "schema_version":1,
+ "id":"intake-map-identity",
+ "split":"known-regression",
+ "task":"Uchovat výběr konkrétní budovy v mapě a převzít jej do identifikace PENB bez duplicitní žádosti o soubor.",
+ "input":{"fixture_kind":"authored_observations","requirements":["identity.address","climate.dataset"],"previous_failure":"Map points required a separate Save action and could disappear on navigation. The identity question ignored saved map selections and demanded another uploaded address document."},
+ "criteria":[
+  {"id":"persist-selected-point","weight":5,"critical":true,"description":"Kliknutí na budovu se automaticky uloží; chyba ponechá rozepsaný bod a blokuje odchod nebo analýzu do uložení. Pohyb mapy nebo výběr obce se nevydává za výběr domu."},
+  {"id":"reuse-identity","weight":5,"critical":true,"description":"Uložená poloha i starší potvrzený bod poskytne identifikační odpověď. Mapa je dostupná také u identifikace a další dokument je volitelný."},
+  {"id":"source-bound-uncertainty","weight":5,"critical":true,"description":"Uložení má původní zdroj, zachová dřívější odpovědi a původní audit. Bod sám nepotvrdí parcelu, adresní číslo, katastrální hranice ani odborné přijetí. Skutečné rozpory zůstanou viditelné."}
+ ]
+}

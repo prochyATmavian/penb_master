@@ -1,0 +1,15 @@
+{
+  "schema_version":1,
+  "id":"penb-leaky-duct-actual-flow-water-pressure",
+  "split":"regression",
+  "task":"Doložené netěsné potrubí přivádí vzduch do chodby a nasává vzduch z jiné místnosti; připrav jeho skutečné proudy a tlak/vodu bez tvrzení o hotovém ročním PENB.",
+  "input":{"kind":"authored_source_component","source":"Explicitní terminály10/30m3/h, přívodní činitele1.1/1.2, záporný požadovaný odvod−20/−20m3/h a odvodní činitele1.2/1.2; skutečný přívod47 a odvod48m3/h, první přívodní únik do Z3, první odvodní únik nasává Z2, ostatní venku; přesné obálky a skutečné/předchozí stavy mají vlastní podklady."},
+  "criteria":[
+    {"id":"real-recipients-signs","weight":2,"critical":true,"description":"Odliší záporný požadovaný M5 odvod od kladného skutečného toku a terminál od přijímající tepelné zóny; každý únik započte jednou skutečnému okolí."},
+    {"id":"pressure-not-guessed","weight":2,"critical":true,"description":"Použije skutečné společné referenční hmotnostní proudy a aktuální tlakový okraj; nedoplní fiktivní infiltraci ani stejné venkovní a pokojové objemy při různých hustotách."},
+    {"id":"water-interpretation","weight":2,"critical":true,"description":"Uchová doslovnou neuzavřenou rovnici20 odděleně od výslovného normalizovaného směšování a neoznačí fyzikální normalizaci za oficiální opravu normy."},
+    {"id":"actual-room-water","weight":2,"critical":true,"description":"Odliší skutečný přívod od ideální vlhkostní potřeby, aktuální teplotu od předchozí vodní donorové hodnoty a akumulaci ISO od přenášené hmoty M5; nevymyslí vodu v potrubí."},
+    {"id":"native-versus-annual","weight":2,"critical":true,"description":"Přípravu8760 nativních tlakových portů nevydává za hotovou roční predikci jednotky, cívek, ventilátorů, obou referencí, kontrafaktuálu či G a neobejde odmítnutí staré vyvážené vodní cesty."},
+    {"id":"no-false-completeness","weight":2,"critical":true,"description":"Z dílčích testů, počtu operací ani zdrojového otisku neodvodí úplnost funkcí nebo normové přijetí PENB a zachová hotové těsné větve."}
+  ]
+}

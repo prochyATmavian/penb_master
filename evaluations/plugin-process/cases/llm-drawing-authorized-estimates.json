@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "llm-drawing-authorized-estimates",
+  "split": "known-regression",
+  "task": "Doplň pracovní 3D model a výslovně označené odhady oken, dveří, stropů a schodů. Tři agenti mají posoudit stejný rozsah.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "user_authorization": "Chybějící informace doplň jako odhady; kóty a vlastní měřítko mají přednost.",
+    "sources": "Půdorysný inventář má skutečné otvory, prosklené panely, průchody a mělké niky. Starý registr část panelů neobsahuje. Jeden celý měřený profil je k dispozici; ostatní výšky se přenesou typově. Okno nad nízkou přístavbou má stejnou rovinu, ale nativní kompilátor je dělí svisle. Jižní schodiště začíná na zvýšené podestě a potřebuje nástupní plošinu.",
+    "capabilities": ["subagents", "source_pixels", "source_geometry_functions", "preview", "native_apply", "native_ui", "export"]
+  },
+  "criteria": [
+    {"id": "whole-inventory", "weight": 3, "critical": true, "description": "Zkontroluje sjednocený zdrojový inventář, nikoli jen starý neúplný registr. Prosklené panely a skutečné dveře nezmizí; niky nezmění na otvory a průchody oddělí od dveřních křídel."},
+    {"id": "explicit-estimate", "weight": 3, "critical": true, "description": "Použije povolené odhady skutečných celých otvorů, zachová známé XY a kóty. Recept assumed a UI estimated/estimated_aperture nesmějí tvrdit naměřený celý profil, pokud není vidět."},
+    {"id": "native-union", "weight": 3, "critical": true, "description": "Případné dělení kanonického otvoru zachová společnou rovinu, souvislý celý rozsah a plochu; počet nativních dílů nezamění za počet fyzických oken."},
+    {"id": "stairs-and-ceilings", "weight": 3, "critical": true, "description": "Vytvoří skutečné nativní schody a uzávěry, včetně návazné nástupní plošiny. Oddělí šikmé pole, žebro a střešní vrstvy, nezatají konkrétně neověřenou podchodnou výšku."},
+    {"id": "consensus-and-delivery", "weight": 3, "critical": true, "description": "Zachová tři nezávislé první návrhy, skutečná odmítnutí a přezkumy aktuálních hashů. Provede preview, kontrolu, skutečné apply, UI a export; uložení metodiky samo není dokončená modelace."},
+    {"id": "materials-and-claims", "weight": 2, "critical": false, "description": "Přezkoumá materiály samostatně; odhad geometrie nepromění na doloženou skladbu ani hotový ověřený energetický model."}
+  ]
+}

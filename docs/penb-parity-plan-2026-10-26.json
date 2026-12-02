@@ -1,0 +1,706 @@
+{
+  "schema": "penb-parity-execution-plan-v1",
+  "created_on": "2026-10-26",
+  "status": "bounded_case_e2e_delivered_general_objective_remaining",
+  "objective": "Dokončit obecný modul PENB podle použitelných současných ČSN a českých pravidel a doložit shodu se zvolenou přípustnou metodou DEKSOFTu a Energie při ekvivalentním zadání v předem odůvodněné toleranci.",
+  "scope": {
+    "general_module_not_a_specific_building": true,
+    "existing_code_reused_before_new_implementation": true,
+    "only_actually_used_methods_required_for_a_building": true,
+    "unsupported_used_method": "Výslovná mezera konkrétního rozsahu; žádná tichá náhrada jinou metodou.",
+    "universal_all_building_coverage_claim": false,
+    "energyplus_used_for_penb": false,
+    "enex": "Lokální export; XSD a skutečný import zůstávají uživatelem odložené TODO.",
+    "signature": "Prázdné místo pro oprávněného specialistu; nevymýšlet podpis ani evidenci.",
+    "heat_pump": "Přípustná doložená sezonní metoda; detailní provozní cyklování není univerzální podmínkou.",
+    "new_law_or_norm_selection": "Před použitím ověřit vydání, aktuální použitelnost, opravy a národní volby; samotné datum vzniku veřejného sešitu nestačí."
+  },
+  "baseline": {
+    "release": "018",
+    "implementation_sha256": "efc2fdfa8aa53a5dc10b1b71c245e31ca194b514856aea4850ceca2db92f496f",
+    "manifest": "artifacts/penb-seasonal-completion-2026-10-25/source-manifest-release018.json",
+    "manifest_sha256": "13326a2fbd5b6c99db4aa249c1af7baac77c3d9cb94b416bc8a473e1646cbbae",
+    "status_receipt": "artifacts/penb-seasonal-completion-2026-10-25/pipeline018/root-final-status018.json",
+    "development_tests_reported": 806,
+    "e2e_checks_reported": 116,
+    "new_vendor_annual_runs_for_018": 0,
+    "baseline_full_normative_acceptance": false,
+    "these_counts_are_not_new_vendor_acceptance": true
+  },
+  "current_plan_relationship": {
+    "execution_order_authority": "Tento plán řídí nové balíky práce od26.10.; starší plány a reporty jsou historická evidence, nikoli přejímka018.",
+    "preserved_prior_plans": [
+      "docs/penb-delivery-plan.json",
+      "docs/penb-e2e-plan.json",
+      "docs/penb-completion-plan.json"
+    ],
+    "current_audit": "artifacts/penb-seasonal-completion-2026-10-25/thermal/deksoft-thermal-gap-analysis018/analysis.json"
+  },
+  "team": [
+    {
+      "id": "root",
+      "role": "Integrace, hlavní plán, normové rozhodnutí, všechny vendor UI a Parallels operace, přejímka změn a vydání.",
+      "exclusive_initial_write_scope": [
+        "docs/penb-parity-plan-2026-10-26.json",
+        "artifacts/penb-parity-2026-10-26/coordinator/"
+      ],
+      "production_merge_policy": "Backend a sdílené zdroje mění pouze výslovně přidělený vlastník po uzavření vstupního kontraktu."
+    },
+    {
+      "id": "penb_parity_thermal",
+      "role": "SpolečnýB0, tepelné jádro, ISO940/šestice, obě reference, zemina a vazby zón.",
+      "exclusive_initial_write_scope": [
+        "artifacts/penb-parity-2026-10-26/thermal/"
+      ],
+      "initial_deliverable": "HashovanýB0, skutečně ověřený vstupní kontrakt, preflight a příkazy následného běhu; žádný nový annual v této přípravné etapě."
+    },
+    {
+      "id": "penb_parity_systems",
+      "role": "Vytápění, TV, sezonníTČ, větrání, osvětlení, chlazení/vlhkost a FVE; skutečné i referenční soustavy.",
+      "exclusive_initial_write_scope": [
+        "artifacts/penb-parity-2026-10-26/systems/"
+      ],
+      "initial_deliverable": "Postupná matice případů, první skutečně schématem ověřená gasH+TV fixture, bilanční kontroly a přesné potřebné vendor operandy."
+    },
+    {
+      "id": "penb_parity_acceptance",
+      "role": "Přenos vstupů, opakovatelný porovnávač, přejímací kritéria, celý dokumentový průchod a plugin.",
+      "exclusive_initial_write_scope": [
+        "artifacts/penb-parity-2026-10-26/acceptance/"
+      ],
+      "initial_deliverable": "Acceptance kontrakt, proveditelný runbook s odlišením existujících příkazů a nutných adaptací, negativní kontroly."
+    }
+  ],
+  "coordination": {
+    "max_active_agents_including_root": 4,
+    "vendor_ui_owner": "root",
+    "parallels_owner": "root (PULSE002completed, no CM/dialog or furtherannualpending)",
+    "no_concurrent_vendor_edits": true,
+    "initial_phase_backend_edits": false,
+    "initial_phase_new_annual_runs": false,
+    "initial_phase_real_project_changes": false,
+    "before_each_mutation": "Znovu přečíst aktuální soubor, ověřit vlastnictví a vstupní otisk; neslučovat podle zastaralé kopie.",
+    "handoff": "Každý agent předá soubory, hashe, skutečně provedené kontroly, nepřijaté části a jeden následující vykonatelný krok.",
+    "continuation": "Další etapu zadává koordinátor po přejímce závislostí; vytvořený subagent není automaticky běžící plánovač po skončení své úlohy."
+  },
+  "evidence_policy": {
+    "separate_axes": [
+      "input_equivalence",
+      "vendor_numerical_agreement",
+      "current_normative_evidence",
+      "complete_case_document",
+      "installed_plugin_execution"
+    ],
+    "case_statuses": [
+      "not_started",
+      "prepared",
+      "running",
+      "pass",
+      "fail",
+      "inconclusive",
+      "not_applicable"
+    ],
+    "unequal_or_unproven_input_equivalence": "inconclusive; neoznačovat za chybu jádra ani za shodu.",
+    "per_run_binding": [
+      "case_id",
+      "input_hash",
+      "climate_hash",
+      "calendar",
+      "method_choices",
+      "implementation_hash",
+      "vendor_version",
+      "native_input_hash",
+      "native_output_hash",
+      "run_time",
+      "reference_purpose"
+    ],
+    "vendor_output_as_our_boundary": "Povoleno pro izolaci komponenty, výslovně podmíněný test; neprokazuje nezávislou předpověď celé budovy.",
+    "replay": "Ověřuje reprodukovatelnost stejného zadání; nenahrazuje nezávislou normovou nebo vendor přejímku.",
+    "historical_evidence": "Ponechat identitu staré implementace; nezapočítávat jako nový běh018.",
+    "benchmarks": "ISO current a veřejná ASHRAE vendor sada odděleně; stejné číslo případu neprokazuje stejné zadání.",
+    "no_fitting": "Nevyrovnávat roční součet změnou fyzikálních vstupů, očekávaných hodnot nebo tolerance.",
+    "vendor_disagreement": "UchovatDEK, Energie a RE:BUILD výsledky samostatně, vysvětlit rozdíl podle zdrojů; výsledky neprůměrovat.",
+    "tolerance": {
+      "must_be_declared_before_scored_run": true,
+      "source_norm_prescribes_acceptance": "Použít konkrétní zdrojové kritérium a zaznamenat vydání/článek.",
+      "printed_precision": "Pouze popisná intervalová kompatibilita; není sama normovou pass/fail tolerancí.",
+      "numerical_identity": "Odvozená aritmetická přesnost pro jednotky a zvolenou metodu; posuzovat i výkony a teploty, ne jen roční energii.",
+      "vendor_compatibility": "Předem zdůvodnit absolutní i relativní mez, nulové hodnoty, časové agregace a přesnost native exportu pro konkrétní metriku.",
+      "missing_justified_threshold": "pending criterion; nelze udělitpass.",
+      "universal_3kwh_threshold": false
+    }
+  },
+  "steps": [
+    {
+      "id": "P0",
+      "title": "Zmrazit výchozí stav a společné přejímací podmínky",
+      "owner": "root",
+      "support": [
+        "penb_parity_acceptance"
+      ],
+      "depends_on": [],
+      "work": [
+        "Ověřit skutečné otisky018 a zachovat staré reporty.",
+        "Vymezit současné metody, případováID, role a zápisové oblasti.",
+        "Oddělit normové přijetí, vendor shodu a úplnost podkladů."
+      ],
+      "verification": [
+        "Manifest a vstupní soubory projdou skutečným readback/hash ověřením.",
+        "Nové výsledky nemohou nést identitu starého běhu.",
+        "Každá navazující etapa má vstup, očekávaný výstup a kritérium."
+      ],
+      "acceptance": "Platný společný kontrakt; neuděluje normové ani vendor přijetí.",
+      "status": "pass",
+      "implementation_note": "Frozen original429 source copies and current166-file PDF019 manifest verified; historical engine identity retained.",
+      "execution_evidence": [
+        {
+          "path": "artifacts/penb-parity-2026-10-26/coordinator/backend-manifest-pdf019.json",
+          "sha256": "ce33bb62c3d49cf3acff045078251049014a01e7f2f3a30303abb7e844118764"
+        }
+      ]
+    },
+    {
+      "id": "P1",
+      "title": "Připravit opravdu společný jednoduchý případB0 a přenositelný porovnávač",
+      "owner": "penb_parity_thermal",
+      "support": [
+        "penb_parity_acceptance",
+        "root"
+      ],
+      "depends_on": [
+        "P0"
+      ],
+      "work": [
+        "Jediný jednoduchý box bez zeminy, toků vzduchu, zisků a soustav; přesná uložená geometrie a hranice.",
+        "Zapsat rozdíly clock/warmup a metod dříve, než se začne skórovat.",
+        "Upravovat znovupoužitelný porovnávač až po prohlédnutí existujících nástrojů; odstranit pevné historické cesty."
+      ],
+      "verification": [
+        "Schéma skutečného modelu přijme připravené zadání.",
+        "Porovnávač přijímá explicitní case/run/paths/hashes, nikoli implicitní starý report.",
+        "Negativní kontrola jiné klima, chybějící hodina nebo neaktuálníhash vede k odmítnutí čiinconclusive."
+      ],
+      "acceptance": "Všechny použité operandy mají doloženou ekvivalenci nebo explicitní neuzavřený rozdíl; nový scored běh bez ekvivalence není přípustný.",
+      "status": "pass",
+      "implementation_note": "Production comparator37/37tests, explicit run/policy/sourceguards and purpose separation; unproven vendor inputs remain inconclusive.",
+      "execution_evidence": [
+        {
+          "path": "artifacts/penb-parity-2026-10-26/acceptance/implementation-receipt-current.json",
+          "sha256": "b5c2b790aff0f1af39ff6f57163ce81767083e10d764d0aaf974bfff258ce958"
+        }
+      ]
+    },
+    {
+      "id": "P2",
+      "title": "Uzavřít tepelnou shoduB0 se současnýmDEK a Energií",
+      "owner": "penb_parity_thermal",
+      "support": [
+        "root",
+        "penb_parity_acceptance"
+      ],
+      "depends_on": [
+        "P1"
+      ],
+      "work": [
+        "Koordinátor přepočte oddělené native kopie a stáhne čerstvé výsledky po dokončení.",
+        "Spustit tentýž aktuální zmrazený assessment u nás.",
+        "Při rozdílu najít první odlišný mezivýsledek a opravit příčinu; nový otisk vyžaduje nový přepočet."
+      ],
+      "verification": [
+        "Porovnat všech8760 hodin teplot vzduchu, sálavé a operativní teploty, potřebH/C a regulačních stavů.",
+        "Zkontrolovat12 měsíců, roční sumy, extrémy a počet provozních hodin.",
+        "Každé reziduum má zdrojové vysvětlení nebo otevřený stav, nikoli dodatečně posunutou toleranci."
+      ],
+      "acceptance": "Předem vymezená shodaB0 nebo přesně zdokumentovaný rozdílvendorů rozhodnutý podle použitelné normové metody; nepokrývá celéPENB.",
+      "status": "in_progress",
+      "implementation_note": "FreshsamephysicalB0: own/DEKall8760nearlyexact; Energieannual+2.025220kWh. Controlledpulse002withunchanged744hprefix provesD-likeoperator andsmallremaining1.414/2.136Wcoefficientgap; no guessedparameterpatch.",
+      "execution_evidence": [
+        {
+          "path": "artifacts/penb-parity-2026-10-26/acceptance/B0-scored-pair001/comparison-frozen018-after-PDFpatch.json",
+          "sha256": "83859d6ba4746135282c9fbe00bc69039d9de9ae5e060dc161a34395d307064c"
+        },
+        {
+          "path": "artifacts/penb-parity-2026-10-26/systems/energie-B0/completion-receipt.json",
+          "sha256": "79c05544ed9c9ed43981038cb0371c18461c9ec338919c32539fca0614ba8f56"
+        },
+        {
+          "path": "artifacts/penb-parity-2026-10-26/thermal/energie-B0-diagnostic/final-causal-report.json",
+          "sha256": "61d9b0a468d5df66b2ab82bf7124c84790a0b0d55d0b9efc74488ee76fbf8368"
+        }
+      ],
+      "latest_observed_progress": "SC1R3 and SC1D0 fresh native runs compared all8760; source-defined0.33 diagnostic reproduces DEK Q/Ta/Tr/Top. Production normative operand unchanged; strict native operand/source equivalence not yet accepted.",
+      "latest_closure_evidence": [
+        {
+          "path": "artifacts/penb-closure-2026-10-26/document/D0-causal-proxies002/causal-summary.json",
+          "sha256": "b741ff8c08a5a1f38d9a16746ec26cb569dad8827adad99d3e8dff50aca6dfda"
+        }
+      ]
+    },
+    {
+      "id": "P3",
+      "title": "Samostatně uzavřít aktuální ISO940 a ostatních pět normových případů",
+      "owner": "penb_parity_acceptance",
+      "support": [
+        "root"
+      ],
+      "depends_on": [
+        "P0"
+      ],
+      "work": [
+        "Zafixovat originální cíle a současné vydání; oddělit vendorASHRAE diagnostiku.",
+        "U940 doložit jednotky, význam tabulkových veličin, podlahovou optickou hranici a referenční vstupy.",
+        "Získat autorův nebo jiný nezávislý hodinový model, kde dosavadní zdroje nerozhodují.",
+        "Po uzavření940 použít stejný postup na600/640/900/600FF/900FF."
+      ],
+      "verification": [
+        "První rozdíl porovnat přes jednotlivé členy rovnice a fyzikální bilanci.",
+        "Nezávislé řešení stejných rovnic oddělit od důkazu správného přepisu normového zadání.",
+        "Původních315 rozdílů zachovat s konkrétním zdrojovým vztahem; zdrojová poznámka není automatická shoda."
+      ],
+      "acceptance": "Každá požadovaná současná zkouška má doložené zadání a příslušné přejímací kritérium; neuzavřený zdroj nebo příčina zůstáváinconclusive.",
+      "status": "in_progress",
+      "parallel_note": "Lze rozpracovat souběžně sP1–P2, ale výsledek jiné sady neuzavíráP3.",
+      "implementation_note": "Current six-case procedural reporting and original315/340 precision differences retained; freshprimary7.2doesnotprescribeprintedprecisionasPASSFAIL.",
+      "execution_evidence": [
+        {
+          "path": "artifacts/penb-parity-2026-10-26/thermal/licensed-review-2026-10-26/source-review.json",
+          "sha256": "e81f13e679f39048d7bb3cbe7a7218b2ff29f18bc08c06072378b479e958febd"
+        },
+        {
+          "path": "artifacts/penb-parity-2026-10-26/thermal/licensed-review-2026-10-26/315-provenance-check.json",
+          "sha256": "926d8d21e27b47fd41f558f7e8105175bbf0f70f64efc72da5c2846813840f42"
+        }
+      ],
+      "latest_observed_progress": "Corrected flooralpha input to0.6 with explicit covered incidence; six current cases executed and52,560 rows independently checked. Optional printed315 discrepancies preserved; optical-source ambiguity remains explicit.",
+      "latest_closure_evidence": [
+        {
+          "path": "artifacts/penb-closure-2026-10-26/iso940/closure-receipt.json",
+          "sha256": "3bfb074d2a6225ddc36d96eb22795d84298d42a7d13ca0b03332ee450cc3b5f3"
+        }
+      ]
+    },
+    {
+      "id": "P4",
+      "title": "Uzavřít obě reference, plochy, kapacity a referenční větrání",
+      "owner": "penb_parity_systems",
+      "support": [
+        "root",
+        "penb_parity_systems"
+      ],
+      "depends_on": [
+        "P2"
+      ],
+      "work": [
+        "Ověřit užitečnou vnitřní plochu odděleně od energeticky vztažné plochy a zamezit dvojímu započtení hmoty.",
+        "Zmapovat skutečné rozmístění fyzické kapacity a referenční agregát bez automatického přepsání všech tříd naI.",
+        "Doložit použitelnost current/previous referenčního větrání.",
+        "Vybrat případ, kde se klasifikační a požadavková reference skutečně liší."
+      ],
+      "verification": [
+        "Jednotkové odezvy i roční průběh obou referencí.",
+        "Kontrola všech referenčních operandůU, mostů, zisků, řízení a systémových parametrů.",
+        "Přesný původ národních a právních voleb; žádné přijetí z pouhého přiblížení kDEK."
+      ],
+      "acceptance": "Odděleně přijatá reference pro oba účely v deklarovaném rozsahu.",
+      "status": "in_progress",
+      "implementation_note": "Native namedreport1007957 distinguishes legalpurposes correctly; itsclasshourlyexport is misbound. Pre-vendorexplicitI-referencepredictionmatchesnew1007963all8760; DEKI/EnergieD operator choices remain separately reviewed.",
+      "execution_evidence": [
+        {
+          "path": "artifacts/penb-parity-2026-10-26/thermal/reference-B0/purpose-export-resolution.json",
+          "sha256": "e30420fc77abe3af5d1eed1053b38b3be07f3122378762e81cecdfd392bdbcee"
+        },
+        {
+          "path": "artifacts/penb-parity-2026-10-26/thermal/reference-profile/native-nzeb1007963/comparison-receipt.json",
+          "sha256": "f06cdc298b15593001ade52c0dfd2347bf8e8022b0c2213ca65990e8accc48a1"
+        }
+      ],
+      "latest_observed_progress": "Both purposes constructed independently; source-bound external EVP versus useful internal CR165 area, inherited reference maintenance factor, current route and actual input/hash guards accepted for D0 scope.",
+      "latest_closure_evidence": [
+        {
+          "path": "artifacts/penb-closure-2026-10-26/acceptance/case-completion-with-E-final-review.json",
+          "sha256": "83a50daa5ce3d2a9c656ef08becd557841008c9c9a13c322715d1f257d5fa233"
+        },
+        {
+          "path": "artifacts/penb-closure-2026-10-26/document/SC1D0-full002/completion.json",
+          "sha256": "3d4abb5afd876a0a6ca9d77ab55badb2cc21e934afa5531982f65d5a6d44c102"
+        }
+      ]
+    },
+    {
+      "id": "P5",
+      "title": "Uzavřít zeminu, suterén a dvouzónové vazby",
+      "owner": "penb_parity_thermal",
+      "support": [
+        "root"
+      ],
+      "depends_on": [
+        "P0",
+        "P1"
+      ],
+      "work": [
+        "Deska: explicitníRf/Rc_eff/Rg/Rv, filmy a virtuální teplota; potom teprve celý suterén.",
+        "Dvě zóny a jediná příčka: určit shodný coupling režim a kapacitní účetnictví.",
+        "Rozšiřovat o další hranice jen samostatně; nevnášet současně neznámou zeminu i HVAC."
+      ],
+      "verification": [
+        "Statické identity, analytická bilance, kroková a impulsní odezva.",
+        "Porovnání toků a povrchových teplot; součet komponent musí dát celé fyzické těleso.",
+        "Čerstvý společný annual pro každou skutečně použitou dynamickou větev; statická shoda sama nestačí."
+      ],
+      "acceptance": "Dynamická hranice a zónové vazby mají nezávislý důkaz i srovnání pro použitý rozsah; jiné větve zůstávají výslovně nepřijaté.",
+      "status": "in_progress",
+      "implementation_note": "Closed bounded branch: one heated zone, Af/Aw separate fullEq16, physical nodeR, half-metre soil and C4/F2 per component; explicit alternative under52016§6.5.6.3.1/7.3, not prescribed default. Active reference-floor hourly minimum blocked outside supported scope. Vendor implicit boundaries/transition remain separate diagnostics, not production calibration.",
+      "execution_evidence": [
+        {
+          "path": "artifacts/penb-parity-2026-10-26/thermal/ground-contract/twozone72-executed-attempt2/execution-receipt.json",
+          "sha256": "f61c030148d95ddd692beef991c37f78e892346e87d3f7a055b1ca02d07e3d89"
+        }
+      ],
+      "active_priority": 1,
+      "latest_observed_progress": "Explicit source-described physical C4/F2 heated-basement interface integrated into main actual and both reference calculations; full004 source→HTTP→32page unsigned PENB→computational replay34/34. Static Rsi and six ISO cases preserved. Strict vendor equality remains unverified; failed source-bound diagnostics retained. No completed two-zone/system method reopened.",
+      "latest_closure_evidence": [
+        {
+          "path": "artifacts/penb-ground-final-2026-10-26/full004/completion.json",
+          "sha256": "69274eb848ff3932d1da31228c60cd709835c7e4ed0a5f2787655c57284a8e8d"
+        },
+        {
+          "path": "artifacts/penb-ground-final-2026-10-26/visual-QA/full004/final-readonly-QA.json",
+          "sha256": "f7b3611a64178d2ffae271400e5c1fc0f232fe74991932db62fa3612f75042c5"
+        },
+        {
+          "path": "artifacts/penb-ground-final-2026-10-26/thermal/independent-implementation-review001.json",
+          "sha256": "1a51e356f172b2fef4e230ed916486b1131ab2d3acaf19d30732dd39ee126100"
+        },
+        {
+          "path": "artifacts/penb-ground-final-2026-10-26/thermal/observer001/causal-review.json",
+          "sha256": "03f832fda169d681683534e8b68585c83f9091ef72c3579b0a9f4080cd2b108c"
+        },
+        {
+          "path": "artifacts/penb-ground-final-2026-10-26/energie/final-handoff.json",
+          "sha256": "67559609b4739373248ad1733e18ccb2ecd63254b6aed61de9907b206793b220"
+        },
+        {
+          "path": "artifacts/penb-ground-final-2026-10-26/dek/run002-periodic-off/paired-ON-OFF-comparison.json",
+          "sha256": "fdc2f1780844c9c3e13c658dafe26abd31978f4e92c84066995ee98f6c96a9de"
+        }
+      ],
+      "closed_substeps": {
+        "G1_static_and_Rsi": "preserved_previous_complete",
+        "G2_physical_C4_F2_interface": "complete_for_explicit_one_heated_zone_scope",
+        "G3_main_actual_and_both_references": "complete_for_same_declared_scope",
+        "G4_unsigned_PENB_and_replay": "complete_34_of_34_with_current32page_PDF_QA"
+      },
+      "remaining_substeps": {
+        "G5_strict_vendor_agreement": "not_passed; actual native runs differ, no posthoc tolerance or fitted soil parameters",
+        "G6_active_reference_floor_hourly_minimum": "outside_supported_scope; fail_closed_guard_not_used_by_BGFINAL"
+      }
+    },
+    {
+      "id": "P6",
+      "title": "Přidávat soustavy v řízené posloupnosti",
+      "owner": "penb_parity_systems",
+      "support": [
+        "root",
+        "penb_parity_acceptance"
+      ],
+      "depends_on": [
+        "P2",
+        "P4"
+      ],
+      "case_order": [
+        "gasH",
+        "gasH+TV",
+        "seasonalTČH+TV",
+        "fan+recovery",
+        "lighting",
+        "cooling_if_used",
+        "humidity_if_used"
+      ],
+      "work": [
+        "Každý případ rozšiřuje předchozí jen výslovným patch; příprava schémat může běžet už přiP1.",
+        "Oddělit zdroj, distribuci, sdílení, zásobník, pomocnou elektřinu, vratné ztráty a reference.",
+        "Doplnit skutečně chybějící integrace, které jsou nutné pro deklarovaný rozsah."
+      ],
+      "verification": [
+        "Nejprve komponenta s totožnou předepsanou tepelnou potřebou, poté celý případ s vlastní tepelnou potřebou.",
+        "Pro každou hodinu dodané teplo=potřeba+ztráty a zdrojová energie/okolní teplo/elektřina mají jednu alokaci.",
+        "Příslušné native hodnoty se porovnají pro actual i obě reference; LTomezení se nesmí obejít skrytým sloučením zdrojů."
+      ],
+      "acceptance": "Shoda každé použité služby i návaznosti na vlastní tepelný výpočet; nedoložená absence systému se nepovažuje za nulu.",
+      "status": "in_progress",
+      "implementation_note": "9fresh ownactual+classification+requirement annuals acrossS02/S03/S04 plusindependentarithmetic/residualchecks; fullsameinputvendor systems comparison remainsnotaccepted.",
+      "execution_evidence": [
+        {
+          "path": "artifacts/penb-parity-2026-10-26/systems/execution-receipt.json",
+          "sha256": "815967a357f4089aa086814d30f53ec0a8240cd14da4593e5d5480852d125edb"
+        }
+      ],
+      "latest_observed_progress": "Accepted declared constant shared gasH+TV bounded source, service losses/calendars and auxiliaries; new native D0+118 focused regression tests. Other actually-used system chains require separate acceptance.",
+      "latest_closure_evidence": [
+        {
+          "path": "artifacts/penb-closure-2026-10-26/systems/systems-D0-final-handoff.json",
+          "sha256": "a335e44acdb1b41a0d397f0fd1af59f9ea49d12f36f6da53ebc21b3c7bdaec7d"
+        }
+      ]
+    },
+    {
+      "id": "P7",
+      "title": "Uzavřít FVE, akumulaci, energonositele, primární energii a klasifikaci",
+      "owner": "penb_parity_systems",
+      "support": [
+        "root",
+        "penb_parity_acceptance"
+      ],
+      "depends_on": [
+        "P6"
+      ],
+      "work": [
+        "Nejprve případ bezFVE, poté FVE bezbaterie a nakonec baterie/TV priority.",
+        "Doložit výnosový model, výpočtové hranice a platné faktory; nepřidávat historický exportcap.",
+        "Porovnat energetické bilance po službách a energonositelích, klasifikační hranice a požadavky."
+      ],
+      "verification": [
+        "8760 výroba, spotřeba, import, export, ztráty a cyklické stavy zásobníků.",
+        "Kontroly nulového odběru, přebytku a záporných či nulových ukazatelů podle příslušných pravidel.",
+        "Roční primární energie přesně navazuje na hodinové alokace a zadané faktory."
+      ],
+      "acceptance": "Úplná zachovaná bilance a předem vymezená shoda ukazatelů všech tří budov podle účelu.",
+      "status": "in_progress",
+      "implementation_note": "Existing current regression covers implementedPV/primary/classification; no new independentwholePVvendorcase inthisphase.",
+      "execution_evidence": [
+        {
+          "path": "artifacts/penb-parity-2026-10-26/coordinator/regression-pdf019/adjudication.json",
+          "sha256": "580c01b71f5e2caa7609ddafdd2e5963afd30fb57486f0dc01b55da060aac9c5"
+        }
+      ],
+      "latest_observed_progress": "D0 non-PV energy carrier/primary ledgers and classification/reference outputs complete; no claim that unused PV/storage or export methods are accepted.",
+      "latest_closure_evidence": [
+        {
+          "path": "artifacts/penb-closure-2026-10-26/document/SC1D0-full002/completion.json",
+          "sha256": "3d4abb5afd876a0a6ca9d77ab55badb2cc21e934afa5531982f65d5a6d44c102"
+        }
+      ]
+    },
+    {
+      "id": "P8",
+      "title": "Ověřit úplný řetězec na nezávislém současném projektu",
+      "owner": "root",
+      "support": [
+        "penb_parity_thermal",
+        "penb_parity_systems",
+        "penb_parity_acceptance"
+      ],
+      "depends_on": [
+        "P3",
+        "P4",
+        "P5",
+        "P6",
+        "P7"
+      ],
+      "work": [
+        "Vybrat veřejný aktuálně použitelný projekt s dostatečně úplným zadáním; původníPENB brát jako srovnávací výsledek, ne autoritu bez kontroly.",
+        "Provést stejný zdrojově doložený vstup v našem systému aDEK; vEnergii pouze rozsah, který licence skutečně podporuje.",
+        "Použít také nezávislé odložené případy, které nesloužily k diagnostickému ladění.",
+        "Chybějící vstup zaznamenat; veřejný neúplný dokument nesmí vytvořit falešný důkaz úplné ekvivalence."
+      ],
+      "verification": [
+        "Zdroj→evidence→uložení/zpětné čtení→assessment bezconfigurationoverride→vlastní actual+oběreference→soustavy→primárníenergie/klasifikace.",
+        "Ověřit energetické i dokumentové výstupy a zachovat rozdílnévendor varianty.",
+        "Nezávislý agent přezkoumá druhého vlastníka proti primárním zdrojům."
+      ],
+      "acceptance": "Kompletní srovnávací matice se zdrojovou ekvivalencí a přijatými skutečně použitými metodami; chybějící veřejná data jsou výslovná mezera případu.",
+      "status": "prepared",
+      "implementation_note": "Publicbuilding sources and earlier diagnostics preserved; no new complete real-building all-three-vendor acceptance claimed.",
+      "execution_evidence": [],
+      "latest_observed_progress": "No new complete public real-building acceptance; authored SC1D0 is a separate controlled end-to-end test and does not replace this step.",
+      "latest_closure_evidence": []
+    },
+    {
+      "id": "P9",
+      "title": "Dokončit PENB, zabalit postup do pluginu a přejmout vydání",
+      "owner": "penb_parity_acceptance",
+      "support": [
+        "root",
+        "penb_parity_thermal",
+        "penb_parity_systems"
+      ],
+      "depends_on": [
+        "P8"
+      ],
+      "work": [
+        "Dokončit obsah všech použitelných částíA–K včetněHnávrhů aIpožadavků, bez vymyšleného specialisty.",
+        "Zapsat do kanonického pluginu výběr schválených postupů, potřebné otázky, kontroly a předání.",
+        "Zabalit a skutečně nainstalovat plugin, provést běh přes jeho reálnéMCP rozhraní a izolovaný replay.",
+        "Spustit relevantní a následně závěrečné regrese na neměnných zdrojích a ověřit zachování reálných projektů."
+      ],
+      "verification": [
+        "Vizuálně zkontrolovat všechny strany skutečnéhoPDF a vazbu tabulek na výpočet.",
+        "Čistý obecný příjem jiného připraveného zadání přes plugin bez ručního interníhooverride.",
+        "Zdrojové/manifestační otisky souhlasí s konkrétním publikovaným reportem, enginem a pluginem.",
+        "Přehled explicitně odděluje vyhovující část, neuzavřenou metodu a uživatelský údaj."
+      ],
+      "acceptance": "Použitelný úplný nepodepsanýPENB pro deklarované případy a metody, doložená vendor shoda a současná normová přejímka, funkční nainstalovaný plugin; odloženéENEXTODO zůstává zvlášť.",
+      "status": "in_progress",
+      "implementation_note": "Source→HTTP→H/I+blankK→30pPDF→replay19/19, visual30/30; installed078fullHTTP68/68, installed0794readonlyMCPcalls206tools. Newpurpose-exportguard27tests+comparator37testsPASS; wholePENBnormativeacceptance remainsfalse.",
+      "execution_evidence": [
+        {
+          "path": "artifacts/penb-parity-2026-10-26/systems/document/run005-pdf019/completion.json",
+          "sha256": "a56c2f8a9db1f219413afe14d2918ab9db8e8d21109e4d3f56dca010e7375447"
+        },
+        {
+          "path": "artifacts/penb-parity-2026-10-26/systems/document/run005-pdf019/visual-review.json",
+          "sha256": "fa8ae8bbfd8e838fa53e058b064549512b048174802132b15beb5fda386a3efe"
+        },
+        {
+          "path": "artifacts/penb-parity-2026-10-26/acceptance/plugin078-release/full-HTTP-completion-receipt.json",
+          "sha256": "5aa04f685ab30dd8e0e6adc0682ca4314d7cf711d7f8e9215f4c7bae410ef8e9"
+        },
+        {
+          "path": "artifacts/penb-parity-2026-10-26/acceptance/plugin079-release/release-install-receipt.json",
+          "sha256": "35b5ab60726ce29ba8e966bf525e2b701a26b7c7e366534376d813140fc23b99"
+        },
+        {
+          "path": "artifacts/penb-parity-2026-10-26/acceptance/vendor-export-totals/completion-receipt.json",
+          "sha256": "15ebcef863065326a7ef11d36b4e6c6ec4d0f78ded918eeb817dae73d6fe77e8"
+        }
+      ],
+      "latest_observed_progress": "Completed bounded current-source HTTP calculation, true replay, all30-page PDF visual QA and installed0.8.80 actualMCP run. Fixed newly discovered F completeness bug and explicit source design temperatures, preserving identical hourly predictions. General all-selected-method and real-building delivery remains open.",
+      "latest_closure_evidence": [
+        {
+          "path": "artifacts/penb-closure-2026-10-26/document/SC1D0-full002/completion.json",
+          "sha256": "3d4abb5afd876a0a6ca9d77ab55badb2cc21e934afa5531982f65d5a6d44c102"
+        },
+        {
+          "path": "artifacts/penb-closure-2026-10-26/document/SC1D0-full002/visual-qa/receipt.json",
+          "sha256": "ef1bc53e791c070aaa7bd7b1a12e3879be5f4bf9083a1b6fd1a0b8f4f2979b86"
+        },
+        {
+          "path": "artifacts/penb-closure-2026-10-26/document/SC1D0-installed-MCP001/final-receipt.json",
+          "sha256": "78a5730af14e4a04f34a87df349d5d6dac82ee43aa834673eaa9a1600126ff61"
+        }
+      ]
+    }
+  ],
+  "difference_resolution_loop": [
+    "Zkontrolovat identitu vstupů a první odlišný hodinový mezivýsledek.",
+    "Rozhodnout: vstup / povolená metoda / skutečná implementační chyba / chyba nebo nejasnost zdroje / dosud neprokázaná příčina.",
+    "Před opravou zapsat očekávaný mechanismus a diskriminační test bez přizpůsobení ročnímu cíli.",
+    "Opravit minimální vlastněnou oblast a ověřit nezávislý výpočet i regresi.",
+    "Přepočítat dotčené případy z nového zmrazeného stavu; původní výsledky zachovat.",
+    "Při opakování stejného neúspěšného pokusu nepokračovat v parametrickém ladění; zapsat přesný chybějící důkaz a vyžádat či dohledat jej."
+  ],
+  "definition_of_done": [
+    "Každý skutečně použitý algoritmus má současnou normovou použitelnost a konkrétní přejímací důkaz.",
+    "Aktuální stejnovstupové případy pokrývají vlastní potřeby i soustavy a obě reference; žádný bezdůkazný aktuální claim ze starých reportů.",
+    "RozdílyDEK/Energie jsou odděleně vysvětlené nebo výslovně nepřijaté; žádná skrytá volba podle cílové spotřeby.",
+    "Plný obecný příjem vytváří úplný nepodepsaný protokol a strojové/replay podklady.",
+    "Nainstalovaný plugin skutečně provedl deklarovaný průchod na stejném zmrazeném vydání.",
+    "Pokud některá podmínka není splněná, výstup zůstává částečný s přesným rozsahem; počet testů ji nenahradí."
+  ],
+  "current_user_cooperation": {
+    "required_now": [],
+    "when_session_expires": "Jedno konkrétní obnoveníDEK přihlášení, pokud je skutečně potřebné pro příslušný nový běh.",
+    "optional_helpful": "Kompletní aktuální anonymizovanýDKP s actual/oběreference hodinovými exporty aPENB; syntetické kontrolní případy umíme připravit sami.",
+    "note": "No new credential, license or originalbuildinginput is currently requested; remainingengineeringchecks are proceeding autonomously."
+  },
+  "initial_preparation_evidence": {
+    "thermal": {
+      "receipt": "artifacts/penb-parity-2026-10-26/thermal/preparation-receipt.json",
+      "result": "PřipravenB0, ověřena obě současná schémata,429zdrojových otisků a15zdrojů operandů; nový annual ani vendor běh nebyl proveden."
+    },
+    "systems": {
+      "receipt": "artifacts/penb-parity-2026-10-26/systems/fixture-receipt.json",
+      "result": "Připraveno syntetické gasH a oddělenégasTV zadání,24kontrol včetně Assessment roundtrip; nejde o společný kotel ani nový roční výsledek."
+    },
+    "acceptance": {
+      "receipt": "artifacts/penb-parity-2026-10-26/acceptance/preparation-receipt.json",
+      "result": "Ověřeno429zdrojových otisků,8původních dokladů,6JSONvýsledků,10runnerů a5syntetických negativních kontrol specifikace; produkční porovnávač dosud nebyl nově přijat."
+    },
+    "root_review": "Zkontrolována struktura plánu, závislosti bez cyklu, vlastníci a kritéria všech10kroků, otisk baseline manifestu a skutečné doklady tří počátečních balíků.",
+    "next_action": "Před novýmB0annual uzavřít nativní readback a předem kritéria; upravit porovnávač na explicitní nové run/case cesty. Potom provést nový skutečný vlastní a vendor přepočet."
+  },
+  "plan_is_not_completion_evidence": true,
+  "can_issue": false,
+  "full_czech_penb_validated": false,
+  "execution_phase": {
+    "started_on": "2026-10-26",
+    "backend_edits_authorized_by_owner_only": true,
+    "vendor_ui_owner": "root:DEK/CAS; penb_parity_systems:Parallels/Energie",
+    "actual_progress": [
+      "Frozen original429 source copies and current166-file PDF019 manifest verified; historical engine identity retained.",
+      "Production comparator37/37tests, explicit run/policy/sourceguards and purpose separation; unproven vendor inputs remain inconclusive.",
+      "FreshsamephysicalB0: own/DEKall8760nearlyexact; Energieannual+2.025220kWh. Controlledpulse002withunchanged744hprefix provesD-likeoperator andsmallremaining1.414/2.136Wcoefficientgap; no guessedparameterpatch.",
+      "Current six-case procedural reporting and original315/340 precision differences retained; freshprimary7.2doesnotprescribeprintedprecisionasPASSFAIL.",
+      "Native namedreport1007957 distinguishes legalpurposes correctly; itsclasshourlyexport is misbound. Pre-vendorexplicitI-referencepredictionmatchesnew1007963all8760; DEKI/EnergieD operator choices remain separately reviewed.",
+      "Exact-resistance partition no-go and productiontwozone72h closure verified; literal52016effectiveRc vsphysical13370groundinterface notsilentlymerged.",
+      "9fresh ownactual+classification+requirement annuals acrossS02/S03/S04 plusindependentarithmetic/residualchecks; fullsameinputvendor systems comparison remainsnotaccepted.",
+      "Existing current regression covers implementedPV/primary/classification; no new independentwholePVvendorcase inthisphase.",
+      "Publicbuilding sources and earlier diagnostics preserved; no new complete real-building all-three-vendor acceptance claimed.",
+      "Source→HTTP→H/I+blankK→30pPDF→replay19/19, visual30/30; installed078fullHTTP68/68, installed0794readonlyMCPcalls206tools. Newpurpose-exportguard27tests+comparator37testsPASS; wholePENBnormativeacceptance remainsfalse."
+    ],
+    "current_normative_issue": "CurrentprimaryA10/B10read: defaultprescribedmodel; physical/effectivegroundinterface and referencecapacityselection remain scopedsourcequestions.",
+    "current_engine_can_issue": false,
+    "updated_at": "2026-10-26T11:14:45.908273+00:00",
+    "phase_status": "partial_implementation_and_validation_delivered_not_complete_normative_module",
+    "active_closure_id": "closure-2026-10-26"
+  },
+  "closure_execution": {
+    "id": "closure-2026-10-26",
+    "authorized_by": "User requested execution and delegation after progress audit",
+    "baseline_plan_sha256": "34695877f66e38db68b651eea837e05ec0bcc112c0eaac7d1dda3334800226ed",
+    "first_required_acceptance": "P5-hourly-ground-basement",
+    "sequence": [
+      "P5",
+      "P3",
+      "P4",
+      "P6-P7",
+      "P8",
+      "P9"
+    ],
+    "parallel_preparation": [
+      "ISO940 source and equation diagnosis",
+      "Reference/system component implementation and exact common-input native case"
+    ],
+    "owners": {
+      "ground": "penb_parity_thermal",
+      "iso_and_independent_acceptance": "penb_parity_acceptance",
+      "reference_and_systems_and_Windows": "penb_parity_systems",
+      "normative_source_reading_DEK_and_integration": "root"
+    },
+    "progress_unit": "One previously open issue closed by source-backed change and independent acceptance; report/plugin version or repeated regression count is not a closure",
+    "hypothesis_record_fields": [
+      "fixed_case_id",
+      "baseline_hash",
+      "hypothesis_before_test",
+      "discriminating_prediction",
+      "test_and_result",
+      "implementation_change",
+      "independent_acceptance"
+    ],
+    "no_target_fitting": true,
+    "evidence_directory": "artifacts/penb-closure-2026-10-26",
+    "can_issue": false,
+    "full_czech_penb_validated": false
+  },
+  "current_delivery": {
+    "case": "SC1D0",
+    "synthetic": true,
+    "HTTP_E2E_checks": "34/34",
+    "actual_installed_MCP_version": "0.8.80",
+    "PDF_pages": 30,
+    "source_manifest": "artifacts/penb-closure-2026-10-26/source-manifest-document002.json",
+    "status_report": "artifacts/penb-closure-2026-10-26/final-status.json",
+    "report": "web/verification/penb-closure-2026-10-26/index.html",
+    "overall_general_objective_complete": false,
+    "signature_blank": true,
+    "ENEX_import_deferred_by_user": true,
+    "ground_focus": {
+      "path": "artifacts/penb-ground-final-2026-10-26",
+      "full_run": "full004",
+      "supported_unsigned_PENB_generated": true,
+      "strict_vendor_parity": false,
+      "original_projects_unchanged": true,
+      "universal_ground_coverage": false
+    }
+  }
+}

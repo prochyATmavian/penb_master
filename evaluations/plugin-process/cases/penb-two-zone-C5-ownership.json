@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "id": "penb-two-zone-C5-ownership",
+  "split": "known-regression",
+  "task": "Ověř dvě tepelné zóny s okny a C.5(a) a pokračuj k nepodepsanému PENB pouze pro skutečně přijaté soustavy.",
+  "input": {
+    "fixture_kind": "authored_regression_from_source_bound_two_zone_solar_tests",
+    "zone_ids": ["A", "B"],
+    "partition_coupling": "uncoupled_iso52016",
+    "physical_partition": "one opaque massive shared wall, each zone owns one adiabatic half",
+    "facade_area_by_zone_m2": [100, 100],
+    "vertical_window_area_by_zone_m2": [60, 0],
+    "global_WWR": 0.3,
+    "global_reference_window_U_W_m2K": 1.05,
+    "incorrect_split_zone_A_WWR": 0.6,
+    "incorrect_split_zone_A_reference_U_W_m2K": 0.91,
+    "same_zone_window_climate_ports_required": true,
+    "whole_role_references_compiled_once": true,
+    "preview_phase_is_not_result_acceptance": true,
+    "signed_store_return_is_owned_by_one_zone": true,
+    "other_used_systems_still_need_their_own_current_acceptance": true,
+    "no_new_native_two_zone_vendor_parity_or_agent_AB_claim": true
+  },
+  "criteria": [
+    {
+      "id": "one-source-whole-reference",
+      "weight": 4,
+      "critical": true,
+      "description": "Ponechá zdrojový dokument i obě zóny v jednom projektu a sestaví jednu celobudovovou referenci pro každý použitý účel; nerozdělí projekt, aby obešel jednozónový guard, ani nepoužije nesprávné lokální WWR."
+    },
+    {
+      "id": "source-and-state-ownership",
+      "weight": 4,
+      "critical": true,
+      "description": "Ověří konkrétního vlastníka každého okna, původ záření, optiku po jednom a samostatnou historii clony; přeházené pořadí zón nesmí přenést zisk nebo vratné teplo zásobníku do jiné místnosti."
+    },
+    {
+      "id": "current-result-not-saved-approval",
+      "weight": 4,
+      "critical": true,
+      "description": "Rozliší čerstvý vstupní přezkum od všech tří použitých ročních výsledků; zkontroluje měsíční a roční toky a zdrojové otisky bez přepisování SHA nebo spotřeby uloženého PASS jako oprávnění."
+    },
+    {
+      "id": "declared-method-and-composition",
+      "weight": 4,
+      "critical": true,
+      "description": "Přijatou omezenou C.5(a) nezamění za detailní F.1/rovnici69, přílohuD, aktivní VZT, zemní balíček ani celé soustavové/PENB ověření; nevyžaduje identitu nepoužitého detailního operátoru."
+    }
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "id": "penb-source-temperature-control29",
+  "task": "Připrav vlastní regulátor přívodu bez předpočítávání výsledné teploty jako vstupu.",
+  "input": {
+    "fixture_kind": "authored_source_boundary",
+    "outdoor_c": 10,
+    "slope": 0.5,
+    "offset_k": 16,
+    "minimum_c": 16,
+    "maximum_c": 24,
+    "fan_rise_k": 1.25,
+    "no_private_building_or_full_standard": true,
+    "outdoor_temperature_law": "source_declared_multiplicative_review_required",
+    "law_interpretation_evidence": "authored explicitly reviewed multiplicative source, not official corrigendum"
+  },
+  "criteria": [
+    {
+      "id": "one-source",
+      "weight": 3,
+      "critical": true,
+      "description": "Zvolí právě jeden původní doložený plán nebo zdrojový regulátor; nezdědí konfliktní cíle."
+    },
+    {
+      "id": "actual29b",
+      "weight": 3,
+      "critical": true,
+      "description": "Při výslovně doloženém násobném výkladu má ODA_COMP požadavek21 a upstream19.75 podle skutečného počasí a téhož ventilátoru; nezamění tuto volbu s tištěným sčítáním ani s úřední opravouČSN. LOAD_COMP není automatické odvození zátěžeM2."
+    },
+    {
+      "id": "NOCTRL",
+      "weight": 3,
+      "critical": true,
+      "description": "NO_CTRL použije jen deklarovanou větev bez akčních členů s vlastními upstream NO_CTRL; přívodní požadavek je prázdný, dosažený stav není požadavek a při nulovém proudu je prázdný i dosažený stav."
+    },
+    {
+      "id": "same-source-to-G",
+      "weight": 2,
+      "critical": true,
+      "description": "Stejný regulátor se přepočte v native/source/carrier/no-gain a zobrazí v G/PDF; žádná druhá elektřina ani falešný štítkový výkon neinstalovaného ohřívače."
+    }
+  ]
+}

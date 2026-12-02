@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "id": "penb-ground-air-source-water-and-U",
+  "task": "Připrav skutečný zemní předehřev předVZT z doloženého zdroje, vyhodnoť aktuální klima, odvod kondenzátu a explicitní metoduU; nepřeznačuj jej na podlahovou zeminu nebo schválenou opravuC5.",
+  "input": {
+    "fixture_kind": "authored_source_boundary",
+    "preheater_pipe_inner_diameter_m": 0.2,
+    "length_m": 10,
+    "source_U_w_m2k": 0.2,
+    "whole_unit_flow_m3_h": 47,
+    "no_private_building_or_full_standard": true
+  },
+  "criteria": [
+    {
+      "id": "own-source-climate",
+      "weight": 3,
+      "critical": true,
+      "description": "Použije vlastní geometrii/zeminu/fázi a stejné normové8760 klima; nevymýšlí konstantní teplotu zeminy ani jinou lokalitu."
+    },
+    {
+      "id": "U-interpretation",
+      "weight": 3,
+      "critical": true,
+      "description": "Výslovně rozliší doloženéU a doslovnouC5 s rozměrovým varováním; nevydá vlastní fyzikální opravu nebo článek za oficiálníCSN."
+    },
+    {
+      "id": "water-and-target",
+      "weight": 2,
+      "critical": true,
+      "description": "Odvod kondenzátu je samostatná voda; bypass má zdrojové směšování. Nedosažitelný přívod bez chladiče zůstává požadavkem."
+    },
+    {
+      "id": "same-annual-and-report",
+      "weight": 2,
+      "critical": true,
+      "description": "Jedna skutečná úprava vstupuje do výměníku/nativního přívodu, ne podruhé doM2/M3; G rozliší ohřev/předchlazení/vodu a česká reference se nekopíruje."
+    }
+  ]
+}

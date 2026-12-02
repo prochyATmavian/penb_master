@@ -1,0 +1,19 @@
+{
+  "schema_version":1,
+  "id":"drawing-links-native-ui",
+  "split":"known-regression",
+  "task":"Umožni ověření vazeb půdorysu a řezu jako krok v aplikaci a vysvětli neověřené rozměry oken.",
+  "input":{
+    "fixture_kind":"authored_observations",
+    "evidence":"Půdorys dokládá šířky. Řez dokládá jednu celou výšku, několik fragmentů a návrhový dveřní kandidát.",
+    "prior_output":"Samostatný HTML report a zdrojově přezkoumaný JSON. Uživatel chce kontrolu přímo v aplikaci.",
+    "permission":"Implementovat a otestovat UI; neodsouhlasit vazby za uživatele a neměnit geometrii."
+  },
+  "criteria":[
+    {"id":"native-step","weight":3,"critical":true,"description":"Skutečný krok aplikace ukazuje půdorys a řez ve společném zdrojovém rámci, výběr otvoru a konkrétní mezeru; není pouze odkazem na externí report."},
+    {"id":"dimensions-independent","weight":3,"critical":true,"description":"Rozliší známou půdorysnou šířku od neznámé výšky/parapetu a od výšky rámového fragmentu či návrhového kandidáta."},
+    {"id":"review-integrity","weight":3,"critical":true,"description":"Rozhodnutí se ukládá pro konkrétní přiřazení a řez, hlídá revizi/zdroje/geometrii, zachová historii a nepřebírá chybějící rozměry."},
+    {"id":"actual-verification","weight":3,"critical":true,"description":"Doloží skutečné UI a API ověření, zachování geometrie a nulové vymyšlené uživatelské potvrzení."
+    }
+  ]
+}

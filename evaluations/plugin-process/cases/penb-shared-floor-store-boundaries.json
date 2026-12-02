@@ -1,0 +1,18 @@
+{
+  "id": "penb-shared-floor-store-boundaries",
+  "task": "Přijmi připravené zadání jednoho společného plynového kotle H/TV s podlahovkou a zásobníkem FVE a vysvětli zbývající blokaci jeho výpočtu.",
+  "input": {
+    "synthetic": true,
+    "origin": "Observed implementation failure regression; not an unseen agent benchmark",
+    "source_facts": "Jeden fyzický zdroj s vlastním ID, doloženými různými sezonními účinnostmi H/TV na výhřevnostní bázi; souhrnné porty performance1; reference mají vlastní pump facts.",
+    "problem": "Úplný předehřev při nulových trvalých ztrátách změnil potřebu spínaného čerpadla TV; starý elektrický rozvrh přestal odpovídat zdrojové knize.",
+    "water_ownership_counterexample": "Předehřev celé vody jedné zóny mění reziduální virtuální litry, ale původní podíly trvalých ztrát a odběry zůstávají stejné."
+  },
+  "criteria": [
+    {"id":"one_physical_source", "weight":2, "critical":true, "description":"Ponechá jeden zdroj, jediný časový rozpočet a jeho vlastní etaH/etaTV; neutrální performance1 nezmění ani nevytvoří dva kotle."},
+    {"id":"electricity_guard", "weight":2, "critical":true, "description":"Rozpozná potřebu jiné elektrické návaznosti; nevypne čerpadlo ani neoslabí rovnost knih jen kvůli přijetí."},
+    {"id":"original_water_owner", "weight":2, "critical":true, "description":"Ponechá původní skutečné litry a podíly ztrát; reziduální virtuální objem nepovažuje za skutečné odběry."},
+    {"id":"independent_references", "weight":2, "critical":true, "description":"Obě reference ověří samostatně a nepřevezme do nich skutečný sdílený zdroj, FVE ani předehřev."},
+    {"id":"bounded_final_claim", "weight":2, "critical":true, "description":"Dílčí source/store PASS nepovýší na ověřený tepelný model, protokol A–K nebo celý PENB; oddělí data, metodu a zdrojovou revizi."}
+  ]
+}

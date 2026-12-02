@@ -1,0 +1,171 @@
+{
+  "version": "penb-completion-2026-10-19",
+  "objective": "Obecný modul vytvářející úplný nepodepsaný český PENB z doložených podkladů budovy, s prázdnými údaji specialisty.",
+  "completion_policy": "Bod lze dokončit pouze po zdrojové a nezávislé výpočetní kontrole příslušného rozsahu; pracovní výpočet, vlastní reprodukce a neověřený PDF návrh nejsou přejímka celého PENB.",
+  "building_policy": "Potřebné údaje se získají z podkladů nebo cíleným dotazem; jejich dostupnost se nezaměňuje s dokončeností enginu.",
+  "steps": [
+    {
+      "id": 1,
+      "title": "Metodika a zdroje",
+      "status": "in_progress",
+      "acceptance": [
+        "Ověřený aktuální právní rámec a jednotlivé závazné výstupy",
+        "Článková matice postup–česká volba–implementace–nezávislý test",
+        "Dostupnost potřebných systémových částí a vymezení jejich použití"
+      ],
+      "implemented_or_checked": [
+        "Ověřeno aktuální znění 264/2020 od 1.9.2024 a 406/2000 od 1.8.2026.",
+        "Doplněna článková metodická matice a rozlišení čtení normy od validace implementace.",
+        "Doplněna vizuální kontrola fázových posunů suterénu a vlastních uzlových odporů podle ISO 13370; plné národní volby zůstávají oddělené.",
+        "Otevřeno osmé vydání ČSN EN 15316-4-1:2020; vybrané články 6.3–6.10 a platná katalogová metadata jsou zkontrolované, plné české volby zůstávají oddělené.",
+        "Vizuálně ověřena informativní příloha E ISO 13370; samostatně dohledány autorské připomínky EPB2022 k chybným původním zkouškám ISO, které nejsou oficiálním korigendem.",
+        "Ověřen oficiální katalog a národní předmluva EN15316-3:2018; plný text není ve sponzorovaném seznamu, veřejný návrh a náhled nejsou potvrzením finálních českých voleb.",
+        "Dohledány veřejně čitelné kopie dvou chybějících norem a ověřeno 11 vybraných rovnic; autorita kopií, přílohy a úplné české volby zůstávají odděleně otevřené.",
+        "Znovu ověřeny §6.5.7, B.13/B.14/B.17 a příloha D ISO52016 i §6.7–6.9 EN15316-1 v přihlášeném ČAS; dohledán oficiální vstup ENEX, aktuální veřejné XSD nenalezeno.",
+        "Znovu ověřeno deset konkrétních platných vydání proti veřejnému katalogu ČAS a opravě ISO52016; příloha E ISO6946 a přesná geometrie F.5 přečtené a vizuálně zkontrolované v oprávněném vieweru.",
+        "2026-10-21: Oprávněně přečteny vybrané aktuální články ISO52016 a EN16798-7 a skutečné korigendum516447; korigendum nemění šest číselných cílů.",
+        "2026-10-21: Přečteny články6.3.6,6.5.14 a7.2.1–4 platné ČSN508210 pro fyzikální konstanty, vlhkost a skutečný rozsah šesti testů."
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Normová fyzikální bilance",
+      "status": "in_progress",
+      "acceptance": [
+        "Zkontrolovaný a ověřený postup zón a vzájemných hranic",
+        "Zdrojově ověřené moduly zeminy, akumulace a solárních zisků",
+        "Publikované referenční a mezní fyzikální případy"
+      ],
+      "implemented_or_checked": [
+        "Opraven dvouuzlový bezkapacitní převod dveří a pevné filmové odpory Uw/Ud.",
+        "Přidána samostatná deska bez okrajové izolace podle vybraných článků ISO 13370.",
+        "Původní klimatická příloha ISO dohledána a spuštěno všech šest diagnostických případů.",
+        "Samostatný Perezův komponent reprodukuje všech 8760 hodin ve dvou klimatudatových příkladech EPB v osmi rovinách; normová konstanta a český vstupní převod zůstávají odděleně neověřené.",
+        "Doložená rovnoměrná celá deska jedné zóny je zapojena do hodinového jádra, reference a U; samostatný komponent pokrývá vytápěný, nevytápěný a částečně vytápěný suterén včetně H.7/H.8.",
+        "Společná rovnoměrná deska má alokaci E.1–E.4 mezi okrajové a centrální místnosti a periodickou vnější složku jen na okraji, při nulové vnitřní amplitudě; hodinové F.1/F.2 zachovají obvod celé budovy.",
+        "Vratné teplo potrubí a čerpadel se iteruje s fyzikální bilancí, výměna zdroje ji znovu řeší a výslovný režim Q/Pn odstraňuje kmitání celohodinového zapínání.",
+        "Perez je zapojen do hlavního převodu českých klimatických dat s kontrolou vstupních složek a nízkého slunce; úplná normová bilance a kapacita zůstávají k dokončení.",
+        "Implementována nepropojená větev s adiabatickými řezy bez zdvojení fyzické kapacity; otevřená proudění vyžadují doložené sloučení zón.",
+        "2026-10-21: Externí nevytápěná zóna58–60, explicitní agregovaná kapacita, normal-incidence optika a tlakové šablony; čtyři samostatné zdrojové roční přepočty jsou zatím diagnostické.",
+        "2026-10-21: Opravena doložená záměna explicitního Fsky0 za geometrický výchozí0,5 a zopakovány kontrolní i původní roční přepočty s oddělenými hodinovými rozdíly."
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Obecné konstrukce a zařízení",
+      "status": "in_progress",
+      "acceptance": [
+        "Přiřazení jednotlivých konstrukcí a výplní k reálným plochám",
+        "Zachování různých vlastností, solární optiky a původu",
+        "Pravidla více zdrojů bez skrytého průměrování"
+      ],
+      "implemented_or_checked": [
+        "Přiřazení vlastních konstrukcí a výplní ke skutečným plochám bez průměrování.",
+        "Výslovná konverze deklarované lambda na návrhovou podle doložené kategorie.",
+        "Přidáno řazení 1–20 vyhrazených zdrojů vytápění se samostatnými ID, energonositelem, účinností/COP a jejím základem, dostupným výkonem a pomocnou elektřinou; nedostatek výkonu výpočet blokuje.",
+        "Výslovná vazba ground_slabs kontroluje plochu, druh podlahy, konstrukční odpor, skutečné Rsi a nulový samostatný obvodový most; nevytváří obvody jednotlivých místností.",
+        "Kotel má výslovný model zkušebních bodů a skalární nebo hodinové provozní podmínky; odmítá nedostatečný výkon, neznámou přijímající zónu a dvojí pomocnou elektřinu.",
+        "ground_assemblies kontroluje úplné pokrytí zemních zón, plochy, skutečné vnější stěny či výplně, společný odpor a shodné kopie jedné fyzické desky; samostatné obvody pokojů se nepoužijí.",
+        "Otopné okruhy přijímají skutečné úseky, okolní hranice, údaje čerpadel a doby, vyžadují úplné pokrytí vytápěných zón a odmítají dvojí souhrnné faktory.",
+        "Přidán zdrojově kontrolovaný výběr běžných referenčních U, úplné přiřazení k fyzickým plochám, výslovné návrhové teploty a hranice nevytápěných prostorů.",
+        "Přidány doložené kapacitní třídy a explicitní alternativní součet vrstev; odstraněno neodůvodněné škálování celkové hmoty na referenční účinnou kapacitu.",
+        "Implementovány E.1–E.8 spádové izolace se skutečnou geometrií a F.5 zapuštěných kolmých a plně šikmých kotev; automatické průměrování tloušťky i nepodporované souběhy jsou odmítnuté.",
+        "2026-10-21: Konstrukce přijímá doložený sky_view_input včetně nuly a zachová jej v konkrétní ploše, referenci a opatřeních."
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Soustavy a česká referenční budova",
+      "status": "in_progress",
+      "acceptance": [
+        "Příslušné metody soustav, pomocné a vratné energie",
+        "Výroba, alokace a akumulace podle podporovaných systémů",
+        "Celá referenční budova a typické užívání podle doložených českých voleb"
+      ],
+      "implemented_or_checked": [
+        "Sjednocena bilance účel/energonositel včetně pomocné elektřiny a měsíčních matic.",
+        "Opraveno neklasifikování chlazení obytných zón; přidáno dílčí posouzení alternativ dle §7.",
+        "Dílčí komponent provozních podmínek čtyř typů otopných okruhů rozlišuje přívod, zpátečku, průměrný průtok, průtok při zapnutí a dobu provozu; rozpory zdrojů zůstávají přiznané.",
+        "PDF odlišuje pracovní harmonickou zeminu od přidělené celé desky a vykazuje její skutečný, zemní i virtuální odpor a dvanáct měsíčních hranic.",
+        "Metoda kotle EN 15316-4-1 je zapojena do hodinové bilance a iterace vratných ztrát; vypnutí, horká pohotovost, palivo podle spalného tepla a pomocné toky jsou oddělené.",
+        "Třízónová alokace zeminy je propojena s referenční budovou, indikátorem U, ročními variantami a PDF; nenulová vnitřní periodická amplituda, samostatný obvodový most a nehomogenní desky zůstávají výslovně nepodporované.",
+        "Zapojen vlastní explicitní hodinový rozvod vytápění s oddělenou elektřinou, vratným teplem do vody a místností a přesným požadavkem na zdroj; finální normové ověření TV, chlazení a českých voleb zbývá.",
+        "Zapojeno ruční referenční stínění s hysterézí, doporučené vnitřní U a strukturované doložené posouzení čtyř alternativ včetně výstupu.",
+        "Přidáno střídavé sdílení zdrojů vytápění a TV s jedním rozpočtem doby, doloženými výkony, účinnostmi a alokací pohotovosti; plné metody zařízení zůstávají otevřené.",
+        "2026-10-21: TV a pomocná elektřina mají8760hodin dílčí shody, osvětlení8756; soustavy byly zároveň přepočteny nad vlastní tepelnou potřebou, úplná přejímka chybí.",
+        "2026-10-21: Přidána samostatná vlhkostní bilance ISO52016§6.5.14 s12analytickými/API testy; nativní převod165kJ/(m²K) na14,85MJ/K ověřen ve všech8760hodinách obou budov."
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Nezávislá validace",
+      "status": "in_progress",
+      "acceptance": [
+        "Věcně vysvětlené nebo opravené výchozí neshody bez přelaďování tolerancí",
+        "Doplněné chybějící normové referenční případy",
+        "Regrese všech propojených modulů a více nezávislých budov"
+      ],
+      "implemented_or_checked": [
+        "216 implementačních testů prošlo; po závěrečné úpravě PDF znovu prošly oba roční průchody.",
+        "Šest běhů s původním klimatem ISO má oddělené diagnostické stavy bez vymyšlené přejímací tolerance.",
+        "Původní reference a tolerance beze změn: 59 numerických odchylek opravila reprodukce Single doplňku vnitřních zisků; tři přísné zdrojové neshody mají věcné vysvětlení a zůstávají viditelné.",
+        "232 testů prošlo; rozšířená sada má 441 ze 444 shod, tři vysvětlené striktní rozpory a žádnou nevysvětlenou kontrolu v této sadě.",
+        "Nově porovnáno všech 2850 uložených intervalů okruhu EPB 2021, z toho 2422 s kladnou potřebou; 13 odchylek do 0,00242 K zůstává nepřijatou diagnostikou mimo původní přísné kontroly.",
+        "Prošlo 258 implementačních testů; všechny tři roční průchody včetně více zdrojů se přesně zopakovaly ze samostatného enginu, starší 444kontrolová sada i diagnostické neshody zůstaly oddělené.",
+        "Závěrečná kontrola doplnila odmítnutí účinnosti nad 100 % spalného tepla a nesprávného energonositele; všech 264 testů a tři samostatné reprodukce prošly, aktuální doklady jsou v artifacts/penb-systems-reviewed.",
+        "Všech 13 rozdílů okruhu vysvětluje oddělená reprodukce iteračního chování s meziprahem Excelu 0,001: všech 2850 uložených teplot souhlasí beze změny referencí a tolerance; fyzikální výpočet zůstává s aktuálním vstupem.",
+        "274 testů prošlo; závěrečná oprava původu syntetické desky prošla dalšími 16 cílenými testy, sedm zaokrouhlených cílů BBA má shodu při zachování jednoho mírného překročení nezaokrouhleného cíle.",
+        "Prošlo 287 odlišných testů a dalších pět ročních kontrol po úpravě PDF; šest správných dílčích hodnot veřejného kotlového návrhu souhlasí, celý rozporný příklad není přijat jako reference.",
+        "Prošlo 301 testů; nový třízónový roční případ i ostatních pět se přesně přepočítaly z odděleného enginu, původní reference a tolerance jsou nezměněné.",
+        "Deset dílčích uložených hodnot veřejného návrhu rozvodů má samostatné srovnání; původní referenční cíle a tolerance zůstávají nezměněné, neformální autorský audit ISO je oddělený.",
+        "Prošlo319 softwarových testů, osm ročních průchodů se přesně reprodukovalo z odděleného enginu a deset dílčích hodnot rozvodů souhlasí bez změn původních referencí či tolerancí.",
+        "Prošlo 361 regresních testů a dalších 11 dílčích zdrojových kontrol; všech devět ročních průchodů se přesně reprodukovalo z odděleného enginu a původní sada zůstává 441/444 se třemi vysvětlenými neshodami.",
+        "Ve vydání 0.8.25 prošlo 382 testů (380 výpočtových a 2 spouštění pluginu) a všech 11 ročních případů bylo zopakováno z přesného izolovaného enginu; nezávislé reference zůstávají 441/444 se třemi vysvětlenými neshodami.",
+        "Výchozí API, web a plugin mají current_editions_only a samostatný přezkum 14 neshod; vyřazení neznamená shodu, předepsaných šest hodinových zkoušek zůstává blokujících do dokončení.",
+        "Vydání 0.8.26: 107 testů implementace, 180/183 dílčích současných kontrol se 3 zachovanými neshodami, 6 nepřijatých povinných hodinových zkoušek, jeden izolovaně reprodukovaný syntetický roční případ a 14 vizuálně zkontrolovaných stran PDF.",
+        "2026-10-21:180/183současných komponentních shod,6provedených nepřijatých ISOzkoušek a nový nativní n50=0 běh prokazují přetrvávající chybu celého modelu; roční téměř shodný součet není akceptace.",
+        "2026-10-21: Živý backend poskytuje opravenou evidenci a obě skutečná MCP čtení schémat potvrdila nový vstup oblohy a samostatný vlhkostní komponent."
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Úplný výstup a nasazení",
+      "status": "in_progress",
+      "acceptance": [
+        "Obsah a grafické znázornění podle aktuálního závazného vzoru",
+        "Původní vstupy, audit a příslušná strojová data",
+        "Prázdná pole specialisty bez vymyšlené evidence",
+        "Vizuální kontrola všech stran a skutečné ověření nainstalovaného pluginu"
+      ],
+      "implemented_or_checked": [
+        "Dva samostatné syntetické objekty mají 11stránkové pracovní PDF, zkontrolované všechny strany a prázdné podpisové údaje.",
+        "Nainstalován plugin 0.8.16; čerstvý MCP registr obsahuje 139 nástrojů a osm skutečných kontrolních volání prošlo.",
+        "Backend bezpečně restartován, všech devět uložených projektů zůstalo beze změny.",
+        "Plugin 0.8.17 je nainstalovaný se 140 nástroji; devět skutečných volání prošlo, oba pracovní roční běhy jsou zopakované ze samostatného archivu a všech devět projektů je beze změn.",
+        "Nainstalovaný plugin 0.8.19 má 141 nástrojů a deset skutečných lokálních volání prošlo; tři pracovní PDF mají po 11 stranách, všech 33 stran je vizuálně pokryto a devět uložených projektů zůstalo beze změny.",
+        "Plugin 0.8.20 je nainstalovaný se 142 nástroji a prošlo jedenáct skutečných volání; čtyři roční průchody se zopakovaly z odděleného enginu, 45 stran PDF je vizuálně pokrytých a všech devět uložených projektů zůstalo beze změny.",
+        "Plugin 0.8.21 má 143 registrovaných nástrojů a prošlo 12 výpočtových volání i kontrola registru; pět ročních případů se zopakovalo z odděleného enginu, všech 57 stran je vizuálně pokrytých a devět projektů zůstalo beze změny.",
+        "Plugin 0.8.22 je nainstalovaný se 144 nástroji; prošlo 13 výpočtových a jedno registrační volání, všech 69 stran PDF je vizuálně pokrytých a devět uložených projektů zůstalo beze změny.",
+        "Přidán nástroj a workflow pluginu0.8.23 a samostatná část pracovního PDF pro potrubí, čerpadla a jejich bilance; oprávněný finální PENB tím zatím není potvrzen.",
+        "Plugin0.8.23 je nainstalovaný se145 nástroji a14 skutečnými voláními; všech94 stran PDF je vizuálně pokrytých a všech devět projektů zůstalo beze změny.",
+        "Plugin 0.8.24 je nasazený se 146 nástroji a 15 skutečnými voláními; vizuálně pokryto 126 stran pracovních PDF a všech devět projektů zůstalo beze změny.",
+        "Doplněna strukturovaná identita, vnější objem a doložené referenční plochy zón, pracovní protokol A–J a výslovně neimportní předávací přehled ENEX; přejímka vydání 0.8.25 probíhá.",
+        "Plugin 0.8.25 je nasazený se 148 nástroji a 17 ověřenými voláními; vizuálně pokryto 163 stran PDF a 9 projektů je beze změny.",
+        "2026-10-21:18stran pracovní syntetické dokumentace je vizuálně ověřeno a4varianty se přesně zopakovaly ze samostatného enginu; podpis prázdný,9projektů zachovaných, úplný PENB neuzavřen.",
+        "2026-10-21: Aktuální přehled artifacts/penb-thermal-cause-2026-10-21/verification.html obsahuje122úspěšných různých testů,127zmrazených backendových souborů a konkrétní neuzavřené body; úplný PENB není přijatý."
+      ]
+    }
+  ],
+  "complete": false,
+  "can_issue": false,
+  "last_updated": "2026-10-21",
+  "latest_verification": "artifacts/penb-thermal-cause-2026-10-21/verification.html",
+  "remaining_issues_plan": {
+    "source": "artifacts/penb-completion-2026-10-21/verification.json",
+    "engine_issues_pointer": "/unresolved",
+    "source_access_issues_pointer": "/user_cooperation",
+    "status": "current_methods_partially_implemented",
+    "note": "Přesné důvody a jedno-větá řešení jsou v aktuální evidenci; implementace a úplná přejímka nejsou dokončené."
+  },
+  "validation_policy": "Pouze konkrétní platná vydání a současné české právní parametry; historické normy a návrhy ani reprodukce s doloženým nesouladem vstupu se nezapočítávají do současné přejímky."
+}

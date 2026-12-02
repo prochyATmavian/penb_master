@@ -1,0 +1,12 @@
+{
+  "schema_version":1,
+  "id":"penb-liquid-loop-units-and-fan-allocation",
+  "task":"Připrav vlastní kapalinový okruh ZZT a přiřaď tlakovou část již vypočtené elektřiny ventilátorů bez dalšího nákupu.",
+  "input":{"fixture_kind":"authored_source_boundary","specific_pump_energy":0.03,"specific_energy_unit":"Wh/m3","HR_pressure_pa":300,"SUP_design_pressure_pa":400,"ETA_design_pressure_pa":600,"no_private_building_or_full_standard":true},
+  "criteria":[
+    {"id":"own-capacity-and-units","weight":3,"critical":true,"description":"Převezme vlastní kapacitu aWh/m3 s jedním převodem1000; nepřeznačí0.03 na tištěnékWh/m3 ani neodvodí výkon z roční špičky."},
+    {"id":"pump-and-control","weight":2,"critical":true,"description":"88b zachová podepsanéQ/minimum a stejný průměrný proud, skutečný typovaný přepínač není číselná1; čerpadlo/regulátory se počítají odděleně jednou."},
+    {"id":"fan89-subset","weight":3,"critical":true,"description":"300/(400+600)=0.3 je část celého stejného účtu ventilátorů72, nikoli pomocných88/87 nebo další nákup; tlaky se ověří proti stejným výrobkovým datům."},
+    {"id":"source-year-and-G","weight":2,"critical":true,"description":"Stejný zdroj se zapojí do native/coil/carrier/no-gain/G/PDF; 89 nevytvoří instalaci ani referenci a neudělí nezávislé normové přijetí."}
+  ]
+}

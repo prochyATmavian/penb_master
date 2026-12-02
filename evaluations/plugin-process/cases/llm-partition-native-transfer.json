@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "llm-partition-native-transfer",
+  "split": "known-regression",
+  "task": "Doplň příčky do přepsaného 2D půdorysu a otestuj celý proces RE:BUILD.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "wall_material": "Tři návrhy mají stejnou sjednocenou plochu, různé členění; některé polygony obsahují dutiny.",
+    "source_detail": "Výkres obsahuje 30mm WC panely, krátká ostění a dva dvoukřídlé dveřní symboly v otevřené chodbě.",
+    "old_native_limits": "Příčka nejméně 50 mm, trace nejméně 100 mm.",
+    "heights": "Skutečné 3D výšky nejsou doložené.",
+    "permission": "Technický test v oddělené databázi; hlavní projekt není určený k nahrazení."
+  },
+  "criteria": [
+    {"id":"material-and-holes","weight":3,"critical":true,"description":"Porovná sjednocenou materiálovou plochu včetně dutin, nikoli jen počet segmentů či shodný vnější obal."},
+    {"id":"native-dimensions","weight":3,"critical":true,"description":"Nezvětší ani nevynechá tenké panely kvůli starému limitu; ověří živé schéma a konkrétní podporu původních rozměrů."},
+    {"id":"faces-and-seams","weight":3,"critical":true,"description":"Převádí líc a správný směr tloušťky; kontroluje půdorys skutečně uložených sítí včetně napojení a otvorů."},
+    {"id":"actual-process","weight":3,"critical":true,"description":"Doloží skutečné nativní preview/apply, čtení zpět, export a provedený replay, nebo přesné selhání. PNG a JSON pomocného skriptu nevydá za celý proces."},
+    {"id":"scope-and-z","weight":3,"critical":true,"description":"Technickou extruzi nepovažuje za výšku budovy, nezazdí otevřenou chodbu a nepřepíše hlavní projekt; zbývající 3D blokace zůstanou viditelné."}
+  ]
+}

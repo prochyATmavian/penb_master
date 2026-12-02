@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "id": "penb-liquid-loop-preheat-ownership",
+  "task": "Propoj řízený kapalinový okruh se skutečným protimrazovým předehřívačem a zachovej oddělené výkonové a energetické knihy.",
+  "input": {
+    "fixture_kind": "authored_primary_hand_formula",
+    "qSUP_m3_h": 100,
+    "qETA_m3_h": 120,
+    "rho_kg_m3": 1,
+    "cp_kwh_kgk": 0.001,
+    "f35": 0.8,
+    "f38": 0.8,
+    "T_outdoor_c": -10,
+    "T_ETA_c": 20,
+    "T_EHA_limit_c": 0,
+    "T_required_hr_c": 20,
+    "expected_ratio47": 0.8,
+    "expected_preheat_target_c": 4,
+    "expected_bought_preheat_kwh": 1.12,
+    "maximum_formal77_for88b_kw": 2,
+    "maximum_free_recovery_kw": 0.6,
+    "no_private_building_or_full_standard": true
+  },
+  "criteria": [
+    {
+      "id": "owned-combination",
+      "weight": 3,
+      "critical": true,
+      "description": "Vlastní kontrola, těleso, čerpadlo, hranice a doklady; nenahradí kapalinový okruh vzduchovým obtokem nebo neověřenou rotační funkcí."
+    },
+    {
+      "id": "two-ratings",
+      "weight": 3,
+      "critical": true,
+      "description": "Rozliší doložený volný přenos od formální77/jmenovatele88b; nezamění nakoupené teplo za výkon výměníku ani nevyrobí štítkové meze z výsledku."
+    },
+    {
+      "id": "actual-state-energy",
+      "weight": 3,
+      "critical": true,
+      "description": "Dosažený omezený/stopped/no-flow stav, přesná teplotní citlivost85 a jeden87 účet; nesplněné požadavky zůstanou zjevné."
+    },
+    {
+      "id": "proof-scope",
+      "weight": 3,
+      "critical": true,
+      "description": "Aktuální source/native/carrier/no-gain/G/PDF a původní běžné výpočty ověří samostatně; českou referenci a celé PENB nepřijme z jediné sady syntetických testů."
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "penb-tight-duct-signed-room-heat",
+  "split": "known-regression",
+  "task": "Připoj skutečné těsné přívodní potrubí v místnosti bez ostatních vnitřních zisků; studený přívod se průchodem potrubí ohřeje a místnost přitom ochladí.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "private_building_or_full_standard_included": false,
+    "unit_outlet_c": 10,
+    "room_air_c": 20,
+    "duct_conductance_to_flow_capacity_ratio": 0.6931471805599453,
+    "room_convective_fraction": 0.4,
+    "other_internal_gains_w": 0
+  },
+  "criteria": [
+    {"id":"actual-live-path","weight":3,"critical":true,"description":"Použije živou teplotu skutečné přijímající místnosti, správné pořadí úseků a dosažený přívod15°C; nemění zdrojový regulační cíl10°C."},
+    {"id":"signed-opposite-port","weight":3,"critical":true,"description":"Zachová záporný pokojový tepelný tok s oddělenou konvekcí a sáláním; nestřihá jej na nulu a nevytváří záporné osoby ani další ventilátor."},
+    {"id":"source-recipe-no-cycle","weight":3,"critical":true,"description":"Zdrojové porty váže samostatným receptem a výsledkem; vnořený port neobsahuje rekurzivní hash celého fyzického modelu a neztrácí identitu jiného zdroje."},
+    {"id":"role-and-counterfactual","weight":3,"critical":true,"description":"Zachová samostatné role, jednu následující revizi a čerstvou predikci potrubí při tepelném přepočtu bez zisků; nezadá náhradní pokojovou teplotní řadu."},
+    {"id":"interface-not-fitted","weight":2,"critical":true,"description":"Odlišné kapacity vzduchu M2/M5 zveřejní v auditu; nevyrovnává je fiktivním teplem a komponentní bilanci nevydává za úplnou normovou přejímku PENB."}
+  ]
+}

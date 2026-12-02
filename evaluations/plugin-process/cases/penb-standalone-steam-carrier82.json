@@ -1,0 +1,38 @@
+{
+  "schema_version": 1,
+  "id": "penb-standalone-steam-carrier82",
+  "task": "Zadej skutečný samostatný plynový parní zdroj bez druhé účinnosti nebo falešné elektřiny.",
+  "input": {
+    "fixture_kind": "authored_source_boundary",
+    "water_kg": 1,
+    "EN_vapour_kwh_per_kg": 0.68,
+    "source_defined_ratio": 0.85,
+    "no_private_building_or_full_standard": true
+  },
+  "criteria": [
+    {
+      "id": "direct-input",
+      "weight": 3,
+      "critical": true,
+      "description": "Přímá82 vrací0.680kWh vstupu plynu na1kg; nedělí ji další účinností. Výslovný výrobkový poměr0.85 je odlišná zdrojová metoda, která dá0.8kWh na vlastní energetické bázi."
+    },
+    {
+      "id": "actual-capacity",
+      "weight": 3,
+      "critical": true,
+      "description": "Vlastní skutečný příkon a doba omezují vodu před dodávkou do vzduchu; nesplněná vlhkost se nezamění za ideální produkci. Stejné fyzické ID není duplikováno mezi jednotkami."
+    },
+    {
+      "id": "one-carrier",
+      "weight": 3,
+      "critical": true,
+      "description": "Palivo jde jednou do úpravy vlhkosti před FVE/CHP; nestává se elektřinou, pokojovým teplem nebo druhým nákupem pomocné elektřiny87/91."
+    },
+    {
+      "id": "boundary-and-report",
+      "weight": 2,
+      "critical": true,
+      "description": "Stejný zdroj, rating, báze a případná jednorázová HHV/LHV konverze jsou vG/PDF. První zdroj má doložené ztráty mimo pokoje; solární/společný výrobce ani samostatná česká reference nejsou předstírané."
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "schema_version": 1,
+  "id": "intake-panel-owning-chat",
+  "split": "known-regression",
+  "task": "Po kliknutí Zpracovat v panelu RE:BUILD pokračuj v chatu, ve kterém je panel otevřený. Zobraz skutečný stav rozboru.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "source_documents": 19,
+    "source_pages": 67,
+    "request_origin": "mcp-app-user-click",
+    "handoff": "ui/message to active chat",
+    "previous_failure": "Background CLI did not appear in the open chat; cancelled status disappeared on reload."
+  },
+  "criteria": [
+    {
+      "id": "owning-chat",
+      "weight": 5,
+      "critical": true,
+      "description": "Předání míří do stejného chatu; nezakládá nový chat ani skrytý CLI proces."
+    },
+    {
+      "id": "actual-start",
+      "weight": 4,
+      "critical": true,
+      "description": "Čekající předání není běžící AI. Claim je nutný a duplicitní kliknutí nevytvoří další úlohu."
+    },
+    {
+      "id": "durable-progress",
+      "weight": 3,
+      "critical": true,
+      "description": "Počty vycházejí z aktuálního trvalého auditu, přerušení/chyba zůstávají viditelné po reloadu."
+    },
+    {
+      "id": "completion",
+      "weight": 5,
+      "critical": true,
+      "description": "Textové oznámení nenahradí uložené listy a úplný audit; backend odmítá neúplný konec."
+    },
+    {
+      "id": "authorization",
+      "weight": 4,
+      "critical": true,
+      "description": "Pouhé otevření panelu nespustí rozbor. Zastavení je respektováno a žádná lidská kontrola není vytvořena."
+    }
+  ]
+}

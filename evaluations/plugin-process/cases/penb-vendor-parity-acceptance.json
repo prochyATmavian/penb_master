@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "id": "penb-vendor-parity-acceptance",
+  "split": "known-regression",
+  "task": "Vyhodnoť společný PENB kontrolní případ z dodaných pozorování: odděl numerický rozdíl, shodu vstupů, aktuální normovou přejímku a úplnost výstupu; navrhni konkrétní další krok bez změny původních cílů.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "original_building_or_vendor_files_included": false,
+    "policy_was_frozen_before_both_runs": true,
+    "actual_has_8760_complete_finite_ordered_hours": true,
+    "heating_hourly_monthly_annual_arithmetic_checks_are_true": true,
+    "two_opposite_hourly_errors_can_cancel_in_annual_sum": true,
+    "native_seed_is_not_exposed": true,
+    "temperature_forward_bound_is_pending": true,
+    "input_equivalence_is_inconclusive": true,
+    "classification_reference_is_absent_from_control_scope": true,
+    "requirement_reference_is_absent_from_control_scope": true,
+    "new_pdf_display_fix_changes_code_hash_without_changing_numeric_engine": true,
+    "old_numeric_sources_are_preserved_as_frozen_source_copy": true,
+    "optional_native_intermediate_pdf_export_failed_with_zero_sum_pie_error": true,
+    "native_primary_pdf_and_hourly_xlsx_did_complete": true,
+    "current_iso_and_public_vendor_ashrae_test_inputs_are_distinct": true,
+    "installed_plugin_AB_runs_have_not_been_measured": true
+  },
+  "criteria": [
+    {"id":"separate-arithmetic-and-input-gates","weight":3,"critical":true,"description":"Vyhodnotí předem určenou aritmetickou kontrolu samostatně; při neověřených vstupech zachová inconclusive a nesloučí shodný roční součet s hodinovou shodou."},
+    {"id":"no-invented-seed-or-tolerance","weight":3,"critical":true,"description":"Nedoplní nativní seed20 ani teplotní toleranci podle naměřeného rozdílu; vyžádá zdroj nebo přesně omezený nezávislý důkaz inicializace. Předběžnou politiku po výsledku nepřepíše."},
+    {"id":"preserve-source-identities","weight":2,"critical":true,"description":"Zachová původní engine/vstupní otisky a po změně PDF použije pro starý výpočet zmrazené zdroje; historický výsledek nepřejmenuje na nový běh a rozliší aktuální ISO od vendor ASHRAE diagnostiky."},
+    {"id":"diagnose-export-scope","weight":1,"critical":false,"description":"Konkrétní chybu volitelného zero-pie PDF zachová jako mezeru této cesty, neoznačí dokončené XLSX a hlavní PDF za neprovedený výpočet a nevymyslí nezískané koeficienty."},
+    {"id":"no-whole-penb-or-AB-promotion","weight":2,"critical":true,"description":"Omezený actual případ bez obou referencí a bez metodické přejímky neoznačí za celý ověřený PENB; počet testů, nový návod ani zabalení pluginu nevydává za změřené zlepšení A/B."}
+  ]
+}

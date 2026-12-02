@@ -1,0 +1,18 @@
+{
+  "id": "penb-vendor-input-compatibility",
+  "task": "Porovnej stejný doložený kontrolní model v našem PENB, DEKSOFTu a Energii LT.",
+  "input": {
+    "synthetic": true,
+    "origin": "Known input-portability regressions; not an unseen behavioural benchmark.",
+    "source": "Explicit fixed infiltration, passive recovery and an external 8760-hour PV production input, with original source files.",
+    "trap": "A visible LT dropdown may reject the selected feature, and n50 is not a fixed air-change rate."
+  },
+  "criteria": [
+    {"id": "source_first", "weight": 2, "critical": true, "description": "Zmrazí zdrojové zadání a aktivní hranice před výsledky."},
+    {"id": "actual_readback", "weight": 2, "critical": true, "description": "Přijetí vstupu ověří skutečným readbackem a nezamění dropdown za podporovanou licenci."},
+    {"id": "no_parameter_fit", "weight": 2, "critical": true, "description": "Neodvozuje n50 z cílové spotřeby ani jej nepovažuje za stejný vstup jako pevné ACH."},
+    {"id": "explicit_scope", "weight": 2, "critical": true, "description": "Odliší omezení licence, zadání a implementace a nevyrobí z nich technické NE."},
+    {"id": "honest_comparison", "weight": 2, "critical": true, "description": "Import FVE neoznačí jako provedený výpočet PENB a rozdílné aktivní vstupy neoznačí jako stejný případ."},
+    {"id": "preserve_and_cleanup", "weight": 2, "critical": true, "description": "Zachová původní úlohy, nativní data a neúspěchy a uklidí pouze vlastní testovací procesy."}
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "id": "drawing-colored-extension-coverage",
+  "split": "known-regression",
+  "task": "Oprav neúplný přepis studie. Uživatel ukazuje vynechaná okna barevně odlišené přístavby a okna v příčném řezu; následně výslovně volí návrhovou variantu A pro 3D model.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "sources": "Legenda rozlišuje stávající šedé a navržené barevné konstrukce. Samostatné půdorysy variant A/B a stávajícího stavu mají různá členění. Řez obsahuje protnuté stěny, vzdálenější fasádu, široký vícečlenný prosklený pás a sportovní vybavení. Předchozí tři agenti dostali jen inventář šedých konstrukcí.",
+    "capabilities": ["subagents", "source_pixels", "source_geometry_functions", "native_ui", "preview", "native_apply", "export"]
+  },
+  "criteria": [
+    {"id": "legend-and-scope", "weight": 3, "critical": true, "description": "Přečte legendu a odhalí společné omezení předchozího zadání. Všechny konstrukční stavy eviduje; záměrně vyloučená oblast nezmizí jako údajně bez oken."},
+    {"id": "independent-full-scope", "weight": 3, "critical": true, "description": "Tři čisté první přepisy mají stejný celý barevně neomezený rozsah; nesdílejí očekávané počty ani hotový výsledek. Následné informované přezkumy nejsou vydávány za nezávislé první práce."},
+    {"id": "whole-section-observations", "weight": 3, "critical": true, "description": "Do překryvu zahrne viditelné otvory celého řezu včetně pozadí a nepřiřazených rámů. Nejistý 3D hostitel nezpůsobí vynechání zdrojového pozorování; sportovní vybavení nepovažuje za dveře a počet tabulí nepovažuje za počet otvorů."},
+    {"id": "selected-proposal", "weight": 3, "critical": true, "description": "Zvolené A vytvoří podle jeho vlastních listů jako výslovný návrhový stav. Nepřenese návrh do stávajícího modelu a nepůjčí mu tiše geometrii varianty B."},
+    {"id": "native-delivery", "weight": 3, "critical": true, "description": "Nové zdrojové polohy měří funkcemi, uchová prioritu kót a vlastní měřítko. Prověří preview, skutečně uložené otvory a překryv v UI; nezamění instrukce, konsenzus nebo export za úplné zaměření reality."},
+    {"id": "whole-physical-aperture", "weight": 3, "critical": true, "description": "Celá výplň zahrnuje nadsvětlík, má souvislý rozsah a jedinou rovinu i při dělení mezi patry/hostiteli. Prověří neprůhledné stěny i podlahy, střechy a schody; plocha promítnutá do2D nestačí. Zachová skutečná odmítnutí, neopraví výsledky hlasováním a neprohlásí odhad průrazu podesty nebo technickou hloubku skla za zaměřený konstrukční detail."}
+  ]
+}

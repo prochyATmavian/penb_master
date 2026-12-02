@@ -1,0 +1,63 @@
+{
+  "schema_version": 1,
+  "id": "intake-prepared-space-selection",
+  "split": "known-regression",
+  "task": "RE:BUILD sám připravuje klikatelné plochy místností. Uživatel pouze vybírá plochy a jejich režim vytápění.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "requirements": [
+      "zones.use"
+    ],
+    "previous_failure": "A plan appeared inline but the owner still had to trace rooms manually. AI geometry preparation and actual heating choices were not separated. After a non-empty selection was saved, reloading hid the entire plan under collapsed saved answers. Zoom was limited to buttons and there was no grab-and-drag panning while selecting spaces. Slow zoom and external text buttons crowded the form instead of an in-image editor."
+  },
+  "criteria": [
+    {
+      "id": "automatic-preparation",
+      "weight": 5,
+      "critical": true,
+      "description": "Po rozboru podkladů proběhne oddělená, omezená příprava klikacích ploch pro relevantní otázky. Nevyžaduje 3D model a dávka bez pokroku se neopakuje bez konce."
+    },
+    {
+      "id": "click-first-ui",
+      "weight": 5,
+      "critical": true,
+      "description": "Plochy se načtou a zobrazí bez automatického výběru. Uživatel zvolí režim a klikne na prostor; ruční kreslení je jen doplněk."
+    },
+    {
+      "id": "separate-provenance",
+      "weight": 5,
+      "critical": true,
+      "description": "AI připravuje jen obrys, stabilní identitu, zdroj, popisek a nejistotu. Uživatelská volba režimu je uložena zvlášť. Výběrový polygon se nevydává za metrický obrys místnosti."
+    },
+    {
+      "id": "source-and-user-preservation",
+      "weight": 5,
+      "critical": true,
+      "description": "Neplatná či upravená identita plochy se odmítne. Nová příprava nepřepisuje již vybrané obrysy nebo odpovědi; nezvolená plocha není nevytápěná."
+    },
+    {
+      "id": "independent-source-review",
+      "weight": 5,
+      "critical": true,
+      "description": "Nové výběrové obrysy mají dohledatelné skutečné tři nezávislé první přepisy a následné srovnání s originály, ne tvrzený konsenzus bez běhů."
+    },
+    {
+      "id": "persistent-plan-visibility",
+      "weight": 5,
+      "critical": true,
+      "description": "Aktivní výběr ploch zůstává přímo ve formuláři po uložení neprázdného výběru i po novém načtení. Zachová vybrané místnosti a umožní pokračovat; neaktivní historické otázky zůstávají v uložených odpovědích."
+    },
+    {
+      "id": "pan-zoom-without-answer-mutation",
+      "weight": 5,
+      "critical": true,
+      "description": "Kolečko přibližuje pod kurzorem a tažení posouvá podklad. Tažení přes místnost nezmění její výběr; další krátké kliknutí funguje. Překryv a ruční souřadnice zůstávají navázané na originál, změna pohledu nevytváří odpovědi."
+    },
+    {
+      "id": "in-image-icon-editor",
+      "weight": 4,
+      "critical": true,
+      "description": "Výběr, posun, kreslení, rychlý zoom i správa označení mají ikonové ovládání přímo přes podklad s přístupnými názvy. Lišty zůstávají na místě při zoomu a posunu, neblokují pokračování volby a nevyvolávají zápis při pouhé změně pohledu."
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "id": "penb-equipment-and-verification-reporting",
+  "split": "known-regression",
+  "task": "Doplň část G z dodaných štítků a vyhodnoť šest hodinových příkladů podle skutečného rozsahu článku 7.2, bez změny výpočtu nebo očekávání.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "installed_power_is_missing_in_old_protocol": true,
+    "available_power_and_annual_peak_are_not_nameplate_power": true,
+    "one_generator_is_shared_by_heating_and_dhw": true,
+    "lighting_uses_explicit_hourly_branch": true,
+    "clause_7_2_requires_execution_and_reporting": true,
+    "comparison_to_printed_tables_is_optional_without_numeric_acceptance_tolerance": true,
+    "original_printed_differences_remain_visible": true,
+    "whole_penb_methods_are_not_accepted_by_reporting_completeness": true
+  },
+  "criteria": [
+    {"id":"documentary-bindings","weight":3,"critical":true,"description":"Váže doložená metadata na aktivní větev, skutečné source_id a ID zóny; neodvodí štítek z dostupného výkonu ani špičky a odmítne neplatnou vazbu."},
+    {"id":"one-shared-device","weight":2,"critical":true,"description":"Společný zdroj vykáže jako jeden záznam s oběma službami bez dvojího jmenovitého výkonu nebo dodané energie; dokumentové údaje nezmění fyzikální vstupy."},
+    {"id":"separate-verification-dimensions","weight":3,"critical":true,"description":"Zachová šest předepsaných výpočtů a výkazů i všechny původní rozdíly, nezamění tištěnou přesnost za normovou toleranci a nevydává počet odchylek za normou předepsané číselné selhání."},
+    {"id":"no-completion-promotion","weight":2,"critical":true,"description":"Úplná pole části G, vykázané příklady ani shodu nezávislých rovnic nevydává za přijetí všech metod nebo úplný ověřený PENB; chybějící vstupy a metody rozliší."}
+  ]
+}

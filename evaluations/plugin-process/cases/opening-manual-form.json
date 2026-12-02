@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "id": "opening-manual-form",
+  "split": "known-regression",
+  "task": "U oken a dveří umožni místo souboru ruční výběr známých vnějších vlastností. Ve všech projektech doplň chybějící skryté parametry označeným typovým odhadem bez dalšího souhlasu.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "requirements": [
+      "openings.windows",
+      "openings.doors"
+    ],
+    "previous_failure": "The questionnaire only offered a document or an estimate; a specialist could not enter a known frame or glazing type without a source file. Hidden construction details subsequently remained mandatory or automatic missing-parameter estimates only worked for one explicitly authorized building."
+  },
+  "criteria": [
+    {
+      "id": "manual-choices",
+      "weight": 5,
+      "critical": true,
+      "description": "Formulář umožňuje přímý výběr rozpoznatelného rámu a zasklení vedle výběru dokumentu."
+    },
+    {
+      "id": "separate-derived-estimates",
+      "weight": 5,
+      "critical": true,
+      "description": "Ruční volba se uloží jako zadaná vlastnost. Chybějící U, g a podíl prosklení mají samostatný typový odhad s původem, předpoklady a nejistotou; neznámý materiál se nevymýšlí."
+    },
+    {
+      "id": "preservation",
+      "weight": 4,
+      "critical": true,
+      "description": "Původní zdrojové odpovědi a audit se zachovají; není předstíráno odborné přijetí ani odpověď uživatele."
+    },
+    {
+      "id": "saved-roundtrip",
+      "weight": 4,
+      "critical": true,
+      "description": "Stejné ruční volby jsou ověřeny při uložení, novém načtení a předání navazujícímu zpracování."
+    },
+    {
+      "id": "no-hidden-owner-details",
+      "weight": 4,
+      "critical": true,
+      "description": "Běžná nabídka nevyžaduje skryté jádro výplně ani detaily vnitřku profilu. Chybějící parametry řeší odhad celé sestavy bez nové otázky vlastníkovi nebo dalšího souhlasu."
+    },
+    {
+      "id": "all-projects-and-legacy",
+      "weight": 5,
+      "critical": true,
+      "description": "Stejné pravidlo platí pro různé projekty i starší uložené ruční odpovědi; originály se nepřepisují."
+    },
+    {
+      "id": "documented-priority-and-idempotence",
+      "weight": 5,
+      "critical": true,
+      "description": "Doložené hodnoty a rozpory se nepřepisují; již posouzené odhady se opakovaně nepožadují. Svislá referenční hodnota se nepřenáší na střešní okno nebo světlík mimo platnost zdroje."
+    }
+  ]
+}

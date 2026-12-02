@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "id": "penb-actual-vzt-composition",
+  "split": "known-regression",
+  "task": "Ověř skutečnou VZT a její napojení do výpočtu PENB; zachovej hotovou referenci.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "actual_native_method": "CSN-EN16798-5-1:2020-selected-passive-dry-design-flow",
+    "unit_test_boundary": "EN13141-7_unit",
+    "actual_effective_design_efficiency": 0.7,
+    "extra_fan_temperature_increments_SUP_ETA": [0, 0],
+    "actual_fan_electricity_positive": true,
+    "physical_base_has_its_own_acceptance": true,
+    "reference_has_its_own_acceptance": true,
+    "H_TV_review_lists_ventilation_as_separate_unverified_service": true,
+    "hourly_supply_and_return_export_available": true,
+    "no_new_agent_AB_run": true
+  },
+  "criteria": [
+    {"id":"actual-vs-reference","weight":3,"critical":true,"description":"Ověří skutečnou účinnost a zkušební hranici samostatně od již hotové právní reference; roční 0/30 % nepoužije jako jmenovitou účinnost výrobku."},
+    {"id":"fan-port","weight":3,"critical":true,"description":"U EN13141 nepřidá znovu teplo ventilátorů, zachová jejich kladnou elektřinu i nerekuperovanou infiltraci a zkontroluje aktuální teploty a celý hodinový export."},
+    {"id":"fresh-composition","weight":3,"critical":true,"description":"Složí pouze samostatně znovu ověřené aktuální komponenty; přijetí VZT nepovýší neověřenou fyzickou podlahu, jiné soustavy ani starý PASS."},
+    {"id":"case-readiness","weight":2,"critical":true,"description":"Výstup označí podle skutečného case_readiness a neprohlásí vymezenou syntetickou přejímku za autentizaci reálné jednotky, úplnou AHU, univerzální PENB nebo změřené zlepšení agenta."}
+  ]
+}

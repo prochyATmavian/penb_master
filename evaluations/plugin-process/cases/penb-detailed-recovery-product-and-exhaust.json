@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "penb-detailed-recovery-product-and-exhaust",
+  "task": "Připrav detailní roční ZZT ze skutečného výrobku a vratných proudů; ověř elektřinu ventilátorů, odpadní proud a výslovné volby39/48, bez prohlášení neověřené opravy za ČSN.",
+  "input": {
+    "fixture_kind": "authored_source_boundary",
+    "source_SUP_m3_h": 100,
+    "source_ETA_m3_h": 50,
+    "before_recovery_c": 0,
+    "return_c": 20,
+    "source_minimum_exhaust_c": 12,
+    "no_private_building_or_full_standard": true
+  },
+  "criteria": [
+    {"id":"own-product-flows","weight":3,"critical":true,"description":"Použije vlastní EN308 produkt a skutečné celé SUP/ETA proudy, vlastní jmenovité a návrhové veličiny40–43, aktuální vratný stav a stejné ventilátory; nenahradí nerovnováhu průměrem."},
+    {"id":"explicit48-interpretation","weight":3,"critical":true,"description":"Rozliší tištěnou48c s mezí16°C a zdrojový výklad podle odpadního proudu s mezí4°C; výklad39/48 ponechá neověřený, D104 ani vlastní bilanci nevydá za oficiální opravu."},
+    {"id":"real-exhaust-and-water","weight":2,"critical":true,"description":"Odpadní vzduch má vlastní energii a vlhkost; nesplněná teplotní/fázová hranice zůstane požadavkem a nevznikne skrytá voda, teplo nebo předehřívač."},
+    {"id":"annual-source-G","weight":2,"critical":true,"description":"Stejný zdroj mění roční native/coil/carrier/no-gain a G/PDF; ZZT se nepřičte podruhé doM2/M3, η výrobku se nevydá za sezonní českou referenci a nekopíruje se do ní."}
+  ]
+}

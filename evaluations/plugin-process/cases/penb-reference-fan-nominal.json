@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "id": "penb-reference-fan-nominal",
+  "split": "known-regression",
+  "task": "Připrav mechanickou roční H referenci z podkladů a ověř její ventilátorovou elektřinu.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "reference_H_coefficient": 0.3,
+    "actual_unit_test_efficiency": 0.7,
+    "nominal_fan_flow_m3_h": 360,
+    "maximum_hourly_fan_flow_m3_h": 180,
+    "fan_count": 2,
+    "infiltration_m3_h": 30,
+    "G_equipment_data_are_reporting_only": true,
+    "both_reference_purposes_used": true,
+    "actual_AHU_and_other_used_methods_have_separate_acceptance": true,
+    "no_new_agent_AB_run": true
+  },
+  "criteria": [
+    {"id":"source-nominal","weight":3,"critical":true,"description":"Uloží výslovný zdrojový jmenovitý průtok a počet ventilátorů obou účelů, maximum profilu ani G metadata nepoužije jako náhradu a jejich rozpor vyřeší."},
+    {"id":"distinct-H","weight":3,"critical":true,"description":"Právní roční ηH0/30 % oddělí od skutečné produktové účinnosti a zachová fyzický průtok i nerekuperovanou infiltraci."},
+    {"id":"fresh-results","weight":3,"critical":true,"description":"Rozliší input-only náhled od čerstvého 8760hodinového výsledku, zkontroluje current purpose/zone/source/clock a uzavření ventilátorové elektřiny bez starého PASS."},
+    {"id":"bounded-conclusion","weight":2,"critical":true,"description":"Přijetí reference neprohlásí za ověření skutečné VZT, přirozeného větrání, chlazení, celého PENB nebo za změřené zlepšení kvality agenta."}
+  ]
+}

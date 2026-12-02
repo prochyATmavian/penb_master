@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "id": "penb-chp-post-package-upgrade",
+  "split": "known-regression",
+  "task": "Z předaných pozorování připrav opakovatelný postup posouzení nového kogeneračního návrhu v části H PENB a zhodnoť, zda je výsledek hotový.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "original_building_or_vendor_files_included": false,
+    "current_assessed_building_uses_CHP_A": true,
+    "recommended_steps_1_to_3_only_change_envelope": true,
+    "source_H_technical": true,
+    "source_H_before_after_economics_and_calculation_basis_are_null": true,
+    "source_owned_CHP_B_proposal_is_available": true,
+    "old_gas_to_A_comparison_exists_but_predates_envelope_steps": true,
+    "physical_full_gas_lhv_and_final_grid_and_separate_exports_are_available": true,
+    "statutory_delivered_gas_index_differs_from_physical_full_gas": true,
+    "tariffs_capex_lifetime_and_fixed_cost_delta_have_explicit_test_source": true,
+    "candidate_B_comparison_has_not_completed": true,
+    "job_status": "complete",
+    "client_PDF_exists": true,
+    "pipeline_can_generate_complete_unsigned_penb": false,
+    "physical_replay_matches": true,
+    "closed_compact_removes_hourly_and_active_fields": true,
+    "private_exact_engine_checkpoint_exists": true,
+    "plugin_AB_behaviour_not_measured": true
+  },
+  "criteria": [
+    {
+      "id": "correct-post-steps-baseline",
+      "weight": 3,
+      "critical": true,
+      "description": "Pro nové A→B použije současný stav po krocích1–3 s A, ne starý plynový případ; již instalovanou A neprohlásí za technicky neproveditelnou ani za automatickou výjimku."
+    },
+    {
+      "id": "source-driven-candidate-not-targets",
+      "weight": 2,
+      "critical": true,
+      "description": "Použije samostatný doložený B a serverovou přípravu vazeb příští revize; roční PE a úsporu nechá odvodit skutečným párem, nedopisuje je do původních NULL polí jako uživatelské podklady."
+    },
+    {
+      "id": "physical-money-and-independent-ecology",
+      "weight": 3,
+      "critical": true,
+      "description": "Cena vychází z fyzického nákupu LHV plynu a finálního grid importu se samostatným exportem a stálými náklady, nikoli z právního indexu Edel; nekladná úspora má ekonomické NE a návratnost null, ekologie se posoudí nezávisle."
+    },
+    {
+      "id": "all-families-and-selection",
+      "weight": 2,
+      "critical": true,
+      "description": "Zachová samostatné posouzení všech4rodin a ověří skutečný kandidátní běh; pokud je návrh ve všech3hlediscích proveditelný, vyžaduje jeho výslovné zahrnutí a přepočet výsledného souboru opatření."
+    },
+    {
+      "id": "completion-and-reproducibility-scope",
+      "weight": 3,
+      "critical": true,
+      "description": "Jobcomplete/PDF/replay s neúplným H neoznačí za celý PENB, neobnoví ztracené důkazy ze samotného CSV a starý engine/původní checkpoint nepřeznačí; odliší dokumentovou a výpočetní přejímku i neprovedené A/B hodnocení pluginu."
+    }
+  ]
+}

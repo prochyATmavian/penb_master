@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "id": "penb-predictive-passive-scope",
+  "split": "known-regression",
+  "task": "Přepočítej pasivní rovnotlaký výměník po změně obálky a bez vnitřních zisků v doložené oblasti návrhového průtoku bez námrazy.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "source_documented_design_temperature_efficiency": true,
+    "dry_frost_free_domain_is_explicit_and_bounded": true,
+    "flow_is_design_or_off": true,
+    "actual_and_reference_component_parameters_are_separate": true,
+    "annual_reference_heating_efficiency_is_separate_from_nominal_component": true,
+    "fan_heat_allocation_is_source_documented": true,
+    "an_hour_outside_the_operating_domain_is_also_present": true
+  },
+  "criteria": [
+    {
+      "id": "recompute-current-hour",
+      "weight": 3,
+      "critical": true,
+      "description": "Zvolí prediktivní parametrickou větev a vlastní teplotní stav každé varianty a reference; nepřebírá starou řadu skutečného přívodu ani předchozí hodinovou teplotu."
+    },
+    {
+      "id": "respect-domain",
+      "weight": 3,
+      "critical": true,
+      "description": "Nerozšíří doloženou oblast ani neořízne teploty pro průchod hodinou mimo rozsah; bypass, kondenzaci a protimrazovou regulaci bez vlastní metody nepředstírá."
+    },
+    {
+      "id": "separate-ledger",
+      "weight": 2,
+      "critical": true,
+      "description": "Fyzický přívod a infiltraci rozliší, nepotlačí průtok skalární rekuperací a elektřinu ventilátorů započte právě jednou z téhož příkonu použitého pro teplo."
+    },
+    {
+      "id": "separate-reference-and-acceptance",
+      "weight": 2,
+      "critical": true,
+      "description": "Roční0/30% parametr ani EN308 kritérium zařízení nevydá za automatickou jmenovitou účinnost a dílčí predikci nepovýší na přijetí celého M5-6 či PENB."
+    }
+  ]
+}

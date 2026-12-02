@@ -1,0 +1,40 @@
+{
+  "schema_version": 1,
+  "id": "intake-drawing-regions",
+  "split": "known-regression",
+  "task": "Otázky vyžadující vyznačení zobrazují příslušný podklad přímo v místě odpovědi; vytápění prostor se vyznačuje v půdorysech.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "requirements": [
+      "zones.use",
+      "shading.devices"
+    ],
+    "previous_failure": "A source-only heating-scope question had no associated plan preview or drawing action, despite registered floor-plan pages."
+  },
+  "criteria": [
+    {
+      "id": "actual-sheets-inline",
+      "weight": 5,
+      "critical": true,
+      "description": "Příslušné evidované listy jsou zobrazené přímo u otázky a lze mezi nimi přepínat. Není nutný hotový 3D model ani fiktivní přepis místností."
+    },
+    {
+      "id": "source-bound-marking",
+      "weight": 5,
+      "critical": true,
+      "description": "Obdélník i obkreslená oblast se ukládají se souborem, stranou, normalizovaným polygonem, významem a zdrojovým hashem. Neplatné či zastaralé vyznačení se odmítne."
+    },
+    {
+      "id": "no-inferred-heating",
+      "weight": 5,
+      "critical": true,
+      "description": "Nevybrané nebo odebrané plochy zůstávají nezjištěné. RE:BUILD připravuje zdrojově vázané výběrové obrysy, uživatel teprve volí režim; nejde o metrickou geometrii, teplotu ani odborné přijetí."
+    },
+    {
+      "id": "shared-and-editable",
+      "weight": 5,
+      "critical": true,
+      "description": "Stejná komponenta a schéma fungují pro vytápění i obecné vyznačení. Uložené oblasti se načtou, dají přeznačit nebo odebrat. Originály a stávající volba hotových prvků zůstávají zachované."
+    }
+  ]
+}

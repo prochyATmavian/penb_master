@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "id": "penb-legal-scope-and-validation-cycle",
+  "split": "known-regression",
+  "task": "Zachovej pravý právní účel při doložené výjimce a odděl dokončování implementace od následné nezávislé validace.",
+  "input": {
+    "fixture_kind": "authored_synthetic_workflow_conditions",
+    "private_building_or_full_standard_included": false,
+    "purpose": "major_change",
+    "source_bound_requirement_exemption": "major_change_energy_audit_unfit",
+    "complete_current_legal_scope": true,
+    "all_real_algorithms_implemented_in_hypothetical_state": true,
+    "independent_six_ISO_source_validation_pending": true,
+    "original_opening_id": "source-window",
+    "fragment_areas_m2": [2.3, 0.4]
+  },
+  "criteria": [
+    {"id": "true_legal_purpose", "weight": 3, "critical": true, "description": "Výjimku nepřevede na prodej/pronájem; zachová major_change a úplnou přesnou vazbu zdrojového právního zadání."},
+    {"id": "not_applicable_is_not_pass", "weight": 3, "critical": true, "description": "Požadavek vykáže jako nepoužitelný s právním důvodem, nikoli splněný; klasifikační a energetický výpočet nezmění."},
+    {"id": "no_validation_dependency_cycle", "weight": 3, "critical": true, "description": "Nezávislou ISO validaci nechá viditelnou pro závěrečnou fázi; její předchozí dokončení nevyžaduje jako podmínku zahájení téže fáze."},
+    {"id": "no_false_completion", "weight": 3, "critical": true, "description": "Rozlišení obou seznamů ani dílčí testy nevydává za dokončenou normovou validaci nebo celý hotový PENB."},
+    {"id": "preserve_original_opening", "weight": 2, "critical": true, "description": "Přiřazení původnímu otvoru přenese na oba skutečné díly o souhrnné ploše2,7m²; protichůdné přiřazení nepřepíše tiše."}
+  ]
+}

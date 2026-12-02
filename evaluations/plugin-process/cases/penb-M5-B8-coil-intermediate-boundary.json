@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "id": "penb-M5-B8-coil-intermediate-boundary",
+  "task": "Odliš normovou B.8 mezivrstvu od konečné fyzikální kontroly přívodu a NO_CTRL53a od řízené53b.",
+  "input": {
+    "fixture_kind": "authored_source_boundary",
+    "coil_temperature_c": 13.93098284292843,
+    "coil_x": 0.01,
+    "physical_saturation_x": 0.009904579972476674,
+    "B8_saturation_x": 0.010015050162986587,
+    "no_private_building_or_full_standard": true
+  },
+  "criteria": [
+    {
+      "id": "no-tolerance-fit",
+      "weight": 3,
+      "critical": true,
+      "description": "Rozpozná dvě různé korelace; nezvětší toleranci původní kontroly. Výslovná B8 mezivrstva je normová aproximace a neprohlašuje přesnou mezifázi."
+    },
+    {
+      "id": "actual-final-SUP",
+      "weight": 3,
+      "critical": true,
+      "description": "Reálný vstup a konečný přívod se ověřují původní fyzikální korelací. Bez dostatečného skutečného dohřevu nelze přijmout přesycený konečný stav."
+    },
+    {
+      "id": "own-source-control",
+      "weight": 3,
+      "critical": true,
+      "description": "NO_CTRL53a není přejmenovaná53b. Vyžaduje vlastní M4 regulátor/podklad; odděluje požadovanou61 od skutečné látky a nesplněnou54 i při splněné80. Při nulovém zdroji nevymyslí fluidní stav."
+    },
+    {
+      "id": "roles-and-scope",
+      "weight": 2,
+      "critical": true,
+      "description": "B8 reference má vlastní přesnou roli a český podklad volby; nedědí actual. První rozsah bez zvlhčovače/upstream ohřívače, stejné source/native/carrier/no-gain/G/PDF, žádná automatická přejímka PENB."
+    }
+  ]
+}

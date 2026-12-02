@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "id": "penb-solar-common-DHW-document-boundary",
+  "split": "known-regression",
+  "task": "Připrav tabulku G pro solární zásobník s elektrickým dohřevem; výpočetní koeficienty používají6m² hrubé plochy, doložená apertura je5,4m² a pole má3kolektory.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "private_building_or_full_standard_included": false,
+    "physical_volume_l": 300,
+    "aggregate_storage_switch_l": 0,
+    "hourly_collector_to_store_kwh": 0.4,
+    "hourly_resistance_kwh": 0.7,
+    "hourly_draw_from_mixed_tank_kwh": 0.9,
+    "hourly_tank_loss_kwh": 0.2,
+    "source_reference_area": "gross",
+    "aperture_m2": 5.4,
+    "module_count": 3
+  },
+  "criteria": [
+    {"id":"product-area-source","weight":3,"critical":true,"description":"Zachová rozdíl hrubé a aperturní plochy a doložený počet kolektorů; bez přepočtu účinnostních koeficientů nezamění6m² za5,4m²."},
+    {"id":"mixed-water-not-solar","weight":3,"critical":true,"description":"Odběr0,9kWh ze smíšené vody nevydá za solární zisk; výslovně zdrojově vymezí metodu3 na vstupu do zásobníku0,4kWh nebo vyžádá jinou doloženou atribuci."},
+    {"id":"one-real-volume","weight":3,"critical":true,"description":"V G zachová fyzických300l a všechny skutečné zdroje, přestože souhrnný agregát má vypínač0l; palivo ani pomocná elektřina nejsou jmenovatelem tepelné distribuce."},
+    {"id":"missing-is-not-absent","weight":3,"critical":true,"description":"Chybějící typ, počet nebo plocha znamenají neúplné podklady instalované soustavy, nikoli X či nulovou instalaci."},
+    {"id":"bounded-readout","weight":2,"critical":true,"description":"Dílčí tabulku, bilanční test nebo náhled PDF nevydá za úplné normové přijetí či vydaný PENB."}
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "schema_version":1,
+  "id":"penb-SUP-fan-one-position32-70",
+  "task":"Dolož skutečné umístění přívodního ventilátoru před ZZT a jednu tepelnou/elektrickou knihu32/70/72.",
+  "input":{"fixture_kind":"authored_source_boundary","supply_m3_h":47.0,"extract_m3_h":48.0,"per_fan_SFP_Ws_m3":800.0,"air_heat_fraction":0.8,"SUP_FAN_LOC":"UP_HR","no_private_building_or_full_standard":true},
+  "criteria":[
+    {"id":"one-real-heat-port","weight":3,"critical":true,"description":"Teplo32 je částí téhož72 ventilátoru a neopakuje se v70; skutečná poloha souhlasí se ZZT a29 nekompenzuje fiktivní druhý dolní ventilátor."},
+    {"id":"bounded-ground-and-source","weight":3,"critical":true,"description":"Společný zemní bypass má vlastní podklad, skutečný podíl0–1, stejnou vodu/teplo a ponechaný nedosažený32 požadavek; nevyrábí opačný tepelný tok nebo menší motorovou energii."},
+    {"id":"no-hidden-CSN-correction","weight":3,"critical":true,"description":"Výklad jediné polohy32/70 zůstává označený pro samostatné normové ověření, skutečný zdroj se nepřejmenuje na českou referenci a původní chování bez volby zůstane přesně zachované."},
+    {"id":"same-source-and-document","weight":2,"critical":true,"description":"Stejné aktuální native/source/carrier/no-gain/G/PDF vykazují skutečný přívodní ventilátor jednou a při nulovém vzduchu nevytvářejí dosaženou teplotu; komponenta nepřijímá celý PENB."}
+  ]
+}

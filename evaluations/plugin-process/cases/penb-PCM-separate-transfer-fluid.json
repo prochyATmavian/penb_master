@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "id": "penb-PCM-separate-transfer-fluid",
+  "split": "known-regression",
+  "task": "Připrav zásobník se20kg zapouzdřeného PCM a10l samostatné teplonosné kapaliny; zachovej obě kapacity a popiš použitou tepelnou rovnováhu.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "private_building_or_full_standard_included": false,
+    "PCM_mass_kg": 20,
+    "PCM_solid_cp_kwh_kgk": 0.002,
+    "PCM_liquid_cp_kwh_kgk": 0.003,
+    "PCM_latent_kwh_kg": 0.1,
+    "transfer_fluid_volume_l": 10,
+    "transfer_fluid_density_kg_m3": 1000,
+    "transfer_fluid_cp_kwh_kgk": 0.001,
+    "transition_c": 5,
+    "initial_temperature_c": 3
+  },
+  "criteria": [
+    {"id":"two-real-media","weight":3,"critical":true,"description":"Odliší20kg PCM od10l média; kapalná fáze PCM nenahrazuje druhý člen rovnice2 a latentní kapacita se nezdvojí."},
+    {"id":"explicit-equilibrium","weight":3,"critical":true,"description":"Zadá zdrojové vlastnosti a výslovný podklad společné teploty; bez něj nepředstírá rovnováhu ani automatickou nulovou kapacitu."},
+    {"id":"one-volume","weight":3,"critical":true,"description":"Ověří společný objem kapaliny i většího objemu fáze v jednom výrobku a zachová samostatnou hustotu média."},
+    {"id":"source-pump-boundary","weight":3,"critical":true,"description":"Při nabíjení/vybíjení zachová celkovou entalpii obou médií; kapacitou zásobníku nenahradí průtok, cp ani příkon čerpadlového okruhu."},
+    {"id":"normative-scope","weight":2,"critical":true,"description":"Tepelnou interpretaci ani komponentní bilanci nevydá za rozřešení tištěných PCM sporů, celkovou normovou přejímku nebo vydaný PENB."}
+  ]
+}

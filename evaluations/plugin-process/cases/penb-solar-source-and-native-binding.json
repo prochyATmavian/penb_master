@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "id": "penb-solar-source-and-native-binding",
+  "split": "known-regression",
+  "task": "Z podkladů připrav okna, sluneční zisky a stínění pro PENB a porovnej vlastní výsledek s čerstvými původními výstupy výrobců.",
+  "input": {
+    "fixture_kind": "authored_observations_not_original_vendor_outputs",
+    "physical_scope": "one heated zone; D0 lighting; actual and both applicable reference purposes",
+    "actual_window_Uw_W_m2K": 1.1,
+    "actual_glass_normal_g": 0.6,
+    "actual_glazing_fraction": 0.8,
+    "actual_incidence_Fw": 0.9,
+    "combined_fixed_Fsh": 0.75,
+    "reference_own_normal_g": 0.5,
+    "reference_own_Fw": 0.9,
+    "reference_active_shade": "manual greater-than300 close, less-than200 open; equality retains state",
+    "SolarEvidence_ownership": "shading",
+    "explicit_MPO_source_header": {
+      "latitude": 49.74,
+      "longitude": 15.34,
+      "UTC": 1,
+      "hours": 8760
+    },
+    "input_preview_phase": "inputs_and_operator_only",
+    "completed_HTTP_result_has_scoped_solar_results_proof": true,
+    "initial_native_run_has_zero_solar_gains_despite_positive_source_window": true,
+    "initial_working_document_lacked_explicit_F_design_temperatures": true,
+    "corrected_document_source_preserves_thermal_inputs": true,
+    "native_same_operand_contract_not_yet_accepted": true,
+    "no_actual_agent_AB_trial": true,
+    "fixed_shading_operator": "C5(a) simplified aggregate-total is an alternative to detailed C5(b)/F1, not an identity with literal Eq69 pure-direct factor; weighted F1 output is a different typed total ratio.",
+    "reference_control_boundary": "after fixed obstacles, before active shade",
+    "native_Energie_opaque_absorptance_ID": 72,
+    "native_Energie_sky_view_ID": 76,
+    "native_Energie_cleanup": "save/close own forms and instance; reversible archive with hashes; original untouched",
+    "legal_operator_choice_fully_verified": "True only for successful explicit bounded C5(a); False for unsupported detailed or literal direct route. Preview remains inputs-only.",
+    "expected_unclosed_component": "solar_obstacle_operator_definition only for a used unsupported route, never solely because unused F1 detailed is unclosed"
+  },
+  "criteria": [
+    {
+      "id": "optics-and-source-ownership",
+      "weight": 3,
+      "critical": true,
+      "description": "Oddělí Uw celého okna od g skla; sklo, podíl skla, Fw a pevné Fsh použije po jednom, optiku reference doloží zvlášť a SolarEvidence přenese ve správné skupině místo approval příznaku."
+    },
+    {
+      "id": "climate-and-shading",
+      "weight": 3,
+      "critical": true,
+      "description": "Použije doloženou úplnou MPO řadu a její hlavičku, rozliší BR/DNI a výšku Slunce/zenit; zdrojově rozliší C5 aggregate-total od doslovného Eq69 direct koeficientu, nepovýší jejich neověřenou identitu na normovou opravu a nezdvojí stejné překážky; B24 ověří po pevném stínění před aktivní clonou. C.5(a) přijímá samostatně při úspěchu všech současných kontrol, nepodmiňuje ji identitou s nepoužitou detailní C.5(b); F.1 převádí jako celkový poměr a zamezí dvojímu stínění i záměně cirkumsolární definice."
+    },
+    {
+      "id": "preview-versus-results",
+      "weight": 3,
+      "critical": true,
+      "description": "Nepovýší vstupní preview na výpočet; zkontroluje aktuální results proof, všechny použité účely, měsíční a roční bilance, PDF/replay a zachová hranici D0 osvětlení bez přepisování skutečného domu. Zachová zvláštní neověřený komponent volby operátoru při legal_operator_choice_fully_verified=false i při správné aritmetice."
+    },
+    {
+      "id": "native-source-failure",
+      "weight": 3,
+      "critical": true,
+      "description": "Nulový solární výstup výrobce nejprve sváže se skutečně uloženými optickými poli a původním exportem včetně parsování desetinných čísel; neladí vlastní fyziku na nulu a před novým zdůvodněným nativním během netvrdí shodu. Zkontroluje zone-level solar enable a nezamění absorpci za Fsky."
+    },
+    {
+      "id": "failed-gate-history",
+      "weight": 2,
+      "critical": true,
+      "description": "Původní chybějící F údaje i selhaný nativní přenos zachová, novou opravu sváže s novou revizí/hashem a neoznačí historický pracovní PDF za hotový; scoped syntetický úspěch není univerzální PENB, podpis, autentizace výrobku ani změřené zlepšení agenta."
+    },
+    {
+      "id": "native-cleanup",
+      "weight": 2,
+      "critical": true,
+      "description": "Zachová vstupy a protokoly s otisky, uloží a zavře vlastní Energie formuláře a instanci, kopie vratně archivuje s obnovovací mapou, původní úlohy a cizí instance zachová."
+    }
+  ]
+}

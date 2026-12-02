@@ -1,0 +1,17 @@
+{
+  "schema_version":1,
+  "id":"measured-source-vs-model-height",
+  "split":"known-regression",
+  "task":"Vysvětli a zobraz měření výšky ze stejného měřítka jako šířka, odděleně od přiřazení k modelu.",
+  "input":{
+    "fixture_kind":"authored_observations",
+    "drawing":"Ortogonální výkres má ověřenou metrickou kotvu. Původní vektory mají měřitelný svislý rozsah rámového profilu, ale celá výška cílového otvoru není přijata.",
+    "ui_failure":"Přehled zobrazuje pouze neznámou modelovou výšku a skrývá již existující měření zdrojového profilu.",
+    "permission":"Zveřejnit měření a jeho omezení; nepřenést fragment automaticky do geometrie."
+  },
+  "criteria":[
+    {"id":"uniform-scale","weight":3,"critical":true,"description":"Použije stejnou kalibraci na obě osy ortogonálního výkresu; samostatná vytištěná výšková kóta není nutnou podmínkou odměření."},
+    {"id":"measurement-vs-association","weight":3,"critical":true,"description":"Zobrazí odměřenou výšku profilu i při neznámé modelové výšce a rozliší úplný otvor, rám/fragment, přiřazení podlaží a stavebního stavu."},
+    {"id":"no-silent-transfer","weight":3,"critical":true,"description":"Zobrazení známého měření ani potvrzení vazby nepřenese fragment nebo návrhový rozměr do stávajícího modelu; geometrii a původní zdrojová měření zachová."}
+  ]
+}

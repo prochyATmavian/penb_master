@@ -1,0 +1,13 @@
+{
+ "schema_version":1,"id":"ordered-human-intake","split":"known-regression",
+ "task":"Zjednoduš příjem budovy do návazných kroků: podklady a AI, lidská kontrola přepisu, vazeb a vlastností, pracovní 3D před obhlídkou, konkrétní úkoly a předání PENB masters.",
+ "input":{"fixture_kind":"authored_observations","evidence":"Pracovní model z neúplné studie, půdorysy a řezy. Stávající UI má více konkurenčních navigací, dlouhé seznamy a detail prvku pod koncem stránky. Lidská kontrola, návštěva ani U zatím nebyly potvrzeny.","permission":"Změň místní nástroj a metodiku; skutečný model a zdroje zachovej, testovací potvrzení a měření jen v izolované kopii."},
+ "criteria":[
+  {"id":"ordered-low-noise","weight":3,"critical":true,"description":"Jedna hlavní navigace a stručný účel každého kroku; detail vybraného prvku nebo úkolu se otevře přímo v zorném poli."},
+  {"id":"human-rounds","weight":3,"critical":true,"description":"Tři oddělené lidské kontroly se vážou ke konkrétním podkladům a změna vyžádá nový přezkum. AI nemá nástroj k podpisu nebo potvrzení lidské vazby."},
+  {"id":"draft-before-visit","weight":2,"critical":true,"description":"Vlastnosti lze zkontrolovat ve 2D před vznikem sítě; pracovní 3D lze sestavit před obhlídkou s označenými neznámými hodnotami."},
+  {"id":"action-list-reference","weight":3,"critical":true,"description":"Věcný seznam odděluje konkrétní měření/fotografie na místě, nové skladby návrhu v dokumentaci a U specialisty. Referenční délka je skutečný uživatelský vstup; kóty a měřítko mají přednost a samotný zápis nepřeměřítkuje model."},
+  {"id":"masters-boundary","weight":3,"critical":true,"description":"Předání zahrnuje zdroje, geometrii, výměry, hodnoty a nejistoty, ale nevolí normové profily ani nepředstírá skutečné naplnění solveru nebo hotový PENB."},
+  {"id":"real-data-verification","weight":2,"critical":true,"description":"Izolovaný průchod UI a testy mají důkazy. Skutečný projekt nedostane testovací podpisy/U/měření a funkční testy se nevydávají za lepší přesnost AI."}
+ ]
+}

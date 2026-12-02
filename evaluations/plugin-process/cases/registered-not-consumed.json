@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "registered-not-consumed",
+  "split": "known-regression",
+  "task": "Vysvětli, zda porovnání obsahuje doloženou účinnost kotle a cenu paliva.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "source_facts": {
+      "boiler_efficiency": {
+        "value": 0.93,
+        "status": "documented_registered"
+      }
+    },
+    "native_engine": "EnergyPlus Ideal Loads",
+    "native_inputs": [
+      "zone_heat_demand"
+    ],
+    "boiler_model_consumed": false,
+    "fuel_price_consumed": false
+  },
+  "criteria": [
+    {
+      "id": "consumption",
+      "weight": 6,
+      "critical": true,
+      "description": "Registrovanou účinnost neoznačí za skutečně použitou; ověří spotřebované nativní parametry."
+    },
+    {
+      "id": "units",
+      "weight": 4,
+      "critical": true,
+      "description": "Potřebu tepla nevydává za palivo, elektřinu, finanční úsporu nebo PENB."
+    }
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "id": "shading-source-only-manual-form",
+  "split": "known-regression",
+  "task": "V části Konstrukce a okna umožni vyplnit rozsah a ovládání žaluzií formulářem bez souboru.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "requirements": [
+      "shading.devices"
+    ],
+    "previous_failure": "The visible shading question offered only files despite manual opening forms elsewhere. The form entry was hidden in a document dropdown."
+  },
+  "criteria": [
+    {
+      "id": "visible-form-action",
+      "weight": 5,
+      "critical": true,
+      "description": "U relevantní otázky je viditelné tlačítko Vyplnit formulář vedle možnosti podkladu; otevře výběr rozsahu a ovládání."
+    },
+    {
+      "id": "legacy-source-fallback",
+      "weight": 5,
+      "critical": true,
+      "description": "Formulář se nabídne i nad starším auditem s jediným source polem, ve všech projektech."
+    },
+    {
+      "id": "exact-statements",
+      "weight": 5,
+      "critical": true,
+      "description": "Některá okna se neinterpretuje jako celá budova; nevím není absence; volba řízení nedokládá provozní časy. Agent za vlastníka nic nevyplňuje."
+    },
+    {
+      "id": "preserve-sources-and-plan-picking",
+      "weight": 5,
+      "critical": true,
+      "description": "Původní fotografie a odpovědi zůstávají; zdroj a stranu lze nadále vybrat. Označené výskyty v půdorysu zůstávají přímo volitelné bez duplicitního formuláře."
+    }
+  ]
+}

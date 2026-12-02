@@ -1,0 +1,12 @@
+{
+ "schema_version":1,
+ "id":"intake-explicit-estimate-action",
+ "split":"known-regression",
+ "task":"U technických doplnění vždy zpřístupnit výslovný odhad, včetně ručního osvětlení, se zachováním známých hodnot.",
+ "input":{"fixture_kind":"authored_observations","requirements":["lighting.installed","heating.sources"],"previous_failure":"The estimate option was hidden in the document selector when the user opened manual equipment entry. A whole-question estimate also discarded partial known inputs."},
+ "criteria":[
+  {"id":"always-visible-technical-action","weight":5,"critical":true,"description":"Technická otázka má viditelnou akci Odhadni nezávisle na ručním nebo dokumentovém režimu. Samotné prázdné pole nepovolí odhad automaticky."},
+  {"id":"preserve-known-values","weight":5,"critical":true,"description":"Odhad uchová neúplné známé údaje, jednotky i podklady a předá je agentovi jako kontext, včetně desetinných parametrů osvětlení. Chybějící údaje zůstanou nezjištěné do skutečného odhadu."},
+  {"id":"validation-and-provenance","weight":5,"critical":true,"description":"Požadavek neobejde kontrolu zadaných hodnot, typů zařízení, zdrojových stran nebo identity a nenahrazuje lidské přijetí PENB. Výsledek odhadu má původ a nejistotu."}
+ ]
+}

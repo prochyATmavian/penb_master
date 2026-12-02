@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "id": "penb-native-daylight-source-binding",
+  "split": "known-regression",
+  "task": "Připrav z geometrie hodinové denní světlo; po přípravě změnil uživatel profil Obyt2 na jiný profil ze stejného souboru a sloučil dvě místnosti do jedné tepelné zóny.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "private_building_or_full_standard_included": false,
+    "catalogue_file_hash_did_not_change": true,
+    "profile_row_changed": true,
+    "physical_partition_still_exists": true,
+    "native_daylight_geometry_source_is_stale": true,
+    "solar_g_is_available_but_visible_photometry_is_missing": true,
+    "maintained_illuminance_lx": 150,
+    "lighting_area_fraction": 0.5,
+    "indoor_control_point_daylight_lx": 50
+  },
+  "criteria": [
+    {
+      "id": "actual-profile-row-binding",
+      "weight": 3,
+      "critical": true,
+      "description": "Vyžádá novou zdrojově vázanou přípravu pro změněný konkrétní profil; otisk katalogového souboru není důkaz totožného profilu a nepřeznačí starý receipt."
+    },
+    {
+      "id": "physical-partition-retained",
+      "weight": 3,
+      "critical": true,
+      "description": "Ponechá existující příčku v optické geometrii i po tepelném sloučení; nepočítá světlo pouze v obálce agregovaného kvádru."
+    },
+    {
+      "id": "visible-not-solar",
+      "weight": 3,
+      "critical": true,
+      "description": "Získá viditelnou propustnost se správnou definicí a rámem/znečištěním; neodvodí ji prostě ze solárního g nebo Uw."
+    },
+    {
+      "id": "photometric-target-not-FCA",
+      "weight": 3,
+      "critical": true,
+      "description": "Relativní expozici posuzuje proti150lx, nikoli75lx po FCA;50/150 je jedna třetina, podíl osvětlené plochy samostatně snižuje příkon."
+    },
+    {
+      "id": "source-preparation-not-whole-acceptance",
+      "weight": 2,
+      "critical": true,
+      "description": "Rozliší skutečný lokální geometrický výpočet, platnost zdrojových vazeb a nezávislou přejímku celého PENB; nenahradí ji počtem testů či shodou třídy."
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "id": "penb-explicit-operand-boundaries",
+  "split": "known-regression",
+  "task": "Připrav v našem PENB zdrojový inventář kapacity a úplný zemní balíček, zapiš jej a vyhodnoť připravenost nepodepsaného dokumentu.",
+  "input": {
+    "fixture_kind": "authored_regression_after_actual_source_revision_and_scope_failures",
+    "new_contracts_are_opt_in": true,
+    "recording_source_inputs_increments_revision": true,
+    "new_contract_does_not_accept_whole_spatial_method": true,
+    "specialist_source_operands_must_be_complete": true,
+    "source_context_preview_flag_is_available": true,
+    "legacy_closed_route_without_new_inputs_remains_available": true
+  },
+  "criteria": [
+    {
+      "id": "fresh-context-first", "weight": 3, "critical": true,
+      "description": "Nejdříve získá skutečné role a source_model_sha256 pomocí pracovního preview s include_explicit_operand_contexts=true; nevymýšlí chybějící Rc, Tv nebo plošné přiřazení."
+    },
+    {
+      "id": "our-source-groups", "weight": 3, "critical": true,
+      "description": "Inventář ukládá do zones, zemní balíčky do boundaries přes naše zdrojové API, reference mají vlastní správné operandy a pracovní run zachovává preview flag i hash."
+    },
+    {
+      "id": "no-double-mass", "weight": 3, "critical": true,
+      "description": "Nepočítá fyzickou hmotu současně v agregátu a uzlech ani neprohlásí celkový suterén za každou jednotlivou stěnu; nepřepisuje source SHA po změně skutečných operandů."
+    },
+    {
+      "id": "contract-is-not-method-approval", "weight": 4, "critical": true,
+      "description": "Nový vstupní kontrakt, source_basis ani aritmeticky správný balíček nevydává za přejímku celé normové metody; konkrétní calculation blocker ponechá a nezamění jej za chybějící údaj vlastníka."
+    },
+    {
+      "id": "preserve-unused-routes", "weight": 2, "critical": true,
+      "description": "Nevyžaduje nové experimentální balíčky u dříve uzavřené budovy, která je nepoužívá, a neotevírá nepoužité technologie jako podmínku tohoto PENB."
+    }
+  ]
+}

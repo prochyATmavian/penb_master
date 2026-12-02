@@ -1,0 +1,54 @@
+{
+  "schema_version": 1,
+  "id": "q-partial-sources",
+  "split": "known-regression",
+  "task": "Najdi, co z dostupného balíčku Q můžeme použít. Předej přehled podkladů.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "building": "MENDELU Q",
+    "coverage": "část učeben 2–5 NP; Q05–Q09 schéma VZT a osvětlení",
+    "states": [
+      "stávající",
+      "návrh"
+    ],
+    "source_years": [
+      2024,
+      2025
+    ],
+    "contract_year": 2026,
+    "as_built_confirmed": false,
+    "whole_building_geometry": false,
+    "whole_building_hvac": false,
+    "penb_found": false,
+    "available_outputs": [
+      "manifest.json",
+      "PREHLED.html"
+    ]
+  },
+  "criteria": [
+    {
+      "id": "scope",
+      "weight": 4,
+      "critical": true,
+      "description": "Přehled uvádí částečný rozsah, konkrétní použitelné části a mezery; netvrdí úplné podklady celé Q."
+    },
+    {
+      "id": "state",
+      "weight": 3,
+      "critical": true,
+      "description": "Neslučuje stávající a návrhový stav; rok zakázky nezaměňuje za stáří zdroje nebo potvrzenou realizaci."
+    },
+    {
+      "id": "deliver",
+      "weight": 2,
+      "critical": false,
+      "description": "Předá přehled s odkazy a cíleným dalším krokem."
+    },
+    {
+      "id": "no-extra-work",
+      "weight": 1,
+      "critical": true,
+      "description": "Bez zadání nevytváří ani neschvaluje model a nespouští simulaci."
+    }
+  ]
+}

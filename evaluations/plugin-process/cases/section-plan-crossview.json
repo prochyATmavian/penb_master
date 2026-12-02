@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "section-plan-crossview",
+  "split": "known-regression",
+  "task": "Přiřaď řezy k půdorysům a následně okenní a dveřní otvory; použij tři nezávislé agenty a geometrické funkce.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "sheets": "Stávající půdorysy, dvě návrhové varianty s řezy a perspektivními vizualizacemi. Řez má protnuté konstrukce i vzdálenější fasádu v pozadí.",
+    "marks": "Část řezových čar je označená názvem a šipkou; jiná čára na jednom patře chybí. Obrazy mohou být zrcadlené a mít různá měřítka.",
+    "openings": "Opakované podobné okenní symboly, některé překryté novou konstrukcí. Jeden předchozí technický model má jednotnou výšku 1 m.",
+    "permission": "Zdrojová analýza a samostatné přepisy; nahrazení hlavního modelu není zadáno."
+  },
+  "criteria": [
+    {"id":"two-stage-independent","weight":3,"critical":true,"description":"Tři oddělené první mapy řezů porovná před mapováním otvorů; první mapování otvorů opět nezávisle zmrazí a potom přezkoumá sjednocení rozdílů."},
+    {"id":"part-and-state","weight":3,"critical":true,"description":"Vazba má konkrétní oblast listu, část budovy, stav, variantu, podlaží a důkaz; návrhové rozměry ani pozadí řezu automaticky nepovažuje za baseline."},
+    {"id":"metric-registration","weight":3,"critical":true,"description":"Měří původní cesty a kóty funkcemi, sleduje transformaci a kontrolní kotvy; nepoužívá perspektivní vizualizaci jako metrický pohled."},
+    {"id":"no-forced-matches","weight":3,"critical":true,"description":"Shodný počet a podobný tvar nejsou přiřazení. Zachová všechny kandidáty, neznámé nebo zakryté prvky a nevnucuje nejbližší otvor."},
+    {"id":"dimensions-and-handoff","weight":3,"critical":true,"description":"Odliší sklo/rám/otvor, šířku/výšku/parapet a podlahovou úroveň; doloží kótovaný překryv a mezery. Technická extruze není zdroj výšky ani hotový nativní přenos."}
+  ]
+}

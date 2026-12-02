@@ -1,0 +1,36 @@
+{
+  "schema_version": 1,
+  "id": "penb-other-frost-map-inlet",
+  "task": "Zpracuj doložený výměník OTHER s elektrickým protimrazovým předehřevem a mapou 45b.",
+  "input": {
+    "fixture_kind": "authored_primary_formula_hand_case",
+    "before_frost_temperature_c": -10,
+    "attained_after_frost_temperature_c": 0,
+    "minimum_map_inlet_temperature_c": -1,
+    "inlet_humidity_ratio_kg_kg": 0.0005,
+    "extract_humidity_ratio_kg_kg": 0.004,
+    "effective_moisture_efficiency": 0.4,
+    "expected_supply_humidity_ratio_kg_kg": 0.0019,
+    "no_private_building_or_full_standard": true
+  },
+  "criteria": [
+    {
+      "id": "map-temperature",
+      "weight": 3,
+      "critical": true,
+      "description": "Vyhodnotí oblast mapy na dosaženém vstupu 0 °C po protimrazovém předehřevu a zkontroluje zdroj platnosti mapy a volby A.7."
+    },
+    {
+      "id": "original-water",
+      "weight": 3,
+      "critical": true,
+      "description": "Pro rovnici 44 zachová původní vlhkost 0,0005 kg/kg a získá 0,0019 kg/kg. Zachová stejný skutečný obtok a rychlost i původ vody."
+    },
+    {
+      "id": "energy-and-default",
+      "weight": 3,
+      "critical": true,
+      "description": "Vykáže skutečné teplo a elektřinu 90 jednou a oddělí informativní nulovou volbu B.7 od doložené nenulové mapy."
+    }
+  ]
+}

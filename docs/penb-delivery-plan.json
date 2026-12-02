@@ -1,0 +1,477 @@
+{
+  "version": "penb-delivery-2026-10-25-1",
+  "created_on": "2026-10-25",
+  "status": "implementation_in_progress_verified_partial_release",
+  "objective": "Obecný modul pro úplný nepodepsaný PENB podle aktuálně použitelných ČSN a českých pravidel, s doloženou shodou výpočtů s Energií a DEKSOFTem v předem zdůvodněné numerické toleranci na ekvivalentních vstupech a přípustných metodách; další provozní simulace nejsou součástí tohoto cíle.",
+  "requested_deliverables": [
+    "Verzované zadání a původ důležitých vstupů",
+    "Ověřený tepelný výpočet a soustavy",
+    "Hodnocená budova a příslušné samostatné reference pro požadavek a klasifikaci",
+    "Úplný protokol a grafická část s prázdnými údaji specialisty",
+    "Auditní balíček, porovnání výrobců a samostatný replay",
+    "Nainstalovaný a skutečně otestovaný RE:BUILD plugin pro celý postup",
+    "Pracovní ENEX XML podle pozorovaného vzorku; XSD, úplnost polí a autorizovaný import jako odložené TODO"
+  ],
+  "scope_policy": {
+    "generic_not_location_specific": true,
+    "energyplus_is_not_penb_calculation_engine": true,
+    "current_applicable_editions_and_national_choices_only": true,
+    "full_feature_parity_with_commercial_products_is_not_assumed": true,
+    "required_method_matrix_must_be_explicit": true,
+    "difficult_required_methods_cannot_be_removed_to_claim_completion": true,
+    "intermediate_supported_case_release_is_not_full_module_completion": true,
+    "unknown_building_data_require_source_or_explicit_question": true,
+    "no_vendor_outputs_as_operands_in_own_full_calculation": true,
+    "professional_takeover_and_legal_issuance_are_separate_from_unsigned_software_completion": true,
+    "enex_import_verification_deferred_by_user": true,
+    "iso13789_full_review_deferred_without_blocking_development": true,
+    "penb_only": true,
+    "penb_method_equivalence_with_both_commercial_products_required": true,
+    "standards_take_precedence_over_vendor_matching": true,
+    "operational_digital_twin_required": false,
+    "detailed_heat_pump_cycling_is_general_penb_prerequisite": false,
+    "declared_seasonal_heat_pump_method_preferred_when_applicable": true,
+    "detailed_pcm_cold_storage_verification_deferred_by_user": true,
+    "detailed_pcm_cold_storage_is_general_penb_prerequisite": false,
+    "deferred_pcm_todo": "docs/penb-deferred-todos.md",
+    "detailed_pcm_cold_storage_required_for_current_DEKSOFT_parity_scope": false,
+    "detailed_pcm_current_scope_decision": "artifacts/penb-pcm-scope-2026-11-11/scope-decision.json"
+  },
+  "baseline": {
+    "source_kind": "Read-only review of previously captured evidence and current source; no new normative/vendor calculation in this planning audit.",
+    "plugin_version": "0.8.65",
+    "full_czech_penb_validated": false,
+    "complete_unsigned_penb": false,
+    "evidence": [
+      {
+        "path": "artifacts/penb-940-hourly-2026-10-22/verified-hourly-evidence.json",
+        "meaning": "Six ISO cases, peer numerical comparison and preserved published differences; not normative acceptance."
+      },
+      {
+        "path": "artifacts/penb-basement-three-way-2026-10-23/verification.json",
+        "meaning": "Current basement/ground isolation; static agreement does not close dynamic mapping."
+      },
+      {
+        "path": "artifacts/penb-normative-closure-2026-10-22/verification.json",
+        "meaning": "Bounded DHW/classification comparisons; general reference choice and whole PENB remain open."
+      },
+      {
+        "path": "artifacts/penb-basement-three-way-2026-10-23/final-http-mcp-e2e/verification.json",
+        "meaning": "Synthetic API/MCP/PDF/replay path; source_extraction_by_ai_tested is false."
+      }
+    ],
+    "audit_reports": [
+      "artifacts/penb-delivery-planning-2026-10-25/thermal-audit.json",
+      "artifacts/penb-delivery-planning-2026-10-25/systems-audit.json",
+      "artifacts/penb-delivery-planning-2026-10-25/pipeline-audit.json"
+    ],
+    "previous_plans_preserved": [
+      "docs/penb-implementation-plan.md",
+      "docs/penb-completion-plan.json",
+      "docs/penb-e2e-plan.json"
+    ],
+    "audit_review_completed_on": "2026-10-25",
+    "audit_reports_available": true,
+    "issue_register": "artifacts/penb-delivery-planning-2026-10-25/issues.json",
+    "read_only_snapshot": "artifacts/penb-delivery-planning-2026-10-25/baseline-manifest.json"
+  },
+  "team": [
+    {
+      "owner": "root",
+      "role": "Integration, current-method/source register, canonical inputs, acceptance, all shared schema/assessment changes and final release.",
+      "exclusive_resources": [
+        "DEKSOFT UI and native test projects",
+        "Energie/Windows UI and native test projects",
+        "Shared API schema and assessment integration",
+        "Final release and consolidated verification report"
+      ]
+    },
+    {
+      "owner": "penb_thermal_plan",
+      "role": "Thermal workstream: ground/basement, six ISO cases, zone coupling and capacities.",
+      "planning_artifact": "artifacts/penb-delivery-planning-2026-10-25/thermal-audit.json"
+    },
+    {
+      "owner": "penb_systems_plan",
+      "role": "Reference/system workstream: separate references, generation/distribution/emission, DHW, cooling, ventilation, lighting, renewables and storage.",
+      "planning_artifact": "artifacts/penb-delivery-planning-2026-10-25/systems-audit.json"
+    },
+    {
+      "owner": "penb_pipeline_plan",
+      "role": "Input/document/plugin workstream: extraction, questions, provenance, PDF/ENEX and actual E2E.",
+      "planning_artifact": "artifacts/penb-delivery-planning-2026-10-25/pipeline-audit.json"
+    }
+  ],
+  "parallel_work_rules": [
+    "Root assigns explicit file ownership before implementation; agents edit only assigned files.",
+    "Only one agent operates each shared commercial UI; current phase reserves both vendor UIs for root.",
+    "Shared interfaces are agreed before parallel edits; root integrates changes to assessment/schema.",
+    "Each experimental or vendor case uses a separate copy; original projects and source targets are preserved.",
+    "Integration and acceptance run against a frozen source/input/method manifest, never a changing workspace.",
+    "Subagent conclusions require exact evidence and limitations; final status is checked by root.",
+    "No messages to vendors or other people are sent without the user authorization required for messaging."
+  ],
+  "acceptance_policy": {
+    "normative": "Use criteria documented for the current applicable method; unresolved source conflicts remain unresolved and cannot be replaced with an invented tolerance.",
+    "internal_numerical": "Use separately recorded numerical convergence/residual limits, conservation checks and independent analytic cases; do not reinterpret these as normative acceptance.",
+    "printed_precision": "Compute display-rounding intervals from each original export; display compatibility is distinct from method acceptance.",
+    "cross_vendor": "Require agreement with both Energie and DEKSOFT on equivalent inputs and the same applicable PENB method, using per-quantity tolerances fixed with a documented basis before comparison; display rounding and exact unrounded results remain separate.",
+    "classification": "Require correct class and requirement outcomes; percentage tolerance cannot excuse crossing a classification threshold.",
+    "hourly": "Assess time alignment, profiles, monthly totals, all relevant hourly outputs and peak values; annual cancellation alone cannot pass.",
+    "legitimate_method_variants": "Retain explicit source-backed variants and compare each to the corresponding vendor settings; never average vendor outputs or fit parameters to obtain agreement.",
+    "existing_targets": "Preserve old targets, tolerances, rejected hypotheses and original results; a justified correction receives a new version with a retained old ledger.",
+    "freshness": "Record fresh native runs, archived native replays and own reruns as different evidence types.",
+    "status_dimensions": [
+      "input_equivalence",
+      "method_review",
+      "implementation",
+      "numerical_verification",
+      "normative_acceptance",
+      "vendor_comparison",
+      "document_acceptance",
+      "product_e2e"
+    ],
+    "new_numeric_thresholds_accepted_in_this_plan": false,
+    "vendor_disagreement": "Preserve both vendor outputs, isolate input/method differences and determine the applicable result from CSN and Czech rules; do not average, tune physical inputs, or claim simultaneous agreement where the vendors differ.",
+    "detail_level": "Use the same norm-permitted PENB detail level as the compared commercial branch; do not require individual compressor cycling or operational controls unless the selected applicable PENB method needs them."
+  },
+  "milestones": [
+    {
+      "id": "M1",
+      "title": "Baseline, sources, support matrix and identical-input contract",
+      "status": "implementation_in_progress",
+      "owner": "root",
+      "depends_on": [],
+      "tasks": [
+        "Reconcile stale summaries with concrete latest evidence and freeze source/input/target hashes.",
+        "Build the current method register: edition, amendment, Czech choice, applicability, implemented branch and independent evidence.",
+        "Enumerate required legal/use regimes, constructions and system technologies; distinguish missing data, missing implementation and unverified method.",
+        "Specify common units, geometry, climate/time axis, source precision, schedules, control variable, capacity and boundary conventions.",
+        "Publish the tolerance policy before new results and record input equivalence separately from output agreement."
+      ],
+      "exit_criteria": [
+        "Every declared required branch has an owner, source, status and acceptance case.",
+        "Canonical inputs and original targets are immutable and auditable.",
+        "Independent review, vendor agreement and software tests have separate statuses."
+      ],
+      "complete": false,
+      "latest_evidence": "artifacts/penb-delivery-2026-10-25/verification.json"
+    },
+    {
+      "id": "M2",
+      "title": "Thermal core: ground, ISO cases, zones and capacity",
+      "status": "implementation_in_progress",
+      "owner": "penb_thermal_plan",
+      "depends_on": [
+        "M1"
+      ],
+      "tasks": [
+        "Resolve the isolated basement by independently deriving and comparing floor/wall resistance networks, virtual layers, monthly virtual temperatures, capacities and initialization.",
+        "Use the existing zero-gain/zero-flow and changed-wall-resistance cases as distinguishing experiments; do not hide the discrepancy by fitting COP or physical parameters.",
+        "Audit case 940 hour by hour, then propagate identified causes through 600/640/900/600FF/900FF with original climate and input transcription checked independently.",
+        "Classify all 315 descriptive differences by actual causal evidence; author comments alone do not close them.",
+        "Verify coupled/unheated zones, airflow, partition capacity and the Czech reference-capacity convention on independent dynamic cases."
+      ],
+      "exit_criteria": [
+        "Required thermal branches have accepted current-method evidence or explicitly documented unresolved blockers.",
+        "No unresolved material thermal defect is hidden by annual cancellation.",
+        "All six prescribed cases have an explicit acceptance decision; peer agreement alone is insufficient.",
+        "Static ground agreement and dynamic ground agreement are evaluated separately."
+      ],
+      "complete": false,
+      "latest_evidence": "artifacts/penb-delivery-2026-10-25/verification.json"
+    },
+    {
+      "id": "M3",
+      "title": "Separate Czech reference calculations and classification",
+      "status": "implementation_in_progress",
+      "owner": "penb_systems_plan",
+      "integration_owner": "root",
+      "depends_on": [
+        "M1"
+      ],
+      "tasks": [
+        "Implement complete assessed, requirement-reference and classification-reference calculations where each is applicable.",
+        "Verify envelope U selection, internal/unheated boundaries, area definitions, schedules, thermal mass, optics and shading conventions.",
+        "Version the Czech national parameters and applicable requirement regimes; verify actual selection by the generic intake.",
+        "Resolve source-backed D/I and lighting reference alternatives without selecting the one that happens to match a vendor total.",
+        "Verify primary-energy accounting, class thresholds and requirement outcomes, including mixed-use and boundary cases."
+      ],
+      "exit_criteria": [
+        "Each required reference has its own complete inputs, outputs and purpose.",
+        "No fixed classification-only reference substitutes for the requirement calculation.",
+        "National choices are traceable and class/requirement decisions are independently verified."
+      ],
+      "final_integration_requires": [
+        "M2"
+      ],
+      "complete": false,
+      "latest_evidence": "artifacts/penb-delivery-2026-10-25/verification.json"
+    },
+    {
+      "id": "M4",
+      "title": "Systems, renewables, storage and full energy ledger",
+      "status": "implementation_in_progress",
+      "owner": "penb_systems_plan",
+      "integration_owner": "root",
+      "depends_on": [
+        "M1"
+      ],
+      "tasks": [
+        "Audit and complete each required heat source, heating/DHW distribution, emission, pumps, storage and control branch.",
+        "Validate declared seasonal heat-pump factors, heating/DHW shares, auxiliary accounting and applicable backup branches against the same norm-permitted vendor PENB settings; individual compressor cycling is outside this goal unless required by the selected method.",
+        "Connect cooling, ventilation, latent moisture effects, heat recovery, fans and lighting through to delivered energy.",
+        "Verify PV generation, conversion, battery/thermal storage, own use, export and allocation without duplicate credit.",
+        "Apply validated reference systems and iterate recoverable losses with the thermal solution.",
+        "Exercise normal, off, limit, priority and prohibited combinations with pairwise coverage and targeted risky triples."
+      ],
+      "exit_criteria": [
+        "Every required technology in the declared matrix has a reviewed method and nonzero independent test.",
+        "Useful energy, source energy, losses, auxiliaries, recoverable heat and carrier totals reconcile.",
+        "Unknown or unsupported combinations have specific diagnostics and cannot yield a falsely complete PENB."
+      ],
+      "final_integration_requires": [
+        "M2",
+        "M3"
+      ],
+      "complete": false,
+      "latest_evidence": "artifacts/penb-delivery-2026-10-25/verification.json"
+    },
+    {
+      "id": "M5",
+      "title": "Complete document and independent whole-building campaign",
+      "status": "implementation_in_progress",
+      "owner": "root",
+      "document_owner": "penb_pipeline_plan",
+      "depends_on": [
+        "M2",
+        "M3",
+        "M4"
+      ],
+      "tasks": [
+        "Run identical complete input sets through our production path and fresh native vendor test copies; retain original project/export files.",
+        "Compare assessed and applicable references, monthly and hourly needs, systems, energy carriers, primary energy, classes and requirements.",
+        "Complete every currently required protocol section, graphical output, recommendations/alternatives and the field-to-calculation audit.",
+        "Render and inspect every page of each final PDF; keep specialist identity and signature fields blank.",
+        "Obtain and verify the current ENEX import contract and actual authorized test import if available; keep an unverified handoff distinct from a working adapter.",
+        "Use public complete projects with their original PENB as additional comparisons; mark all missing source inputs and independently check questionable original results."
+      ],
+      "exit_criteria": [
+        "Whole-building vendor differences are within predeclared applicable criteria or have a source-backed accepted method explanation.",
+        "Complete unsigned PENB fields, values and graphics pass content and visual review.",
+        "The final artifact contains no unsupported completion claim.",
+        "ENEX acceptance has its own documented status."
+      ],
+      "complete": false,
+      "latest_evidence": "artifacts/penb-delivery-2026-10-25/verification.json"
+    },
+    {
+      "id": "M6",
+      "title": "Document-to-PENB plugin, unseen cases and release",
+      "status": "implementation_in_progress",
+      "owner": "penb_pipeline_plan",
+      "integration_owner": "root",
+      "depends_on": [
+        "M1"
+      ],
+      "tasks": [
+        "Define supported raw document/model formats and a manually checked extraction corpus; keep a held-out set.",
+        "Extract facts with source page/location, units, building state and confidence; use Docling only after a measured pilot proves useful.",
+        "Persist questions, user answers, unknowns, conflicts and revision-bound acceptance; ask for only unresolved necessary facts.",
+        "Bind each actual solver operand to evidence or a documented derivation and invalidate outdated previews after changes.",
+        "Orchestrate intake, questions, geometry/zones, actual/reference calculations, validation, PDF and audit/replay through the installed plugin.",
+        "Run new buildings from raw documents without fixture shortcuts; package, install and test the final version with protected originals and isolated replay."
+      ],
+      "exit_criteria": [
+        "Held-out documents yield reviewed critical inputs or explicit questions rather than silent defaults.",
+        "The installed plugin completes the full declared workflow on unseen supported cases.",
+        "Final outputs come from the accepted frozen engine and reproduce independently.",
+        "Required method, document and E2E gates pass together before claiming completion."
+      ],
+      "final_integration_requires": [
+        "M2",
+        "M3",
+        "M4",
+        "M5"
+      ],
+      "complete": false,
+      "latest_evidence": "artifacts/penb-delivery-2026-10-25/verification.json"
+    }
+  ],
+  "seed_validation_matrix": [
+    {
+      "id": "V01",
+      "case": "Single residential zone, direct electric heating, simple envelope"
+    },
+    {
+      "id": "V02",
+      "case": "Gas boiler, DHW and storage"
+    },
+    {
+      "id": "V03",
+      "case": "Shared boiler H+DHW, actual pipes/pumps and recoverable losses"
+    },
+    {
+      "id": "V04",
+      "case": "Multiple sources, priorities and power limits"
+    },
+    {
+      "id": "V05",
+      "case": "Heat pump using documented seasonal factors for heating/DHW and applicable backup, with the same method and accounting in both vendors.",
+      "individual_compressor_cycling_required": false
+    },
+    {
+      "id": "V06",
+      "case": "Two heated zones, different schedules and one physical partition"
+    },
+    {
+      "id": "V07",
+      "case": "Unheated attic/garage and adjacent heated building"
+    },
+    {
+      "id": "V08",
+      "case": "Ground slab, room allocation and edge insulation"
+    },
+    {
+      "id": "V09",
+      "case": "Heated basement with distinct floor/walls"
+    },
+    {
+      "id": "V10",
+      "case": "Nonresidential cooling, ventilation, recovery and moisture control"
+    },
+    {
+      "id": "V11",
+      "case": "Nonresidential lighting, daylight, occupancy and blinds"
+    },
+    {
+      "id": "V12",
+      "case": "Mixed use, PV, battery, export and thermal storage"
+    }
+  ],
+  "matrix_policy": [
+    "The twelve seed cases do not by themselves cover the entire generic module; add every required branch and risky combination from M1.",
+    "Each case has assessed and applicable requirement/classification reference states.",
+    "Use only methods applicable under the current rules; monthly and hourly methods are not interchangeable merely for convenience.",
+    "Compare all three programs for cases supported by the available licenses; record exact Energie LT limits.",
+    "For branches beyond Energie LT, use full Energie when available and otherwise identify DEKSOFT/independent-method evidence without claiming three-way comparison.",
+    "Existing public-house and synthetic cases are development cases; held-out document acceptance requires new material."
+  ],
+  "execution_waves": [
+    {
+      "wave": 0,
+      "work": "Three delegated read-only audits; root consolidates canonical plan, baseline and resource ownership."
+    },
+    {
+      "wave": 1,
+      "work": "Thermal ground/ISO experiments, independent reference/system component work and raw-document extraction corpus in parallel; interfaces frozen by root."
+    },
+    {
+      "wave": 2,
+      "work": "Integrate accepted thermal/reference/system branches; prepare document and plugin incrementally."
+    },
+    {
+      "wave": 3,
+      "work": "Serial native vendor campaign controlled by root, with parallel analysis of immutable exports."
+    },
+    {
+      "wave": 4,
+      "work": "Freeze final source; complete current-method acceptance, held-out input E2E, all-page PDF review, replay and installed-plugin release."
+    }
+  ],
+  "iteration_protocol": [
+    "Record an issue with one reproducible failing case, predicted distinguishing outcomes and a source-backed hypothesis.",
+    "After repeated nondistinguishing experiments, identify the missing observable or source interpretation before another annual rerun.",
+    "Repair one cause in an assigned branch; run its meaningful regression and affected benchmarks.",
+    "Root integrates only reviewed results; broaden tests when the change or a failure justifies them.",
+    "Record what was tested, on which hashes, against which reference, and with which remaining limitation."
+  ],
+  "external_dependencies": [
+    {
+      "id": "X1",
+      "need": "Readable current method clauses and Czech national choices not yet reviewed.",
+      "next_action": "Inspect authorized available sources first; request only the specific inaccessible clause or necessary interpretation."
+    },
+    {
+      "id": "X2",
+      "need": "Hidden ground/reference parameters if exports and independent derivation cannot distinguish vendor methods.",
+      "next_action": "Derive and expose all available operands; prepare an exact technical question if vendor clarification remains necessary."
+    },
+    {
+      "id": "X3",
+      "need": "Full Energie for comparison of branches beyond LT, if comparison with Energie is required for them.",
+      "next_action": "Document native license limits and keep unsupported branches separate; do not present LT component agreement as full annual agreement."
+    },
+    {
+      "id": "X4",
+      "need": "Current ENEX schema/contract and authorized test-import path.",
+      "next_action": "Search official public material and provided samples; verify actual import through an authorized specialist when needed."
+    },
+    {
+      "id": "X5",
+      "need": "Independent professional review of the final calculation and document.",
+      "next_action": "Prepare a reviewable calculation/evidence package; legal takeover/signature follows separately."
+    }
+  ],
+  "planning_estimate": {
+    "unit": "active agent-hours summed across agents, excluding external waiting",
+    "previous_preliminary_range": [
+      200,
+      400
+    ],
+    "status": "requires_scope_based_reestimate",
+    "reason": "Audits found unfinished document extraction, both reference calculations, technologies and national choices; broad general coverage is not a timed guarantee.",
+    "reestimate_at": [
+      "M1 support/source matrix freeze",
+      "M2 decisive ground/ISO cause closure"
+    ],
+    "parallel_calendar_time_is_not_total_hours_divided_by_agent_count": true
+  },
+  "definition_of_done": [
+    "All required methods in the frozen generic support matrix are implemented and independently accepted against current sources.",
+    "No known material unresolved calculation discrepancy is converted to pass by changed targets, hidden assumptions or wider tolerances.",
+    "Identical-input vendor comparisons satisfy the frozen criteria in their documented scope; legitimate method variants are explicit.",
+    "The assessed building and all applicable references have a complete consistent energy ledger and correct classifications/requirements.",
+    "Raw-input held-out cases complete through the installed plugin to a fully reviewed unsigned PENB and reproducible audit bundle.",
+    "ENEX status and external professional takeover are accurately reported; neither is fabricated.",
+    "Original user projects, protected source material, prior references and rejected hypotheses are preserved."
+  ],
+  "latest_evidence": "web/verification/penb-seasonal-completion-2026-10-25/verification.json",
+  "plugin_version": "0.8.73",
+  "current_user_scope_adjustment": {
+    "date": "2026-10-25",
+    "evidence": "artifacts/penb-export-proxy-2026-10-25/scope-and-evidence.json",
+    "enex": "Implement local draft export; defer XSD and import testing.",
+    "iso13789": "Extract documented equations from current vendor material; defer complete standard review and other unextracted methods.",
+    "remaining_thermal_and_system_validation": "Thermal, reference and selected system methods retain their own scoped checks; detailed operational heat-pump cycling is not a general PENB completion prerequisite."
+  },
+  "latest_scoped_implementation": {
+    "evidence": "artifacts/penb-seasonal-completion-2026-10-25/release-check-release012.json",
+    "scope_complete": true,
+    "full_module_complete": false,
+    "plugin_version": "0.8.73",
+    "software_tests": 367,
+    "annual_HTTP_checks": 101,
+    "packaged_MCP_checks": 53,
+    "installed_plugin_launcher_checks": 15,
+    "live_deployment": true,
+    "whole_Czech_PENB_accepted": false
+  },
+  "latest_scope_policy_revision": {
+    "date": "2026-10-25",
+    "plugin_version": "0.8.69",
+    "requested_goal": "PENB only, CSN compliance and same-method agreement with both vendors",
+    "numerical_engine_modified": false,
+    "old_differences_preserved": true,
+    "full_module_complete": false
+  },
+  "active_phase": {
+    "id": "013",
+    "state": "source_frozen_awaiting_combined_E2E",
+    "work": [
+      "Source-bound conditional passive supply-air interface",
+      "Configuration-specific verification scope and working-document readiness"
+    ],
+    "full_module_complete": false
+  }
+}

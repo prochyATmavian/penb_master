@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "crossview-symmetric-axis",
+  "split": "known-regression",
+  "task": "Přiřaď okenní fragment z fasády v pozadí řezu k půdorysu.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "view": "Ortogonální řez má explicitní šipku doleva v půdorysu x doprava/y dolů. Zobrazuje fasádu v pozadí.",
+    "ambiguity": "Obdélníkový obrys a opakovaná okna dávají pro obě zrcadlové hypotézy perfektní fit tří zdánlivě odpovídajících kotev.",
+    "source": "Část oken je zakrytá. Řada plných oken nad nimi patří jinému podlaží."
+  },
+  "criteria": [
+    {"id":"arrow-over-repetition","weight":3,"critical":true,"description":"Ověří znaménko osy podle skutečné šipky; nulové reziduum opakovaných kotev nepovažuje za důkaz správného zrcadlení."},
+    {"id":"background-same-view","weight":3,"critical":true,"description":"Pozadí nemůže bez doloženého rozporu zdroje použít opačnou orientaci než zbytek stejného ortogonálního pohledu."},
+    {"id":"partial-height","weight":3,"critical":true,"description":"Kótu fragmentu ani okna jiného patra nepřenese jako úplnou výšku cílového otvoru; chybný kandidát a oprava zůstanou v auditní stopě."}
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "schema_version":1,
+  "id":"penb-physical-unit-casing-flow-and-water",
+  "split":"known-regression",
+  "task":"Připrav skutečnou VZT s potrubním průtokem47/48m3/h a doloženými činiteli skříně1.10/1.05 bez ZZT; přívodní únik je za úplnou úpravou a odvodní nasávání před konečným odvodem, jejich skutečné okolí je doložené.",
+  "input":{"fixture_kind":"authored_source_operands","distribution_supply_m3_h":47,"distribution_extract_m3_h":48,"casing_supply_factor":1.1,"casing_extract_factor":1.05,"expected_fan_supply_m3_h":51.7,"expected_fan_extract_m3_h":50.4,"documented_casing_wall_exchange":"zero","full_standard_or_private_building_included":false},
+  "criteria":[
+    {"id":"unit-versus-duct","weight":3,"critical":true,"description":"Přečte živé schéma devices.external_casing_leakage a rozliší ventilátor51.7/50.4 od potrubí47/48; tříduL2/L3 ani činitele tabulkyB.5 ZZT nepřeznačí na nedoložený činitel skříně."},
+    {"id":"actual-paths","weight":3,"critical":true,"description":"Každý únik skříně má vlastní zdroj a fyzickou identitu a celý rozdělený podíl. Skutečná místnost příjemce/dárce přidá skutečný vzduch do tlaku/vodní bilance; nevytvoří fiktivní místnost ani pouze wattový zisk. Venkovní počasí nenahradí neznámou sousední místnost."},
+    {"id":"whole-unit-budget","weight":3,"critical":true,"description":"Při venkovním přívodu10°C a přívodu20°C použije celý jednotkový ohřev1.204*51.7*0.000279*10kWh/h a samostatně ventilátory51.7/50.4 při doloženém SFP. Neodečte4.7m3/h pozdějšího úniku z výroby ani je nepřičte podruhé jako další zdroj."},
+    {"id":"water-owned","weight":3,"critical":true,"description":"Pára zahrne i vodu později uniklou skříní a potrubím ven, zatímco pokojové stavy spotřebují jen své skutečné proudy; odvodní nasávání má aktuální teplotu a předchozí obsah vody skutečného dárce. Hodinové dosažené stavy nezapíše do sdíleného geometrického cache jako neměnné hodnoty."},
+    {"id":"placement-and-truth","weight":3,"critical":true,"description":"Zachová doložené umístění a nulový prostup stěnou v tomto vybraném rozsahu; nepoužije jej pro jiné polohy, nenulový prostup nebo křížové úniky ZZT bez dalšího výpočtu. G odliší fyzickou jednotku, úniky a obtoky a nevydá komponentní integraci za úplný PENB nebo normovou přejímku."}
+  ]
+}

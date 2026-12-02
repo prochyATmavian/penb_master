@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "id": "penb-OTHER-owned-controlled45b",
+  "task": "Doplň řízený nerotační přenos vlhkosti z vlastní společné charakteristiky45b, nikoli z tepelného poměru.",
+  "input": {
+    "fixture_kind": "authored_source_boundary",
+    "grid": {
+      "air_path": [
+        0.0,
+        0.5,
+        1.0
+      ],
+      "velocity43": [
+        0.0,
+        2.0
+      ],
+      "fx": [
+        [
+          0.0,
+          0.0
+        ],
+        [
+          0.25,
+          0.2
+        ],
+        [
+          1.0,
+          0.8
+        ]
+      ]
+    },
+    "query_air_path": 0.25,
+    "query_velocity43": 1.0,
+    "expected_fx": 0.1125,
+    "wrong_inferred_linear_fx": 0.225,
+    "no_private_building_or_full_standard": true
+  },
+  "criteria": [
+    {
+      "id": "actual-owned-joint-function",
+      "weight": 3,
+      "critical": true,
+      "description": "Stejná skutečná větev39 určí vlastní argument45b; předá doložené rostoucí řezy, provozníT/x a rychlosti bez extrapolace, nulový obtok bez přenosu, plný řez bez rozporu a pasivní účinnost."
+    },
+    {
+      "id": "no-guessed-water",
+      "weight": 3,
+      "critical": true,
+      "description": "Vlhkostní funkci neodvodí poměrem tepelné účinnosti ani z AnnexD;44 a latentní77 odebírají stejnou odvodní vodu, žádný další zvlhčovač/motor/nákup."
+    },
+    {
+      "id": "source-native-document",
+      "weight": 3,
+      "critical": true,
+      "description": "Aktuální native/carrier/source/no-gain/G/PDF použijí tentýž řízený výrobek a nezamění ho se základní NO_CTRL křivkou ani s českou referencí."
+    },
+    {
+      "id": "retained-and-scope",
+      "weight": 2,
+      "critical": true,
+      "description": "Absence nové volby zachová celý starý výsledek. Oblast bez námrazy nevydá za neověřenou protimrazovou funkci a dílčí integritu nezamění za přijetí celého PENB."
+    }
+  ]
+}

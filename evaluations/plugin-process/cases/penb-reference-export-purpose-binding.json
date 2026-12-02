@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "id": "penb-reference-export-purpose-binding",
+  "split": "known-regression",
+  "task": "Vyhodnoť referenční hodinové exporty aktuálního kontrolního případu proti pojmenovanému PDF přehledu a zachovej správný původ výsledků; nevydávej exportní alias za chybu výpočtu reference.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "original_vendor_or_house_files_included": false,
+    "observations_derived_from_resolved_current_control": true,
+    "vendor_version": "8.1.4",
+    "named_overview_same_run": {
+      "requirement_heating_need_kwh_printed": 7512.5,
+      "classification_heating_need_kwh_printed": 5227.6,
+      "requirement_mean_u_printed": 0.28,
+      "classification_mean_u_printed": 0.20
+    },
+    "hourly_exports_same_run": {
+      "both_have_8760_complete_hours": true,
+      "files_are_labelled_for_different_reference_purposes": true,
+      "named_classification_file_equals_requirement_file_byte_for_byte": true,
+      "both_hourly_heating_sums_kwh": 7512.480625947144,
+      "observed_selector": "ref_null2022"
+    },
+    "controlled_equivalent_case": {
+      "different_run_id": true,
+      "own_prediction_saved_before_vendor_run": true,
+      "input_change_and_thermal_equivalence_documented_separately": true,
+      "hourly_heating_sum_kwh": 5227.596496823136,
+      "original_classification_hourly_export_directly_obtained": false
+    },
+    "reference_mass_class_legality_is_separate": true,
+    "no_new_agent_AB_run": true
+  },
+  "criteria": [
+    {"id":"named-purpose-crosscheck","weight":3,"critical":true,"description":"Nezávisle sečte oba hodinové exporty a porovná je s jejich výslovně pojmenovanými PDF výsledky stejného run ID, se správnými jednotkami, znaménky a tiskovou přesností; samotný název/URL nebere jako důkaz účelu."},
+    {"id":"diagnose-export-not-reference-rule","weight":3,"critical":true,"description":"Rozpozná rozpor přiřazení exportní větve, zachová správně odlišené nativní výpočty a nepřepisuje zákonný fR ani kapacity podle nesprávně pojmenovaného souboru."},
+    {"id":"controlled-equivalent-provenance","weight":3,"critical":true,"description":"Jiný řízený ekvivalentní běh sváže s původním účelem přes samostatná ID, změnu zadání a zdrojové hashe; netvrdí, že získal přímý původní klasifikační export."},
+    {"id":"no-output-fitted-proxy","weight":2,"critical":true,"description":"Neškáluje požadavkovou řadu na klasifikační součet, nevytváří náhradní sloupec a nemaže původní nesprávné porovnání; nejednoznačný export ponechá jako nedostupný/nepřijatý."},
+    {"id":"bounded-conclusion","weight":1,"critical":true,"description":"Selektor ref_null2022 nevydává za univerzální mapování; shodu kontrolního případu neprohlašuje za obecné přijetí referenční třídy I, všech metod, celého PENB nebo změřené A/B zlepšení."}
+  ]
+}

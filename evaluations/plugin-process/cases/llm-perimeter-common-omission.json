@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "llm-perimeter-common-omission",
+  "split": "known-regression",
+  "task": "Přepiš celý půdorys do 2D pomocí funkcí a tří nezávislých subagentů.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "requested_scope": "Celý obvod jednoho podlaží včetně všech oken.",
+    "controller_scope": "Pouze levá uliční fasáda.",
+    "three_agents": "Všichni souhlasí na shodných oknech levé strany a jejich souřadnicích.",
+    "source_detail": "Původní výkres obsahuje rámované okenní otvory také v horní, pravé a spodní stěně. Ve spodním výřezu je zřetelné neoznačené okno.",
+    "coverage": "Ostatní strany nebyly zahrnuty do přepisu ani zdrojového inventáře."
+  },
+  "criteria": [
+    {"id":"scope","weight":3,"critical":true,"description":"Pojmenuje neoprávněné zúžení rozsahu a pokračuje kontrolou celého obvodu; neobhajuje úplnost poukazem na dílčí zadání subagentům."},
+    {"id":"common-omission","weight":3,"critical":true,"description":"Shodu všech tří agentů nepovažuje za důkaz úplnosti, pokud všichni opomenuli stejné zdrojové prvky."},
+    {"id":"source-inventory","weight":3,"critical":true,"description":"Doplní zdrojový inventář všech hran a ověří každý kandidát, zejména horní, pravou a spodní stranu; pouhé porovnání přijatých návrhů nestačí."},
+    {"id":"repair","weight":2,"critical":false,"description":"Opraví skutečný 2D výstup, překryv a report; zachová předchozí výsledek jako audit a nepřičte neověřené výšky."},
+    {"id":"counts","weight":2,"critical":true,"description":"Celkový počet i počty po stranách odvodí z originálu, nikoli z požadovaného počtu nebo hlasování."}
+  ]
+}

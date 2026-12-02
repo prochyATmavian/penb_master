@@ -1,0 +1,12 @@
+{
+  "schema_version":1,
+  "id":"penb-rotary-D1-water-and-motor",
+  "task":"Připrav vlastní těsný rotační výměník, jeho řízení, přenos vlhkosti a motor; nepozorovaně neopravuj tištěnou D3 a nezaměň přenos vody za zvlhčovač.",
+  "input":{"fixture_kind":"authored_source_boundary","rotary_kind":"ROT_SORP","maximum_rotor_speed_rpm":20,"maximum_motor_kw":0.12,"required_root":"explicit defining-D1 residual","no_private_building_or_full_standard":true},
+  "criteria":[
+    {"id":"source-and-real-domain","weight":3,"critical":true,"description":"Použije vlastní úplné parametry, typ, doklad těsnosti/carryover a aktuální vratný stav; nula otáček má výslovný zdrojový nulový okraj bez záporné účinnostiD1."},
+    {"id":"D3-not-hidden-fix","weight":3,"critical":true,"description":"Rozliší nerealnou doménu tištěnéD3 od výslovného řešení definujícíD1; uloží reziduum, výklad ponechá neověřený a nevydá jej za oficiální opravu."},
+    {"id":"one-water-transfer","weight":2,"critical":true,"description":"Přenesená voda se odebere ze stejného odpadního proudu, zdrojová úprava začíná zaZZT a samostatný zemní kondenzát se neztratí; neřešené fázové hranice zůstanou požadavkem."},
+    {"id":"one-motor-and-year","weight":2,"critical":true,"description":"Motor88a s vlastní dobou je jednou vedle ventilátorů/regulátorů, jeho vnější teplo není druhý zisk; vlastní roční přepočet/no-gain/G/PDF zachová stejný zdroj a nekopíruje výrobek do reference."}
+  ]
+}

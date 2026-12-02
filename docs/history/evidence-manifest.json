@@ -1,0 +1,87 @@
+{
+  "schema": "penb-development-evidence-v1",
+  "reconstruction_date": "2026-12-02",
+  "not_original_git_history": true,
+  "records": [
+    {
+      "date_from_record": "2026-10-19",
+      "scope": "Referenční a veřejné příklady PENB; oddělení historické a aktuální metodiky.",
+      "local_evidence_path": "artifacts/penb-current-validation/report.json",
+      "sha256": "b45768dd52f2dea87e4adb2c5549ad7709dccdb2d260dce84954c897c5a5e137",
+      "bytes": 130147,
+      "original_file_included": false
+    },
+    {
+      "date_from_record": "2026-10-22",
+      "scope": "Kontroly celého průchodu, soustav a porovnání s komerčními programy.",
+      "local_evidence_path": "artifacts/penb-e2e-2026-10-22/test-inventory.json",
+      "sha256": "114bebdad07da5d0a45ebe0092f27a6c6cc8904bea916f920b5fff16bfa5f2e0",
+      "bytes": 42989,
+      "original_file_included": false
+    },
+    {
+      "date_from_record": "2026-10-27",
+      "scope": "Metody rozvodů podle EN 15316-3 a jejich přejímka.",
+      "local_evidence_path": "artifacts/penb-en15316-3-2026-10-27/implementation-plan.json",
+      "sha256": "27bbce9a2c11c76f0a359e9255e1690025ee0707820bc1331a66926b5d07d899",
+      "bytes": 2038,
+      "original_file_included": false
+    },
+    {
+      "date_from_record": "2026-10-27",
+      "scope": "Referenční VZT a regresní kontroly pluginu.",
+      "local_evidence_path": "artifacts/penb-vzt-reference-2026-10-27/plugin-lint-final.json",
+      "sha256": "81bea2f4c9368269b03bda79f501d5f92c927372c322e4545abd02a8244b0b91",
+      "bytes": 262,
+      "original_file_included": false
+    },
+    {
+      "date_from_record": "2026-10-28",
+      "scope": "Další normové komponenty a evidence zbývajícího pokrytí.",
+      "local_evidence_path": "artifacts/penb-four-new-standards-2026-10-28/verification-summary005.json",
+      "sha256": "1839f5d966ec87d9aa7859b1a40c0cddcb189cf9d50b8f75a5e7773ad86408f2",
+      "bytes": 11293,
+      "original_file_included": false
+    },
+    {
+      "date_from_record": "2026-10-28",
+      "scope": "Vývoj výpočtové pipeline a zachování pokusů o ověření.",
+      "local_evidence_path": "artifacts/penb-pipeline-2026-10-28/attempt-history-final.json",
+      "sha256": "198e67bab5db701cb6356ad220058a9797f8f1e8a7f3e5580264b68e24eb8d1b",
+      "bytes": 1074,
+      "original_file_included": false
+    },
+    {
+      "date_from_record": "2026-11-11",
+      "scope": "Přejímka VZT a souvisejících vícezónových vazeb.",
+      "local_evidence_path": "artifacts/penb-vzt-closure-2026-11-11/current-source-manifest.json",
+      "sha256": "6b8258605fa4b829a299797d85199ac9aaf382da9efa985f32992626762034b1",
+      "bytes": 2848,
+      "original_file_included": false
+    },
+    {
+      "date_from_record": "2026-11-12",
+      "scope": "Porovnání kombinací OZE a soustav s DEKSOFTem.",
+      "local_evidence_path": "artifacts/penb-renewable-deksoft-2026-11-12/plan.json",
+      "sha256": "1f8a4371dca18c9354b1a64ffe9300af9dc1344ed6e0ac0fb7ec6ac456c2e22e",
+      "bytes": 1533,
+      "original_file_included": false
+    },
+    {
+      "date_from_record": "2026-11-24",
+      "scope": "Oprava tepelné topologie a pracovní simulace hasičky ve stávajícím SUNIO modelu.",
+      "local_evidence_path": "artifacts/vranov-topology-2026-11-24/verification.json",
+      "sha256": "bf814a5af4cdbbe43086e84639174fbb638e31048735efd00eb275f0c8a13e7c",
+      "bytes": 4571,
+      "original_file_included": false
+    },
+    {
+      "date_from_record": "2026-11-27",
+      "scope": "Opakovaná diagnostika uloženého modelu a zkouška stavebního opatření.",
+      "local_evidence_path": "artifacts/vranov-model-diagnostic-2026-11-27/verification.json",
+      "sha256": "654a0458fb7e7934bc18e61c3f8862fb914e103875796e16c6fb21c5e49ddc02",
+      "bytes": 616,
+      "original_file_included": false
+    }
+  ]
+}

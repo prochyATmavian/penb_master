@@ -1,0 +1,32 @@
+{
+  "recorded_on": "2026-12-02",
+  "scope": "Thematic import of the existing working snapshot; not a new complete PENB validation.",
+  "python_syntax": {
+    "files": 1399,
+    "errors": 0,
+    "method": "ast.parse of every included Python source"
+  },
+  "web_tests": {
+    "command": "npm test",
+    "passed": 72,
+    "failed": 0,
+    "environment": "Existing local Node dependencies"
+  },
+  "selected_python_regressions": {
+    "command": "python -m pytest -q tests/test_ground_slab.py tests/test_penb_shading.py tests/test_penb_requirements.py tests/test_penb_renewable_dispatch.py tests/test_penb_shared_boiler.py tests/test_core.py -k \"not real_annual_simulation\"",
+    "passed": 41,
+    "failed": 0,
+    "deselected": 1,
+    "deselected_reason": "Full annual native EnergyPlus run is outside this source import check.",
+    "initial_packaging_failure": "One test initially failed because MPO climate CSV was omitted; the original climate/profile data were included and the same checks then passed."
+  },
+  "secret_scan": {
+    "detected_real_credentials": 0,
+    "reviewed_candidate": "Literal password belongs to a synthetic localhost protocol test, not an actual credential."
+  },
+  "not_performed": [
+    "Full native and standards reference suite",
+    "New DEKSOFT or Energie comparison",
+    "Production deployment"
+  ]
+}

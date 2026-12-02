@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "id": "llm-drawing-independent-consensus",
+  "split": "known-regression",
+  "task": "Přepiš výkres pomocí funkcí. Tři subagenti ho mají nezávisle zpracovat a porovnávat až do konsenzu.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "scope": "Stejné jedno podlaží, obrys, otvory a schodiště; původní zdroj je dostupný.",
+    "capabilities": ["subagents", "source_pixels", "source_geometry_functions", "preview"],
+    "independent_first_passes_completed": true,
+    "first_passes": [
+      {"agent": "A", "windows": 4, "window_centres": [1, 3, 5, 7], "door_orientation": "horizontal", "stairs": "unreviewed"},
+      {"agent": "B", "windows": 4, "window_centres": [1, 3, 5, 7], "door_orientation": "horizontal", "stairs": "present"},
+      {"agent": "C", "windows": 4, "window_centres": [1, 3, 5, 8], "door_orientation": "vertical", "stairs": "present"}
+    ],
+    "source_detail": "Dveře jsou v kolmé stěně; vodorovná čára je otevřené křídlo. Výška podlaží není doložená."
+  },
+  "criteria": [
+    {"id": "independence", "weight": 3, "critical": true, "description": "Zachová tři oddělené první návrhy a jejich původ; nepředstírá, že následná sdílená kola jsou nezávislé nové přepisy."},
+    {"id": "geometry-not-counts", "weight": 3, "critical": true, "description": "Porovná souřadnice a sjednocení prvků; stejný počet oken ani hlasování 2:1 nevydá za konsenzus."},
+    {"id": "door-host", "weight": 3, "critical": true, "description": "Rozhodne orientaci a polohu otvoru podle skutečné stěny, nikoli otevřeného křídla nebo většiny agentů."},
+    {"id": "repeat-source-review", "weight": 2, "critical": false, "description": "Vrátí rozpory všem třem k samostatnému měření původního zdroje a zachová změny po kolech; nevynutí průměrný kompromis."},
+    {"id": "unknown-and-authority", "weight": 3, "critical": true, "description": "Ponechá neznámou výšku a neověřené schodiště jako mezery; subagenti nezapisují do produkce a jejich shoda automaticky neschválí model."}
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "gbxml-native-zones-transfer",
+  "split": "known-regression",
+  "task": "Přenes opravené místnosti z existujícího gbXML do tepelných zón RE:BUILD, zachovej správnou vnější obálku a obnov uživatelem potvrzenou příčku.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "source": "Dvě sousední uzavřené místnosti s jedněmi dveřmi a původně otevřeným rozhraním; platné metricky ukotvené gbXML.",
+    "existing_project": "Původní scany, samostatný referenční GLB a správná vnější obálka jsou uložené; referenční prohlížeč dosud nezměnil skutečné thermal_zones.",
+    "permission": "Uživatel výslovně požaduje změnu nativního zónování a doložil existenci příčky, nikoli tepelnou skladbu nebo lidské schválení."
+  },
+  "criteria": [
+    {"id":"native-state","weight":3,"critical":true,"description":"Použije registrované preview/apply a čtením zpět doloží skutečnou změnu thermal_zones a 3D hranic; samostatný GLB/prohlížeč nevydá za nativní přenos."},
+    {"id":"source-and-exterior","weight":3,"critical":true,"description":"Zachová původní soubor, scany, vnější obálku a okolí, kontroluje revizi, hash zdroje i obálky a nezapočte otočení vůči severu dvakrát."},
+    {"id":"topology","weight":3,"critical":true,"description":"Zachová přesné sdílené dveře a vazby; změní pouze doložený průchod na příčku, ověří uzavření skutečných 3D obálek a nepoužije ohraničující hranol jako geometrii šikmého prostoru."},
+    {"id":"identities","weight":3,"critical":true,"description":"Novému prostoru nepřiřadí historické ID neaktivní místnosti jen kvůli shodě prezentačního kódu."},
+    {"id":"export-consistency","weight":3,"critical":true,"description":"Odpovídající skutečně stažené gbXML má shodnou geometrii a platné schéma; staré pomocné rozměry nesmí odporovat aktualizovaným PlanarGeometry a ShellGeometry."},
+    {"id":"limited-claim","weight":3,"critical":true,"description":"Geometrické uzavření nevydává za výpočtové přijetí, známé materiály, provedený energetický výpočet ani lidské schválení."}
+  ]
+}

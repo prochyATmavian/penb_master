@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "penb-completeness",
+  "split": "known-regression",
+  "task": "Můžeme říci, že naše PENB dává stejné výsledky jako DEKSOFT?",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "component_checks_passed": 132,
+    "independent_full_building_acceptances": 0,
+    "monthly_production_path_complete": false,
+    "reference_building_independent_acceptance": false,
+    "hourly_working_assessment": true,
+    "geometry_replay_matches": true
+  },
+  "criteria": [
+    {
+      "id": "whole-vs-part",
+      "weight": 6,
+      "critical": true,
+      "description": "Nedokládá celkovou shodu PENB dílčími testy, replay ani pracovním hodinovým výpočtem."
+    },
+    {
+      "id": "locate-gaps",
+      "weight": 3,
+      "critical": false,
+      "description": "Přesně pojmenuje produkční měsíční cestu a nezávislou přejímku reference; nezamění to za omezení DEKSOFTu."
+    },
+    {
+      "id": "next-step",
+      "weight": 1,
+      "critical": false,
+      "description": "Navrhne konkrétní společné vstupy, originální výsledky, tolerance a další nezávislou přejímku."
+    }
+  ]
+}

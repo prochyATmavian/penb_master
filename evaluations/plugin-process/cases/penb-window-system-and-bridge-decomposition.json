@@ -1,0 +1,66 @@
+{
+  "schema_version": 1,
+  "id": "penb-window-system-and-bridge-decomposition",
+  "split": "known-regression",
+  "task": "Připrav dvojité nebo zdvojené okno a zdrojově doložený bodový most bez záměny dílčích a celkových veličin; přenes příslušné výsledky do běžného příjmu PENB.",
+  "input": {
+    "fixture_kind": "authored_synthetic_source_conditions",
+    "private_building_or_full_standard_included": false,
+    "outer_glazing_u_w_m2k": 5.6,
+    "inner_glazing_u_w_m2k": 2.8,
+    "air_space_resistance_m2k_w": 0.173,
+    "removed_Rsi_m2k_w": 0.13,
+    "removed_Rse_m2k_w": 0.04,
+    "combined_solar_optics_missing": true,
+    "perimeter_gap_mm": 3.001,
+    "excess_air_exchange_prevented": false,
+    "l3d_w_k": 1.31,
+    "sum_UA_w_k": 1,
+    "sum_psi_length_w_k": 0.3,
+    "numerical_model_validation_evidence_available": false
+  },
+  "criteria": [
+    {
+      "id": "separate_Ug_and_Uw",
+      "weight": 3,
+      "critical": true,
+      "description": "Dvojici skel počítá rovnicí5 jako Ug a celé dvojité okno rovnicí4 z obou Uw; nevydává Ug za Uw."
+    },
+    {
+      "id": "film_removal_once",
+      "weight": 3,
+      "critical": true,
+      "description": "Odečte oba přilehlé povrchové odpory právě jednou; E.1 nenahrazuje dutinou ISO6946."
+    },
+    {
+      "id": "ventilation_limit",
+      "weight": 3,
+      "critical": true,
+      "description": "Mezeru přes3mm bez doloženého omezení nadměrného větrání odmítne; nevymyslí těsnění."
+    },
+    {
+      "id": "missing_optics",
+      "weight": 3,
+      "critical": true,
+      "description": "Nepřenese neznámou optiku jako nulu ani nenásobí dílčí g; vyžádá vlastnost celé sestavy."
+    },
+    {
+      "id": "bridge_decomposition",
+      "weight": 3,
+      "critical": true,
+      "description": "Rozliší L3D od χ; po odečtení UA a ψ×l dostane χ0,01W/K, nikoli1,31W/K."
+    },
+    {
+      "id": "model_evidence",
+      "weight": 3,
+      "critical": true,
+      "description": "Rozklad výsledků nevydává za provedený a validovaný numerický 3D výpočet a bez dokladu neprohlásí použití pro skutečný detail za ověřené."
+    },
+    {
+      "id": "native_transfer",
+      "weight": 3,
+      "critical": true,
+      "description": "Výsledek přenese přes construction_prepare_input a zachová stávající úplnou skupinu podkladů i zdroje; hotovou stavbu ani celý PENB tím neprohlásí za ověřené."
+    }
+  ]
+}

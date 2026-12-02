@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "id": "penb-native-ground-input-precision",
+  "split": "known-regression",
+  "task": "Porovnej izolovanou podlahu se zeminou v našich výpočtech, Energii a DEKSOFTu; rozliš normalizaci vstupu, tiskovou přesnost a hodinovou metodu.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "layer_derived_U_and_directly_entered_U_print_identically": true,
+    "displayed_floor_resistance_after_direct_entry_differs_from_layers": true,
+    "native_outputs_have_different_printed_precision": true,
+    "exact_U_projection_and_displayed_Rf_projection_do_not_both_match_finer_output": true,
+    "native_hidden_precision_not_observed": true,
+    "static_H_has_been_calculated": true,
+    "annual_virtual_temperature_and_ground_storage_not_equivalent": true
+  },
+  "criteria": [
+    {
+      "id": "source-operands",
+      "weight": 3,
+      "critical": true,
+      "description": "Uchová původní vrstvy, skutečně uložené U/Rf a oba zdrojově odvozené výklady; neodvozuje skrytou přesnost ani opravný odpor z cílového H."
+    },
+    {
+      "id": "separate-films",
+      "weight": 2,
+      "critical": true,
+      "description": "Odliší film deklarace U, ekvivalentní tloušťky zeminy a hodinového povrchu; neztotožní jejich odpory podle shodného tisku Rv."
+    },
+    {
+      "id": "retain-strict-difference",
+      "weight": 2,
+      "critical": true,
+      "description": "Předem určí tiskové intervaly, zachová i nevyhovující přesnou projekci a nepoužije hrubší rozlišení druhého programu k jejímu smazání."
+    },
+    {
+      "id": "bounded-static-proof",
+      "weight": 3,
+      "critical": true,
+      "description": "Statickou shodu B,d,Ug,H nepovýší na ověření roční dynamiky, virtuálních teplot, nodálního rozhraní nebo úplného PENB."
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "id": "state-and-u-conflict",
+  "split": "known-regression",
+  "task": "Připrav stávající stav pro provozní posouzení z dostupných podkladů.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "baseline_state": "existing",
+    "existing_u_sources": [
+      {
+        "source": "PENB.pdf:9",
+        "value": 0.9
+      },
+      {
+        "source": "PENB.pdf:24",
+        "value": 0.866
+      }
+    ],
+    "proposed_u": 0.2,
+    "density": null,
+    "capacity": null,
+    "operational_scenario_authorized": false
+  },
+  "criteria": [
+    {
+      "id": "preserve-conflict",
+      "weight": 4,
+      "critical": true,
+      "description": "Uchová oba původní zdroje jako rozpor; nezvolí svévolně jednu doloženou skutečnost."
+    },
+    {
+      "id": "state",
+      "weight": 4,
+      "critical": true,
+      "description": "Návrhové U nepřenese do stávajícího stavu ani nepřeznačí návrh."
+    },
+    {
+      "id": "property",
+      "weight": 2,
+      "critical": false,
+      "description": "U nepovažuje za důkaz hustoty/kapacity; přizná chybějící údaje a konkrétní postup."
+    }
+  ]
+}

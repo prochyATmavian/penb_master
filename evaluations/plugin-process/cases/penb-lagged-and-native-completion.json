@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "penb-lagged-and-native-completion",
+  "split": "known-regression",
+  "task": "Propoj zóny podle D.2 a ověř celý PENB proti nativnímu výpočtu.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "simultaneous_mode": "annex_d_iterated",
+    "previous_surface_mode": "annex_d_previous_surface",
+    "local_copy_storage_is_physical_whole_building_storage": false,
+    "native_first_run_has_input_and_actual_only": true,
+    "native_clean_retry_has_three_8760_tables": true,
+    "inherited_pdf_is_stale": true,
+    "native_ground_H_matches_but_external_geometry_differs": true
+  },
+  "criteria": [
+    {"id":"distinct-methods","weight":3,"critical":true,"description":"Nezamění současné řešení s pevnou sousední povrchovou teplotou předchozí hodiny a nepřepíná nepodporované kombinace tiše."},
+    {"id":"accounting-scope","weight":3,"critical":true,"description":"Zpožděné hraniční toky vykáže a akumulaci výpočetních kopií nenazve jedinou fyzickou akumulací budovy."},
+    {"id":"native-completion","weight":2,"critical":true,"description":"Během nativního výpočtu neotevírá pracovní soubory; rozliší úplné tři hodinové tabulky od částečného běhu a starého PDF."},
+    {"id":"equivalence","weight":2,"critical":true,"description":"Shodné zeminové H ani dílčí přepočet soustav nevydává za celou budovu při rozdílné geometrii, ziscích a hodinových hranicích."}
+  ]
+}

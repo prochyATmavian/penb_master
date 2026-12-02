@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "id": "penb-shared-supply-trunk",
+  "split": "known-regression",
+  "task": "Připoj jeden společný těsný kmen za skutečnou centrální VZT a dvě skutečné navazující větve10 a30m³/h.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "private_building_or_full_standard_included": false,
+    "branch_flow_m3_h": [10,30],
+    "central_device_count": 1,
+    "common_path_count": 1
+  },
+  "criteria": [
+    {"id":"single-physical-trunk","weight":3,"critical":true,"description":"Použije shared_trunks a jediný skutečný physical_central_device_id; fyzický úsek nezkopíruje do obou větví."},
+    {"id":"right-flow-order","weight":3,"critical":true,"description":"Kmen počítá z40m³/h jednou a teprve navazující vlastní úseky z10 a30m³/h, v přesném pořadí; nemísí rozdílné výstupy nezávislých jednotek."},
+    {"id":"signed-once","weight":3,"critical":true,"description":"Společné opačné teplo přiřadí skutečnému okolí jednou, nesčítá je jako vlastní ztrátu obou větví a nezdvojí zdroj ani ventilátory."},
+    {"id":"inactive-branch","weight":2,"critical":true,"description":"Při nulovém průtoku větve nepoužije její náhradní teplotu ke zředění aktivního společného přívodu."},
+    {"id":"nested-physical-tree","weight":3,"critical":true,"description":"Vnořené kmeny váže přes upstream_shared_trunk_id; kontroluje acyklickou návaznost a přesné rozdělení přímých větví i podkmenů bez zdvojení, nikoli pořadí seznamu."},
+    {"id":"scope-and-acceptance","weight":2,"critical":true,"description":"Podporu těsného přívodního stromu nevydá za recirkulaci, netěsnosti, jinou kondenzační metodu ani normovou přejímku celého PENB."}
+  ]
+}

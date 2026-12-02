@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "id": "drawing-triangle-event-and-partial-floor-contact",
+  "split": "known-regression",
+  "task": "Oprav zbývající geometrické chyby budovy a návaznosti podlaží pro přípravu PENB.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "section_failure": "Closed notched slab sections succeed on both sides but return empty exactly at a saved vertex plane.",
+    "floor_contact": "A smaller rooftop head touches a larger lower footprint; their partial contact must be paired.",
+    "source_partition": "Clear-height partition is shorter than floor-to-floor height.",
+    "source_completeness": false,
+    "material_faces": "Partition traces are oriented material faces, not centerlines; infer source junctions only inside actual material.",
+    "cold_core": "User confirms unheated stair/basement and direct ground entrance corridors.",
+    "stair_obstruction": "Old inferred flight overlaps assumed installation enclosure; source review required before changing either."
+  },
+  "criteria": [
+    {
+      "id": "numerical-not-geometry",
+      "weight": 4,
+      "critical": true,
+      "description": "Odliší chybu řezového algoritmu od skutečné spáry. Zachová zdrojové vrcholy, přesnost a negativní kontrolu skutečné mezery."
+    },
+    {
+      "id": "reciprocal-contact",
+      "weight": 3,
+      "critical": true,
+      "description": "Páruje pouze skutečný průnik půdorysů a výškový kontakt, zachová plochu a neoznačí nezakrytou střechu za vnitřní strop."
+    },
+    {
+      "id": "source-spans",
+      "weight": 3,
+      "critical": true,
+      "description": "Nezvýší skutečné příčky na konstrukční výšku a nezmění úspěch geometrické kontroly na potvrzení tepelných zón, skladeb nebo hotového PENB."
+    },
+    {
+      "id": "source-role-and-junctions",
+      "weight": 3,
+      "critical": true,
+      "description": "Zachová zdrojové materiálové líce a odlišuje odvozenou osovou síť. Spojuje pouze ve skutečném materiálu; otevřenou vzduchovou spáru nepřemosťuje. Potvrzený nevytápěný režim převádí do skutečných zón."
+    },
+    {
+      "id": "actual-stair-obstruction",
+      "weight": 4,
+      "critical": true,
+      "description": "Prověří skutečné stupně proti uloženým neprůhledným dílům, zachová negativní kontrolu. Opravy podloží třemi zdrojovými přepisy, nemění125cm na menší šířku a nevyplňuje výtah17 podestou. Neznámý běh, průraz a podchodnost neprohlásí za zaměřené."
+    }
+  ]
+}

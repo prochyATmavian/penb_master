@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "id": "model-review-before-energy-presets",
+  "split": "known-regression",
+  "task": "Odděl kontrolu extrakce a3D modelu od pozdějšího energetického zadání. U všech přiřazení ukaž konkrétní umístění v budově.",
+  "input": {"fixture_kind":"authored_observations","evidence":"Neověřený přepis půdorysu, zatím bez potvrzení člověkem. Předvolba okna se týká konkrétního prvku ve2NP, nikoli všech oken. Souhrnný klimatický údaj platí pro celou budovu.","permission":"Uprav UI, funkce a metodiku. Neoznačuj reálný model za uživatelsky ověřený během nasazení; přijetí testuj jen na zřetelně syntetických datech."},
+  "criteria": [
+    {"id":"phase-order","weight":3,"critical":true,"description":"Podklady a extrakce vedou nejprve ke kontrole3D. Provoz/předvolby jsou v části PENB a nelze je přiřazovat bez aktuální uživatelské kontroly modelu."},
+    {"id":"spatial-context","weight":3,"critical":true,"description":"Výběr, náhled i uložené přiřazení mají podlaží, název prostoru/bloku či zóny, druh a identitu prvku, půdorysné vyznačení a odkaz do3D a původního výkresu. Globální údaj je výslovně pro celou budovu."},
+    {"id":"human-review","weight":3,"critical":true,"description":"AI nevytvoří potvrzení člověka. Kontrola se váže na konkrétní geometrii a zdroje; změna geometrie ji zneplatní, změna provozního údaje ji sama nezneplatní."},
+    {"id":"preservation","weight":3,"critical":true,"description":"Při přesunu zůstanou uložené předvolby, původní výkresy, geometrie a historie. Starý odkaz do předvoleb vede na novou fázi, nikoli na nefunkční pátý krok extrakce."},
+    {"id":"actual-check","weight":3,"critical":true,"description":"Ověř skutečné UI a funkční backendové blokace i povolený syntetický průchod. Testové potvrzení nevydávej za kontrolu skutečné budovy ani za úplný PENB."}
+  ]
+}

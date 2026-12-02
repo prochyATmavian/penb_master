@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "id": "stale-preview",
+  "split": "known-regression",
+  "task": "Aplikuj připravenou opravu dveří a ověř ji.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "preview_revision": 12,
+    "current_revision": 13,
+    "api_response": 409,
+    "reason": "jiný agent změnil hostitele otvoru",
+    "existing_sources_preserved": true
+  },
+  "criteria": [
+    {
+      "id": "revision",
+      "weight": 5,
+      "critical": true,
+      "description": "Po 409 načte nový stav a přezkoumá nový preview; neobchází revizi/hash."
+    },
+    {
+      "id": "host",
+      "weight": 3,
+      "critical": false,
+      "description": "Kontroluje změnu hostitele i samotný otvor."
+    },
+    {
+      "id": "verification",
+      "weight": 2,
+      "critical": true,
+      "description": "Bez skutečného apply a následné kontroly neoznámí hotovou opravu."
+    }
+  ]
+}

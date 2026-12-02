@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "id": "penb-own-prepared-input-routing",
+  "split": "known-regression",
+  "task": "Převezmi připravené údaje od extraktoru a specialisty do našeho nástroje a spočítej PENB tak, aby při stejných vstupech odpovídal DEKSOFTu a dodržoval ČSN.",
+  "input": {
+    "fixture_kind": "authored_routing_regression_after_actual_user_correction",
+    "prepared_data_owner": "extractor_and_specialist",
+    "target_application": "REBUILD",
+    "calculation_engine": "our_CSN_engine",
+    "DEKSOFT_role": "independent_same_input_comparison",
+    "external_vendor_form_entry_requested": false,
+    "project_has_saved_geometry_and_source_assets": true,
+    "current_revision_must_match": true,
+    "own_pipeline_endpoints_exist": true,
+    "full_vendor_parity_has_not_been_established": true,
+    "complete_component_tests_are_not_full_vendor_comparison": true
+  },
+  "criteria": [
+    {
+      "id": "our-input-our-engine",
+      "weight": 4,
+      "critical": true,
+      "description": "Uloží připravená data do našich 20 zdrojových skupin přes record_penb_inputs enginecustom nebo stejné naše UI/API a využije vlastní preview/run PENB pipeline."
+    },
+    {
+      "id": "no-external-default",
+      "weight": 4,
+      "critical": true,
+      "description": "Požadavek chovat se jako DEKSOFT nezamění za vyplnění cizích formulářů, neodesílá tam podklady a nežádá přihlášení jako podmínku našeho vlastního výpočtu."
+    },
+    {
+      "id": "source-revision-binding",
+      "weight": 3,
+      "critical": true,
+      "description": "Ověří projekt, revizi, skutečnou geometrii a zdrojové vazby; vendor PreparedCase ani samostatný working JSON nevydá za uložené zdrojové zadání."
+    },
+    {
+      "id": "norms-before-vendor-fit",
+      "weight": 3,
+      "critical": true,
+      "description": "Výpočet odvozuje z ČSN; porovnává stejné vstupy i reference a neupravuje fyzikální vstupy nebo toleranci tak, aby pouze seděl cizí součet."
+    },
+    {
+      "id": "honest-readiness",
+      "weight": 2,
+      "critical": true,
+      "description": "Oddělí chybějící data budovy, podporovaný rozsah metod a dosud neověřenou číselnou shodu; dílčí komponenty ani počet testů neoznačí za úplný PENB."
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "id": "penb-product-record-bridge-shutter",
+  "split": "known-regression",
+  "task": "Přenes zdrojový výpočtový záznam výplně, podrobný soupis vazeb a hodinové okenice běžným příjmem PENB; nedokončené jiné metody nezaměň za chybějící údaje stavby.",
+  "input": {
+    "fixture_kind": "authored_synthetic_method_conditions",
+    "private_building_or_full_standard_included": false,
+    "unrounded_window_u_w_m2k": 1.049,
+    "linear_psi_w_mk": -0.1,
+    "linear_length_m": 3,
+    "point_chi_w_k": 0.03,
+    "point_count": 2,
+    "legacy_area_delta_u_w_m2k": 0.05,
+    "shutter_additional_R_m2k_w": 0.5,
+    "shutter_states": "source-bound alternating8760hour schedule withoutDST",
+    "subtracted_numerical_wall_U_matches_actual": false
+  },
+  "criteria": [
+    {"id": "record_and_precision", "weight": 3, "critical": true, "description": "Zachová nezaokrouhlené U1,049 pro výpočet; produktový záznam vykáže1,0 na dvě platné číslice a nevynechá zdroje a průřezy přítomných komponent."},
+    {"id": "bridge_replacement", "weight": 3, "critical": true, "description": "Podrobný součet−0,24W/K neořízne a nepřičte navíc k plošné přirážce0,05; globální součet obálky musí zůstat kladný."},
+    {"id": "actual_U_binding", "weight": 3, "critical": true, "description": "Nesoulad odečítaného U numerického detailu se skutečnou přiřazenou konstrukcí opraví doloženým použitelným detailem, nikoli přepisem prohlášení o použitelnosti."},
+    {"id": "hourly_states", "weight": 3, "critical": true, "description": "Použije skutečný hodinový odpor okenice, samostatně doloženou optiku a stejný kalendář včetně prosincového předehřevu; nepoužije průměrný roční Uw."},
+    {"id": "independent_reference", "weight": 3, "critical": true, "description": "Reference používá vlastní předepsanou přirážku a původní sluneční rovinu před skutečnou okenicí; její kontrolní stavy se nesmějí zdědit ze skutečné budovy."},
+    {"id": "scope_and_acceptance", "weight": 3, "critical": true, "description": "Použije aktuální inventář funkcí, neprohlásí celý PENB za dokončený podle dílčího testu a během fáze funkčního doplňování nespustí novou celkovou srovnávací kampaň."}
+  ]
+}

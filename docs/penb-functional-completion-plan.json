@@ -1,0 +1,575 @@
+{
+  "version": "penb-functional-first-2026-11-01",
+  "requested_on": "2026-11-01",
+  "objective": "Dokončit výpočetní jádro českého PENB podle platných ČSN, příslušných českých voleb a legislativy pro každou technologii a každé zapojení, pro které se při zpracování PENB používá příslušný postup.",
+  "user_directive": "Tento úkol končí ověřením výpočtů PENB. Rozsah určuje použitelnost normových a legislativních postupů podle účelu PENB a technologií budovy.",
+  "status": "implementation_in_progress",
+  "constraints": {
+    "maximum_subagents": 2,
+    "no_other_chat_communication": true,
+    "preserve_closed_parts": true,
+    "current_CSN_and_Czech_choices_have_priority": true,
+    "no_vendor_target_fitting": true,
+    "read_missing_norms_through_authorized_CSN_online_and_Windows_Reader": true,
+    "no_new_paid_purchase_without_authorization": true
+  },
+  "retained_inventory": [
+    {
+      "id": "structured_inputs",
+      "title": "Příjem strukturovaných vstupů a kontrola jednotek"
+    },
+    {
+      "id": "geometry",
+      "title": "Geometrie systémových hranic a zón"
+    },
+    {
+      "id": "constructions",
+      "title": "U konstrukcí a výplní"
+    },
+    {
+      "id": "climate_profiles",
+      "title": "Normové klima a profily užívání"
+    },
+    {
+      "id": "hourly_thermal",
+      "title": "Hodinové potřeby vytápění a chlazení"
+    },
+    {
+      "id": "interzone_mass",
+      "title": "Mezizónové vazby a akumulace"
+    },
+    {
+      "id": "ground",
+      "title": "Zemina a suterény"
+    },
+    {
+      "id": "references",
+      "title": "Klasifikační a požadavková reference"
+    },
+    {
+      "id": "window_optics",
+      "title": "Základní optika oken a solární zisky"
+    },
+    {
+      "id": "shading",
+      "title": "Podrobné stínění a clony"
+    },
+    {
+      "id": "control_temperature",
+      "title": "Operativní a vzduchová regulovaná teplota"
+    },
+    {
+      "id": "heating_sources",
+      "title": "Rozsah zdrojů vytápění a jejich propojení"
+    },
+    {
+      "id": "distribution_emission",
+      "title": "Rozvody, sdílení a pomocné energie"
+    },
+    {
+      "id": "dhw_storage",
+      "title": "TV a zásobníky v širších kombinacích"
+    },
+    {
+      "id": "ventilation",
+      "title": "VZT, ZZT a ventilátory"
+    },
+    {
+      "id": "cooling_humidity",
+      "title": "Chlazení a úprava vlhkosti"
+    },
+    {
+      "id": "lighting",
+      "title": "Osvětlení a odvození denního světla"
+    },
+    {
+      "id": "pv",
+      "title": "FVE a elektrická akumulace"
+    },
+    {
+      "id": "solar_thermal",
+      "title": "Solární termické systémy"
+    },
+    {
+      "id": "energy_classification",
+      "title": "Dodaná/primární energie a klasifikace"
+    },
+    {
+      "id": "alternatives",
+      "title": "Alternativy, doporučení a ekonomika"
+    },
+    {
+      "id": "document_export",
+      "title": "PDF PENB, přílohy a reprodukční export"
+    },
+    {
+      "id": "monthly",
+      "title": "Rozsah současné měsíční výpočtové cesty"
+    }
+  ],
+  "leaf_function_record_fields": [
+    "id",
+    "area",
+    "applicability",
+    "legal_or_standard_clause",
+    "edition_and_correction",
+    "Czech_selection",
+    "input_schema",
+    "output_schema",
+    "implementation_location",
+    "integration_location",
+    "source_evidence",
+    "remaining_work",
+    "implementation_complete",
+    "independent_validation_complete"
+  ],
+  "implementation_completion_rule": "U každé použitelné výpočetní metody je doložen zdroj a příslušná česká volba. Metoda přijímá kontrolované vstupy a její výsledek vstupuje do společné bilance a příslušných ukazatelů hodnocené nebo referenční budovy. Úplnost výpočtů se ověří cílenými zkouškami a celými případy na úrovni výpočetního jádra.",
+  "module_closure": {
+    "contract": "U modulu evidovat podporované vstupy a výstupy, jednotky, znaménka, časový krok, fyzickou hranici a použitelnou výpočetní roli. Podle povahy výstupu uvést zónu, službu a zdroj. Rozlišit nulovou hodnotu, nepoužitelnost a chybějící údaj nebo metodu.",
+    "component_check": "Ověřit každé odlišné výpočetní pravidlo proti nezávisle určenému očekávání. Pokrýt jeho relevantní mezní stavy a fyzikální bilance. Uložit rozsah, očekávání, toleranci a odkaz na výsledek.",
+    "handoff_check": "U každého odlišného způsobu použití ověřit, že příjemce výstup správně převezme a použije. Kontrola sleduje hodnotu ve správné jednotce, čase, zóně, službě a roli podle smluveného rozhraní.",
+    "combination_selection": "Varianty se stejnými pravidly a nezávislými výstupy pokrývá reprezentativní případ. Společný test přidat, když kombinace mění pravidlo, použitelnost metody, sdílí výkon, kapacitu nebo stav, mění prioritu, zavádí zpětnou vazbu nebo vytváří riziko dvojího zápočtu. U každého případu uvést, kterou takovou vazbu nebo mez ověřuje.",
+    "reuse_and_reopening": "Uzavřený modul použít v dalším kroku v jeho doloženém rozsahu. Otevřít jej znovu při změně pravidla nebo rozhraní, nové relevantní vazbě nebo konkrétní regresi. Nová vazba sama o sobě vyžaduje ověření své integrace a dotčených výstupů.",
+    "documentation_update": "Při každé změně funkce, předávaných dat nebo stavu přejímky aktualizovat v téže změně živou mapu z calculation_sequence.dependency_map, její záznam změn a dotčenou stránku PDF. Uvést, co a v jakém rozsahu je hotové, jak bylo ověřeno, kam a v jaké podobě data přecházejí a co ještě zbývá.",
+    "whole_chain": "Reprezentativní průchody ve fázi B ověřují společné bilance, referenční role a výsledné ukazatele. Samostatně evidovat pokrytí metod a nezávislé normové ověření."
+  },
+  "calculation_sequence": {
+    "dependency_map": "docs/penb-computational-dependencies.md",
+    "dependency_map_pdf": "output/pdf/penb-mapa-modulu-a-predani-dat.pdf",
+    "stages": [
+      {
+        "id": "validated_inputs",
+        "work_items": [
+          "intake"
+        ],
+        "output": "Zkontrolované vstupy, účel PENB, systémová hranice a použitelný časový krok."
+      },
+      {
+        "id": "fabric_and_zones",
+        "work_items": [
+          "fabric"
+        ],
+        "output": "Obálka, tepelné zóny, plochy, konstrukce, tepelné mosty, akumulace a okrajové podmínky."
+      },
+      {
+        "id": "calculation_roles",
+        "work_items": [
+          "reference"
+        ],
+        "implementation_status": "closed_for_verified_module_3_scope",
+        "closure_scope": "Uzavřeno pro doložené varianty. Nezávisle ověřeny svislý LOP s doloženým Ucw nebo Ucw z metody dílčích prvků a nerozdělený projekční světlík s doloženým U na vodorovné střeše, jednozónové vytápění, venkovní obálka a C.5(a). Roční bilance ve třech rolích a část F prošly až do PDF. Rozšířený průchod kontroluje šikmý LOP, doložené výseky, metodu posouzení celku a dělený světlík. C.5(b) kontroluje u zvláštních sestav prostup, část F a hodinové zisky. Pro doložené varianty je přijata návaznost přílohy F a rovnice (69) s jedním započtením překážky. Shodu pevného stínění s DEKSOFTem prokazují dva svislé kontrolní případy po 8 760 hodinách. Smíšené prosklené dveře LOP a projekční světlík mají doložené předání do společného hodinového běhu s chlazením, VZT a samostatnými vnějšími vazbami. U světlíku je odděleno napojení na střechu od obruby v U. Atypická mrazírna poskytuje pracovní výpočet. Přejímka obálky je oddělená od přejímky technických soustav a celého dokumentu.",
+        "special_envelope_services_evidence": "artifacts/penb-atypical-envelope-2026-11-10/README.md",
+        "special_envelope_release_evidence": "artifacts/penb-module-3-envelope-2026-11-09/README.md",
+        "verified_tracked_hourly_branches": {
+          "passed": 23,
+          "total": 23
+        },
+        "monthly_future_fitout_handoff_status": "verified_lighting_mechanical_ventilation_independent_and_connected_heating_and_DHW_existing_shared_generation_storage_and_solar_methods_1_2_in_actual_with_separate_references_source_replay_and_G",
+        "remaining_monthly_fitout": "Změna technologie v části H má samostatnou přejímku. Měsíční předání budoucího vytápění a TV na stávající solární soustavu je ověřené pro metody 1 a 2 v jejich rozsahu.",
+        "hourly_future_fitout_solar_status": "verified_external_backup_and_integrated_Method_A_with_existing_and_future_DHW_parallel_independent_standing_loss_storage_and_common_AHU_room_backup_in_both_references_and_G",
+        "hourly_future_fitout_solar_bivalent_heating_status": "verified_whole_useful_heating_denominator_and_hourly_residual_dispatch_for_tabular_bivalence_in_actual_and_G",
+        "hourly_future_fitout_solar_residential_dhw_status": "verified_solar_only_preheat_and_mixed_Method_A_outlet_with_shared_external_backup_and_separate_G_coverage",
+        "hourly_future_fitout_independent_dhw_status": "verified_disjoint_ordinary_network_or_stratified_Method_A_beside_future_solar_DHW_with_both_references_and_G",
+        "hourly_shared_detailed_dhw_status": "verified_documented_existing_and_future_taps_on_one_network_one_Method_A_tank_or_both_with_both_references_and_G",
+        "hourly_shared_detailed_solar_dhw_status": "verified_module_3_handoff_to_one_Method_A_store_for_existing_and_future_taps_with_stubs_separate_circulation_and_pumps_both_references_and_G",
+        "open_inventory_items": [
+          "climate_profiles.individual_use_and_future_fitout",
+          "references.remaining_national_variants"
+        ],
+        "output": "Připravené modely hodnocené budovy a použitelných referencí, včetně klimatu, profilů užívání a časových os. Pro VZT a chlazení předává module_3_hvac_handoff režim zóny, použitelné pravidlo přílohy 1 tabulky 1 a u kombinované aktivní reference podklady metody přívodu a ventilátorů. Předává také rozdělení zónového přívodu a koncové potřeby, stínění rovin světlíku a normové U podporovaných obkladových a panelových hranic chladíren. Pro hodinovou solární termiku s externím dohřevem předává module_3_solar_handoff zónové přípojky a původ služeb, objem a vlastnictví zásobníku a zdroj zapojení.",
+        "handoff_checks": [
+          "tests/test_penb_special_envelope_e2e.py",
+          "tests/test_penb_reference_hvac.py",
+          "tests/test_penb_natural_reference_ventilation_acceptance.py",
+          "tests/test_penb_future_fitout.py",
+          "tests/test_penb_projected_skylight.py",
+          "tests/test_penb_reference_calculation.py",
+          "tests/test_penb_cold_store_floor.py",
+          "tests/test_penb_envelope.py",
+          "tests/test_penb_changed_requirements.py",
+          "tests/test_penb_detailed_ahu_main.py",
+          "tests/test_penb_reviewed_monthly.py",
+          "tests/test_penb_solar_thermal_main.py"
+        ],
+        "unconditioned_design_temperature_status": "verified_source_bound_CSN_EN_12831_1_NA4_for_heated_envelope_in_all_three_roles_cold_store_reduction_rule_open",
+        "refrigerated_uem_deksoft_comparison": "verified_deksoft_8_1_4_actual_and_both_references_on_matched_isolated_buffer_network_20_c_and_weighted_junctions_working_output_statutory_rule_open",
+        "refrigerated_uem_case_acceptance": "closed_by_matched_DEKSOFT_8_1_4_Uem_protocol_and_documented_20_c_recommendation_without_independent_formal_issue_approval",
+        "refrigerated_uem_deksoft_design_c_comparison": "verified_deksoft_8_1_4_actual_and_both_references_below_and_equal_outdoor_with_matched_U_zero_conductance_and_area_retained_at_equal_temperature_working_output",
+        "refrigerated_uem_raw_temperature_status": "verified_below_and_equal_outdoor_on_matched_passive_buffer_in_actual_and_both_references_ISO13789_conductance_preserved_at_equal_temperature_DEKSOFT_differs_Czech_Annex_1_5_interpretation_open",
+        "refrigerated_uem_reference_reduction_release_status": "preliminary_legislative_explanatory_material_located_no_published_MPO_method_for_modelled_passive_buffer_at_nonpositive_temperature_difference_formal_issue_blocked",
+        "future_fitout_handoff_status": "verified_for_independent_zonal_ahu_and_residual_room_heat_or_cool_in_same_zone_for_tight_balanced_all_outdoor_central_ahu_with_independent_room_heat_or_cool_and_for_separate_zone_heat_dhw_cooling",
+        "recirculated_fitout_handoff_status": "verified_all_roles_balanced_post_recovery_recirculation_and_independent_room_heat_or_cool_with_separate_outdoor_and_total_fan_flow",
+        "detailed_fitout_handoff_status": "verified_actual_detailed_terminal_network_and_source_bound_hourly_sensible_recovery_in_both_reference_roles_with_annual_heating_check_and_separate_coil_energy",
+        "future_fitout_shared_storage_status": "verified_common_standing_losses_of_future_dhw_storage_with_documented_ownership_and_recoverable_heat_location",
+        "future_fitout_shared_ahu_heating_status": "verified_common_heating_for_supply_coil_and_future_terminals_in_all_roles_and_G_with_single_generator_or_nonresidential_priority_parallel_and_shared_DHW_sources",
+        "future_fitout_shared_ahu_residential_heating_status": "verified_A1_central_runtime_power_tabular_and_curve_bivalent_heating_and_shared_bivalent_DHW_runtime_power_in_module5_and_G",
+        "future_fitout_alternating_heat_pump_status": "verified_EN15316_4_2_method_A_alternating_DHW_first_with_two_service_maps_one_hourly_budget_backup_all_roles_and_G",
+        "future_fitout_simultaneous_heat_pump_status": "verified_EN15316_4_2_5_9_joint_full_load_and_source_bound_variable_split_discrete_or_authorized_linear_interpolation_Eq28_single_input_all_roles_and_G",
+        "future_fitout_local_supplemental_heating_status": "verified_direct_room_heaters_with_A1_annual_limits_seasonal_efficiency_and_separate_local_fuel_auxiliary_all_roles_and_G",
+        "future_fitout_local_water_exchanger_status": "verified_EN15316_4_8_Eq77_to81_and_A1_room_led_direct_hydronic_and_EN15316_5_Method_A_dedicated_buffer_with_documented_rejection_limit_indoor_signed_room_feedback_and_thermostat_substep_all_roles_and_G",
+        "future_fitout_shared_ahu_cooling_status": "verified_single_and_multi_compressor_priority_EN16798_13_Method_1_constant_supply_for_shared_AHU_and_terminals_all_roles_and_G_and_EN16798_15_external_sensible_water_storage_single_or_priority_multiple_compressors_with_periodic_origin_and_source_bound_cooling_and_dehumidification_allocation_in_actual_and_both_references_and_G",
+        "future_fitout_local_active_humidity_status": "verified_both_priorities_all_roles_hourly_schedule_ordered_multiple_units_linked_and_separate_zones_all_roles_pipeline_and_G",
+        "projected_skylight_handoff_status": "verified_projected_system_area_conductance_and_hourly_glazing_facets_in_all_roles_for_C5a_Eq69_or_C5b_AnnexF_source_documented_facet_shading",
+        "refrigerated_envelope_handoff_status": "verified_table_1_opaque_wall_ceiling_and_floor_above_cellar_with_10c_table_switch_ground_floor_with_protection_plane_and_table_4_wall_or_ceiling",
+        "refrigerated_changed_opening_status": "implemented_annex_1_6a_opening_value_times_table_2_factor_interpretation_supported_by_legislative_comments_and_tested_window_and_door",
+        "refrigerated_passive_buffer_uem_status": "verified_all_roles_ISO13789_mixed_buffers_ISO10211_shared_soil_for_conditioned_and_unconditioned_zones_per_face_reference_minimum_and_hourly_ISO13370_F3_both_solvers",
+        "cooling_only_ordinary_envelope_status": "verified_conditioned_boundary_partition_temperature_reduction_and_hourly_cooling_in_all_three_roles",
+        "ventilation_cooling_handoff_status": "verified_for_declared_hourly_scope",
+        "natural_ventilation_choice": "Přirozený přívod bez ZZT podle § 2 písm. e) a f), přílohy 1 odst. 2 a tabulky 1. Parametr 30 % se vztahuje na nucené větrání neobytné reference.",
+        "remaining_system_verification": "Ověření odlišných fyzikálních konfigurací aktivní VZT v modulu 5 a normová přejímka celého použitého řetězce PENB mají vlastní rozsah."
+      },
+      {
+        "id": "gains_and_service_inputs",
+        "work_items": [
+          "solar_lighting_control",
+          "systems"
+        ],
+        "implementation_status": "verified_for_declared_scope",
+        "output": "Solární a vnitřní zisky, teplo a odběr elektřiny z osvětlení, potřeba teplé vody a předem určitelné zisky z rozvodů.",
+        "monthly_handoff": "Měsíční elektřina a teplo z ročního návrhu jedné či více osvětlovacích soustav, vlastní výpočet obou referencí a objem TV ze součtu doložených odběrů s jednotným teplotním rozdílem.",
+        "monthly_lighting_vacancy_handoff": "Ověřeno přes projektové API, bilanci a reprodukci protokolu. Osvětlovací soustavy mají vlastní měsíční elektřinu a tepelný podíl v obsazeném a neobsazeném režimu. Reference používají stejné plochy a vlastní doložené denní a noční hodiny.",
+        "scope_limit": "Roční redistribuce a doložená měsíční řada s režimy jsou alternativní vstupy jedné soustavy. Ztráty, dohřev, vratné teplo a více teplotních úrovní TV patří do modulu 5."
+      },
+      {
+        "id": "zone_and_system_balances",
+        "work_items": [
+          "systems",
+          "renewable_storage"
+        ],
+        "closure_checkpoint": {
+          "iso_940": "Počáteční teplota při stejném zahřátí je ověřena a archivní EPB 2.90 byl reprodukován po hodinách. Pro dohledání rozdílu vůči tabulce ČSN zbývá původní výpočtový sešit nebo zdrojový export pro 900 a 940.",
+          "verified_handoff": "Předání aktivní VZT a nezávislých zónových soustav ověřuje vratné teplo po hodinách a převzetí služeb a dodané energie do ukazatelů.",
+          "verified_joint_balance": "Roční zkouška aktivní VZT se suchým registrem, podrobným hodinovým sdílením ve dvou zónách a jedním společným kotlem ověřuje výkon registru, zbylou potřebu, jediné palivo, pomocnou elektřinu a předání energie do modulu 6.",
+          "verified_detailed_central_joint_balance": "Centrální suchý registr s podrobnou tlakovou sítí a zónovými otopnými prvky předává požadavky jednomu kotli. Roční zkouška sleduje dva terminály a únik do třetí zóny, potřebu po hodinách a dodanou i primární energii v modulu 6.",
+          "verified_central_recirculation_joint_balance": "Vyvážená centrální recirkulace se suchým registrem a dvěma zónovými otopnými prvky předává požadavky jednomu kotli. Roční zkoušky FIX a VARIABLE porovnávají přívod, směs, výkon, zbytkovou potřebu, jediný zápočet paliva i pomocné energie a ukazatele modulu 6.",
+          "verified_ducted_recirculation_joint_balance": "Recirkulace v netěsné tlakové síti má roční zkoušku s jednou suchou jednotkou bez ZZT a se zadaným hodinovým vratným průtokem. Ověřeny jsou přívod a odvod, směšování, výkon registru, zbytková potřeba tří zón a jediný zápočet společného kotle do modulu 6.",
+          "verified_ducted_plate_recovery_joint_balance": "Netěsná síť s recirkulací a suchým deskovým ZZT má roční zkoušku v doloženém rozsahu bez námrazy. Ověřeny jsou průtoky jádrem, přenesené teplo, registr, zbylá potřeba tří zón a jeden společný kotel až do dodané a primární energie v modulu 6.",
+          "verified_ducted_plate_direct_defrost_joint_balance": "Suchý deskový výměník s přímým odmrazováním v netěsné síti a recirkulací má roční zkoušku pro oba mrazové režimy, přesné teplotní meze a běžný provoz. Kontroluje průtoky, výkon registru, zbylou potřebu tří zón a jeden společný kotel až do modulu 6.",
+          "verified_ducted_plate_indirect_frost_joint_balance": "Dvě roční zkoušky suchého deskového ZZT s recirkulací a netěsným potrubím ověřují nepřímý obtok s deklarovanou kapacitou odpadního proudu a elektrický předehřev čerstvé větve. Sledují mez výfuku, průtoky, registr, zbylou potřebu tří zón, jediný zápočet kotle a jediný zápočet elektřiny předehřevu do modulu 6.",
+          "verified_ducted_rotary_recovery_joint_balance": "Roční zkouška netěsné VZT s recirkulací ověřuje sorpční rotor s pevnými otáčkami při chodu a vypínáním v rozsahu bez námrazy. Porovnává průtoky, výměnu tepla a vody, výkon registru, zbylou potřebu tří zón, elektřinu rotoru a jediný zápočet kotle do modulu 6.",
+          "verified_ducted_rotary_speed_joint_balance": "Roční zkouška řízeného sorpčního rotoru v netěsné síti s recirkulací ověřuje převod teploty směsi na čerstvou větev, otáčky, průtoky, výkon registru, zbylou potřebu tří zón a jediný zápočet elektřiny rotoru i společného kotle do modulu 6. Shoda numerického řešení D.1 s tištěnou D.3 je doložena podle informativní přílohy D ČSN EN 16798-5-1:2020 (511613), strana 63.",
+          "verified_ducted_rotary_frost_joint_balance": "Dvě roční zkoušky sorpčního rotoru v netěsné VZT s recirkulací ověřují přímé odmrazování s pevnými otáčkami a nepřímý elektrický předehřev s řízenými otáčkami. Ověřeny jsou průtoky, mez výfuku, registr, potřeba tří zón, elektřina rotoru i předehřevu a jeden společný kotel do modulu 6.",
+          "verified_ducted_liquid_loop_joint_balance": "Dvě roční zkoušky kapalinového ZZT s řízeným i neřízeným okruhem v doloženém rozsahu bez námrazy ověřují průtoky, registr, potřebu tří zón, jediný zápočet čerpadla (88b) do větrání a jeden společný kotel do modulu 6.",
+          "verified_ducted_liquid_frost_joint_balance": "Roční zkouška nepřímé protimrazové ochrany řízeného kapalinového ZZT v netěsné VZT s recirkulací ověřuje průtoky, mez výfuku, výkon registru, potřebu tří zón, oddělenou elektřinu čerpadla (88b) a předehřívače (90a) a jediný zápočet společného kotle až do modulu 6.",
+          "verified_wet_multizone_ahu_shared_sources": "U hodnocené třízónové budovy s jednou centrální VZT a netěsným potrubím ověřuje 8 760 hodin suché chlazení, odvlhčení s dohřevem a parní zvlhčování. Registr a zónové terminály sdílejí jeden vodní chladič bez akumulace, dohřev a vytápění jeden plynový kotel. Ověřeno předání chlazení, vlhkosti, dodané a primární energie do ukazatelů modulu 6.",
+          "verified_wet_multizone_ahu_reference_roles": "Klasifikační i požadavková reference mají vlastní hodinový návrh neobytné vícezónové VZT se společným zdrojem chladu bez zásobníku, parním zvlhčováním a ZZT typu OTHER. Každá má 8 760 hodin nezávislé kontroly registrů, zbylých potřeb zón, jediného účtu zdrojů, dodané a referenční primární energie do modulu 6.",
+          "verified_wet_ducted_recirculation": "Roční zkouška hodnocené centrální VZT bez ZZT ověřuje proměnný vratný průtok v netěsném potrubí, směšování, parní zvlhčování, chlazení a odvlhčení s dohřevem. Kontroluje vodní bilanci a zbylé potřeby tří zón, jeden vodní chladič, jeden kotel a oddělenou elektřinu ventilátorů a páry až do modulu 6.",
+          "verified_cooling_heat_MethodA_storage": "Jedna vlastněná kniha chladiče předává omezený rozpočet do existujícího nabíjecího portu samostatného zásobníku TV metody A. Zásobník sám rozhodne o přijetí, stav se přenáší a nepřijaté teplo je výslovné. Teplota, vlastnictví, dostupnost, kapacita a dílčí kroky mají kontroly; čerpadlo má vlastní elektřinu. Nový celoroční nativní přepočet nezávisle odvozuje rozpočty a přehrává uzavřenou metodu zásobníku po hodinách až do modulu6. Deset nových a tři původní zkoušky prošly; artifacts/penb-module-5-cooling-heat-store-2026-11-11/verification.json.",
+          "verified_reuse_then_CHP": "Výslovně doložené pořadí odpadní teplo → identifikovaná kogenerace → instalovaná záloha předává zbylou potřebu podle ČSN EN15316-1:2018 6.7.1.3, rovnice22–24. Jeden roční nezávislý přepočet kontroluje výkon, palivo, elektrickou výrobu, zálohu a české ukazatele; s ochranami a regresí36 zkoušek prošlo. Pořadí není automatickou národní výchozí volbou; artifacts/penb-module-5-reuse-CHP-priority-2026-11-11/verification.json.",
+          "verified_multi_DHW_heat_reuse": "Jeden rozpočet chladiče obsluhuje běžnou TV, více samostatných budoucích hlaviček nebo jediný fyzický společný budoucí zásobník jako jednoho příjemce. Hrubé odběry, ztráty a pomocná elektřina zůstávají, zmenší se pouze dohřev. Tři roční přepočty a cílené/regresní zkoušky: celkem50 prošlo; artifacts/penb-module-5-multi-DHW-2026-11-11/verification.json. Další roční zkouška ověřila společnou podrobnou síť skutečných a technicky určených budoucích odběrů vedle samostatné budoucí hlavičky; s původním testem všech rolí3 zkoušky prošly; artifacts/penb-module-5-shared-DHW-reuse-2026-11-11/verification.json.",
+          "verified_wet_ducted_plate_recovery": "Roční zkouška hodnocené netěsné VZT ověřuje deskové ZZT bez námrazy, skutečné průtoky čerstvou a výfukovou větví, předehřev i předchlazení a směšování až za výměníkem. Parní zvlhčování a mokrý registr mají samostatnou vodní bilanci. Do modulu 6 se účtuje jediný vodní chladič, jeden kotel a samostatná elektřina ventilátorů a páry. Přejímka aktuální revize 11. 11. 2026 navíc měří jedno volání chladiče za hodinu v každém existujícím bilančním průchodu a nezávisle uzavírá rozdělení paliva společného kotle mezi vytápění a vlhkostní dohřev, nosiče, měsíce i ukazatele modulu 6; protokol artifacts/penb-module-5-plate-wet-2026-11-11/verification.json. Aktuální integrovaná revize znovu prošla stejnými sedmi zkouškami bez změny výsledných metrik; evidence artifacts/penb-module-5-plate-wet-2026-11-11/current-revision/verification.json.",
+          "verified_wet_ducted_plate_direct_defrost": "Roční zkouška hodnocené netěsné VZT s recirkulací, chlazením a vlhkostí ověřuje přímé odmrazování desky podle (46) ČSN EN 16798-5-1. Kontroluje obě mrazová pásma a chování na jejich mezích, výfuk, vodní a tepelnou bilanci, zbylé potřeby tří zón a jediný chladič i kotel až do modulu 6.",
+          "verified_wet_ducted_plate_indirect_frost": "Dvě roční zkoušky hodnocené netěsné VZT s recirkulací, chlazením a vlhkostí ověřují nepřímý obtok s tištěným poměrem (48c) a elektrický předehřev (47b, 49, 90a). Kontrolují skutečný čerstvý a výfukový průtok, mez výfuku, registr, vodu, potřeby tří zón a jediný zápočet zdrojů do modulu 6. Výstup odděluje teplo získané z odtahu a elektřinu předehřevu. Samostatná hodinová zkouška zachovává hlášení poddimenzovaného předehřívače.",
+          "verified_wet_ducted_rotary_recovery": "Roční zkouška hodnocené netěsné VZT s recirkulací, chlazením a vlhkostí ověřuje sorpční rotor s pevnými otáčkami při chodu a vypínáním. Nezávisle kontroluje D.1 a D.5–D.10, oba směry přenosu vody a tepla, registry, zbylé potřeby tří zón, elektřinu rotoru a jediný kotel i chladič do modulu 6.",
+          "verified_wet_ducted_rotary_speed": "Roční zkouška stejné mokré sestavy ověřuje zastavení, modulaci i maximální otáčky podle D.1. Kontroluje současné vytápění místností a zimní chlazení přívodu včetně minimální teploty kondenzátoru použitého chladiče. Motor vstupuje jednou do větrání a voda, registry i společné zdroje se uzavírají do modulu 6.",
+          "verified_wet_ducted_rotary_direct_frost": "Roční zkouška mokré sestavy se sorpčním rotorem a přímým odmrazováním ověřuje obě venkovní meze, vypnutý motor, výměnu vody a tepla, registry a jediný zápočet zdrojů. Jde o syntetické zařízení s doloženými testovacími koeficienty v oblasti bez fázové přeměny. Samostatný hodinový test odmítá přesycený přívod.",
+          "verified_wet_ducted_rotary_indirect_frost": "Dvě roční zkoušky mokré netěsné VZT s recirkulací ověřují nepřímý předehřev sorpčního rotoru s pevnými i řízenými otáčkami. Požadavek 34 se převádí na čerstvou větev a rychlostní D.2 používá stav před předehřevem. Ověřeny jsou průtoky, výfuk, voda, registry, potřeby tří zón, jediný účet motoru a předehřevu i společných zdrojů do modulu 6. Hodinová zkouška zachovává upozornění na nedostatečný předehřev.",
+          "verified_wet_ducted_liquid_recovery": "Tři roční zkoušky mokré netěsné VZT s recirkulací ověřují kapalinové ZZT bez regulace, s regulací a s nepřímým předehřevem. Elektřina čerpadla podle 88b používá skutečný čerstvý průtok a formální teplo 77 se zachovaným znaménkem. Zkoušky kontrolují vypnutí, minimální a proměnné zatížení čerpadla, výfuk, vodu, registry, tři zóny a jediný zápočet zdrojů do modulu 6. U předehřevu je ověřen i chod elektrického tělesa při vypnutém čerpadle a hlášení nedostatečného výkonu.",
+          "verified_local_humidity_ducted_recirculation": "Čtyři roční zkoušky hodnocené netěsné VZT s recirkulací ověřují místní úpravu vlhkosti: přednost VZT, omezeného místního zařízení, střídání podle kalendáře a doložené citelné účinky. Nezávislá vodní rekurence sleduje všech 8 760 hodin, materiálovou výměnu i vratný proud. Tři krátké zkoušky doplňují odvlhčení a jeho vypnutí v následující hodině a snížení centrálního požadavku po místním zásahu v kritické zóně. Do modulu 6 vstupují místní nosiče jednou, se samostatnou kontrolou dodané a primární energie.",
+          "verified_direct_cooling_heat_to_DHW": "Samostatný hodnocený chladič předává odpadní teplo do potřeby TV v téže hodině před výpočtem dohřevu. Použita je energetická konvence DEKSOFTu s doloženým podílem, účinností a samostatnou pomocnou elektřinou. Užitečné teplo vstupuje jednou do nosiče odpadního tepla v budově, původní elektřina chlazení se nemění. Šedesát šest cílených a regresních testů ověřuje také nulu, omezení odběrem, oddělení rolí a modul 6. Teplotní gradient se touto větví nepočítá.",
+          "verified_shared_cooling_heat_to_DHW": "Společný chladič registru podrobné netěsné VZT a dvou zónových terminálů předává svůj existující účet odmítnutého tepla přípravě TV. Roční zkouška nezávisle přepočítává odběr chladu, EER, odmítnuté teplo, využití, dohřev a nosiče až do modulu 6. Potvrzuje jeden zdrojový výpočet za hodinu každého dosavadního bilančního průchodu, bez druhého volání kvůli využití tepla. Dvě další roční zkoušky potvrzují vlastní TV obou referencí bez převzetí skutečného využití tepla. Osm komponentových a 23 navazujících kontrol prošlo; čtení skupiny kompresorů má samostatné ověření datového portu.",
+          "verified_recirculated_temperature_only_cooling": "Netěsná recirkulační VZT může vedle již ověřeného vlhkostního řízení používat fyzický chladič pouze pro regulaci teploty, bez zvlhčovače a kritické RH zóny. Roční zkouška ověřuje směšování, vodu, samovolný kondenzát chladiče při nulové službě vlhkosti, registry, potřeby místností a jeden zdrojový účet do modulu 6. Vybraná sestava má navazující ohřívač a oblast vodní páry bez ZZT. Samostatný test ponechává diagnostiku kondenzace ve vratném proudu; 30 kontrol jádra a zdrojových portů prošlo.",
+          "verified_cooling_heat_heating_and_DHW": "Společný chladič registru a zón má jeden hodinový rozpočet odpadního tepla pro užitečné vytápění jmenovaných místností a přípravu TV. Pevné podíly podporují různé účinnosti; druhá metoda dává přednost TV a zbytek dělí podle potřeb v rámci služeb se stejnou účinností. Dvě nezávislé roční zkoušky kontrolují souběh, zbylé potřeby kotle před účinnostmi, nosiče, pomocnou elektřinu a modul 6. Třetí roční zkouška ověřuje budoucí koncové vytápění na stejném kotli: jeho soustavový vstup se počítá až ze zbylé užitečné potřeby po využití tepla. Obě reference vlastní využití nepřebírají. Protokol artifacts/penb-module-5-heat-allocation-2026-11-11/verification.json; širší integrace a nevyjasněná volba různých účinností v optimalizaci jsou evidované samostatně.",
+          "open_joint_balance": "Dvě zbývající solární návaznosti chlazení/vlhkosti jsou uzavřené podle přejímky penb-cooling-solar-links-2026-11-11. Samostatné ostatní zdroje/akumulace a PCM si zachovávají vlastní evidovaný rozsah.",
+          "verified_cooling_heat_combined_MethodA_storage": "Jeden rozpočet chladiče je přijat také pro společný zásobník H/TV s doloženým řídicím rozpisem. Nové vlastněné rozhraní spojuje dohřev vlhkosti s topným výstupem a zachovává jediné přidělení zdrojové a pomocné energie mezi H/RH/TV podle ČSN EN15316-1 6.8 a6.9.2. Sedm nových a11 původních zkoušek prošlo; zesílená roční zkouška znovu ověřila všechny služby po8760hodinách. artifacts/penb-module-5-combined-cooling-store-2026-11-11/verification.json."
+        },
+        "module_5_execution_order": [
+          {
+            "id": "m5_01",
+            "scope": "VZT uzavřeno: VZT01–06, včetně společné předpisové FIX/VARIABLE+B.5 a řízení34/36b/38, hodnocené budovy i obou referencí s předáním do modulu6; další body modulu5 pokračují samostatně.",
+            "gate": "Po hodinách uzavřít průtok, vodu a tepelný přenos, zbylé potřeby zón i nakoupenou energii do modulu 6. Zkoušet samostatně každou odlišnou metodu řízení, proudění nebo rozdělení zdroje."
+          },
+          {
+            "id": "m5_02",
+            "scope": "Chlazení a úprava vlhkosti: dokončené evidované výpočetní porty a obě zbývající solární vazby. Doložený zásobník před stejným párovým sdílením i před jmenovanou navazující CHP a zálohou; skutečná teplota, zbylá potřeba a energie jednou. PCM je samostatný bod.",
+            "gate": "Nezávislá hodinová bilance odběru chladu, odpadního tepla, předávacích ztrát a snížení dohřevu. Energie se přiřadí jednou a bez změny výkonového bodu, pokud ji zvolená metoda nepředepisuje. Fyzický odběr se vede odděleně od vykázání užitečného tepla ve službě a nosiči.",
+            "accepted_extension_evidence": "artifacts/penb-cooling-solar-links-2026-11-11/verification.json",
+            "status": "closed_for_declared_scope"
+          },
+          {
+            "id": "m5_03",
+            "scope": "Zbývající doložené hranice vytápění, TV, chlazení, společných zdrojů a zásobníků včetně solární termiky a kogenerace. Měsíční větev a její přechod na hodinovou metodu.",
+            "gate": "Po jednotlivých zdrojích uzavřít dostupný výkon, provozní stav, přenos a priority. Přidat společnou zkoušku, kde se mění soutěž o výkon, zásobu nebo způsob přiřazení energie. Ověřit roční předání do modulu 6.",
+            "cold_storage_checkpoint": "artifacts/penb-cold-storage-PCM-2026-11-11/verification.json",
+            "cold_storage_remaining": "Podrobný PCM/fázový model je volitelné rozšíření mimo povinné dokončení; zjednodušená účinnost distribuce a akumulace chladu zůstává v rozsahu. Opravy a testy Eq7/8 se zachovávají.",
+            "cold_storage_scope_decision": "artifacts/penb-pcm-scope-2026-11-11/scope-decision.json"
+          },
+          {
+            "id": "m5_04",
+            "scope": "Odděleně dokončit přejímku neuzavřených voleb hodinového jádra a doložit původ zbývajících neshod vůči tištěným ISO případům.",
+            "gate": "Rozlišit odchylku vstupu, interpretace a numeriky. U nedoloženého pravidla evidovat přesný chybějící důkaz. Již potvrzené varianty znovu otevřít jen při zjištěné regresi."
+          },
+          {
+            "id": "m5_05",
+            "scope": "Přejímka modulu 5 proti mapě a inventáři funkcí.",
+            "gate": "U každé otevřené větve doložit pravidlo, ověření rozhraní a stav nebo přesně ohraničené TODO. Použít platnou ČSN a její odkazy, při chybějícím výkladu ověřit DEKSOFT. Změnu potvrdit nezávislým výpočtem nebo reprezentativní zkouškou."
+          }
+        ],
+        "monthly_joint_occupancy_execution": "Pro doložený souběh zón počítá pouze stavy ze společného kalendáře. Zkouška ověřuje 15 řešení pro čtyři stavy v jednom měsíci a jedenáct běžných měsíců bez zbytečného opakování.",
+        "output": "Potřeba tepla a chladu a bilance soustav po časových krocích, včetně příslušných fyzikálních vazeb, zdrojů, výroby a akumulace.",
+        "verified_monthly_Method1_Eq13_owner": "Měsíční solární metoda1 přijímá výslovného vlastníka rovnice13 mezi více společnými zdroji. Přebírá jeho vlastní výkon/čas a zachovává samostatnou rovnici12 i kolektorové čerpadlo. Dvanáctiměsíční nezávislý výpočet, modul6 a dokumentový původ prošly; s regresí68zkoušek. artifacts/penb-module-5-monthly-method1-owners-2026-11-11/verification.json",
+        "VZT_closure_2026_11_11": {
+          "status": "closed",
+          "evidence": "artifacts/penb-vzt-rca-b5-2026-11-11/verification.json",
+          "accepted_cut_ids": [
+            "VZT01",
+            "VZT02",
+            "VZT03",
+            "VZT04",
+            "VZT05",
+            "VZT06"
+          ]
+        }
+      },
+      {
+        "id": "energy_indicators",
+        "work_items": [
+          "time_energy"
+        ],
+        "output": "Bilance podle služby a energonositele, využití místní výroby, dodaná a primární energie, Uem, třídy a splnění požadavků."
+      },
+      {
+        "id": "measures_and_document_data",
+        "work_items": [
+          "measures"
+        ],
+        "output": "Výsledky samostatně zadaných variant a podklady pro výstup PENB."
+      }
+    ],
+    "execution_rules": [
+      "V rámci jedné výpočetní role předávej výstup každé fáze navazujícím fázím. Hodnocená budova, reference a varianty mají vlastní výpočetní zadání.",
+      "Předem určitelné toky připrav před bilancí. Vzájemně závislé veličiny řeš ve společném modulu podle one_way_execution. Dalším modulům předávej až uzavřené výsledky.",
+      "Při změně vstupu nebo opravě najdi první dotčenou fázi a zopakuj ji a jen ty navazující kontroly či výpočty, které používají její změněný výsledek. Dřívější výstupy ponech, pokud se jejich vstupy ani výpočetní pravidla nezměnily.",
+      "Při ověřování porovnávej mezivýsledky ve stejném pořadí. Nezávislá kontrola může sestavit vlastní podklady a samostatně porovná výsledek hlavního běhu."
+    ],
+    "one_way_execution": {
+      "status": "proposed",
+      "objective": "Každá fáze se pro dané zadání a roli zavolá jednou. Předaný výsledek se v rámci tohoto běhu už nemění a pozdější fáze nevolá předchozí fáze znovu.",
+      "assembly": "Podle skutečného zapojení určit jednosměrné a obousměrné závislosti. Předem vypočíst toky nezávislé na výsledku bilance. Veličiny závislé navzájem řešit současně v jednom bilančním modulu s vymezenými vstupy a výstupy.",
+      "time_steps": "Tam, kde se podmínky uzavírají v jednom časovém kroku, postupovat v čase dopředu. Předat stav z minulého kroku a po uzavření aktuálního kroku uložit teploty, zásoby a toky. Přímé řešení použít, pokud to dovolují rovnice a provozní omezení. Jinak uvnitř modulu omezit numerické iterace na dotčené veličiny a kontrolovat jejich konvergenci.",
+      "period_boundaries": "U metod s doloženou vazbou přes více kroků nebo s podmínkou shody počátečního a koncového stavu řešit příslušné období uvnitř modulu před předáním výsledku. Každý takový případ doložit použitou metodou a ověřit bilanci na hranici období.",
+      "first_slice": "Začít hodinovým vratným teplem z rozvodu. Předem určit nezávislý zisk tam, kde jej plně určují vstupy. Pro ztrátu závislou na výsledku vytápění spojit zónovou bilanci a rozvod v jednom časovém kroku. Aktivní VZT a společné zásobníky přidávat po ověřených fyzikálních vazbách.",
+      "acceptance": "Pro první podporovanou větev porovnat s nezávislým výpočtem a s dosavadním jádrem hodinové teploty a toky, spotřebu zdroje a roční součty. Zaznamenat počet volání fází a doložit jediný průchod tepelné bilance dané role v rozsahu metody bez podmínky přes celé období. Zkouška musí odhalit i opakování tepelného řešiče uvnitř obalu modulu."
+    }
+  },
+  "phase_A": {
+    "status": "in_progress",
+    "allowed_checks": [
+      "Source/clause reading",
+      "Equation/units/sign and boundary-condition checks",
+      "Focused component tests of a changed method",
+      "Focused handoff checks for changed inputs and outputs",
+      "Local schema and code-integration inspection"
+    ],
+    "deferred_checks": [
+      "Whole-building end-to-end execution campaigns",
+      "New DEKSOFT/Energie comparison campaigns"
+    ],
+    "steps": [
+      {
+        "order": 1,
+        "id": "scope",
+        "title": "Uzavřít rozsah a seznam konkrétních funkcí",
+        "status": "initial_leaf_inventory_created_variant_audit_in_progress",
+        "actions": [
+          "V původních 23 oblastech označit konkrétní metody a vazby, které jsou potřebné pro výpočet PENB. Produktové položky evidovat samostatně s dosavadním stavem.",
+          "Ke každé operaci uvést platný normový článek, českou volbu, účel PENB, vstupy, výstupy a závislosti.",
+          "Otevřené metody řadit podle calculation_sequence. Každou metodu nejprve ověřit na jejím vlastním výstupu a následně na předání do přímo závislé fáze.",
+          "Oddělit chybějící algoritmus, chybějící zapojení do výpočtu, neuzavřený výklad a chybějící podklad konkrétní budovy.",
+          "Vybírat společné případy a uzavírat jednotlivé moduly podle module_closure."
+        ]
+      },
+      {
+        "order": 2,
+        "id": "intake",
+        "title": "Dokončit pravidla vstupů výpočetního jádra",
+        "status": "planned",
+        "actions": [
+          "Pokrýt účely novostavby, změny dokončené budovy, prodeje/pronájmu a další použitelné právní režimy v existujícím kontraktu.",
+          "Ověřovat povinné hodnoty a jednotky vstupů. Pro chybějící údaje vracet požadované položky, případně použít výchozí hodnotu, pokud ji pro daný případ předepisuje použitelný postup.",
+          "Zachovat normové klima/profily PENB oddělené od skutečného provozu a měření.",
+          "Přijímat použitelné doložené výrobkové U, g a výsledky detailů bez požadavku implementovat nepoužitý laboratorní či výrobkový řešič."
+        ]
+      },
+      {
+        "order": 3,
+        "id": "fabric",
+        "title": "Dokončit konstrukce a fyzikální hranice",
+        "status": "construction_records_and_exterior_detail_inventory_implemented_remaining_variants_in_progress",
+        "actions": [
+          "Uzavřít zbývající varianty a výpočtový záznam U konstrukcí a výplní, návaznosti podrobných mostů a podmínky převzatých numerických výsledků.",
+          "Doplnit částečné a výškově rozdílné kontakty, vnější systémovou hranici, zónování a nevytápěné prostory.",
+          "Doplnit potřebné mezizónové vazby, vnitřní hmotu, akumulaci a regulovanou teplotu.",
+          "Rozšířit potřebné zemní a suterénní varianty bez opětovného otevírání již uzavřené vybrané větve."
+        ]
+      },
+      {
+        "order": 4,
+        "id": "reference",
+        "title": "Dokončit skutečnou budovu a obě reference",
+        "status": "planned",
+        "actions": [
+          "Zajistit oddělenou klasifikační a požadavkovou referenci pro každý použitelný účel.",
+          "Uzavřít volby referenčních konstrukcí, kapacit, profilů a technických systémů.",
+          "Doložit převod každé skutečné i referenční plochy a hodnoty bez kopírování nepříslušné skutečné technologie do reference."
+        ]
+      },
+      {
+        "order": 5,
+        "id": "solar_lighting_control",
+        "title": "Dokončit sluneční zisky, stínění a osvětlení",
+        "status": "hourly_thermal_optical_shutter_implemented_other_variants_pending",
+        "actions": [
+          "Doplnit chybějící varianty geometrického stínění, denního světla a řízení osvětlení.",
+          "Zapojit tepelný odpor okenic a příslušné řízení v reálných hodinách bez náhrady průměrným Uw.",
+          "Zajistit soulad elektrické spotřeby, solárních a vnitřních zisků s oběma referencemi."
+        ]
+      },
+      {
+        "order": 6,
+        "id": "systems",
+        "title": "Dokončit soustavy a jejich kombinace",
+        "status": "planned",
+        "actions": [
+          "Doplnit chybějící varianty vytápění, TV, zásobníků, rozvodů, sdílení, pomocných energií a vratných ztrát.",
+          "Doplnit potřebné vícezónové kombinace aktivní VZT, ZZT, chlazení a úpravy vlhkosti.",
+          "Zajistit společné výkonové, časové, teplotní a energetické rozpočty sdílených zdrojů.",
+          "Ponechat uzavřené plynové, TV a větrací větve a doplňovat jen skutečně nepokryté případy."
+        ]
+      },
+      {
+        "order": 7,
+        "id": "renewable_storage",
+        "title": "Dokončit výrobu energie, akumulaci a souběhy",
+        "status": "planned",
+        "actions": [
+          "Uzavřít normový výklad a zapojení solárních kolektorů a jejich zásobníku pro H/TV.",
+          "Doplnit chybějící souběhy s FVE, baterií, elektrickým předehřevem, kogenerací, soustavou zásobování teplem a dalšími použitými zdroji.",
+          "Pokrýt typy akumulace včetně zvláštních chladicích zásobníků v rozsahu, který pro danou technologii stanoví použitelný výpočetní postup PENB.",
+          "Uzavřít jednoznačné alokace mezi službami a případně budovami bez dvojího zápočtu energie."
+        ]
+      },
+      {
+        "order": 8,
+        "id": "time_energy",
+        "title": "Sjednotit časové metody a účtování energie",
+        "status": "planned",
+        "actions": [
+          "Dokončit společnou hodinovou cestu a přípustné varianty již zahrnuté měsíční cesty.",
+          "Nepoužít měsíční krok tam, kde je požadován hodinový; nevytvářet fiktivní hodinové rozdělení měsíčního výsledku.",
+          "Propojit potřeby, dodanou energii, energonositele, primární energii, export a klasifikaci nad jednou souhlasnou knihou."
+        ]
+      },
+      {
+        "order": 9,
+        "id": "measures",
+        "title": "Dokončit alternativy, opatření a ekonomiku",
+        "status": "planned",
+        "actions": [
+          "Propojit všechna příslušná posouzení alternativ a doporučení s energetickými výpočty jejich skutečných soustav.",
+          "Doplnit společný přepočet souboru opatření včetně změn vzájemných zisků a zatížení.",
+          "Dopočítat požadované ekonomické ukazatele a předchozí/následný stav v příslušných režimech."
+        ]
+      },
+      {
+        "order": 10,
+        "id": "implementation_gate",
+        "title": "Uzavřít úplnost výpočetních metod před celkovým ověřením jádra",
+        "status": "planned",
+        "actions": [
+          "Ke každé povinné nebo podmíněně potřebné metodě uložit implementaci, kontrolu vstupů a napojení na příslušnou bilanci, referenci a vypočtené ukazatele PENB.",
+          "Vyřešit zbývající rozpory metod; žádný potřebný výpočet nezůstane maketou, příslibem či povinně nepodporovanou větví.",
+          "Zachovat fixní jmenovatel rozsahu; za dokončení nepovažovat změnu příznaku, přejmenování ani odstranění kontroly.",
+          "Zmrazit verzi se všemi splněnými funkčními položkami; úplnost implementace nezaměnit za dokončenou nezávislou normovou validaci."
+        ]
+      }
+    ]
+  },
+  "phase_B": {
+    "status": "not_started_waiting_for_functional_gate",
+    "entry_conditions": [
+      "Každá použitelná výpočetní metoda a její zapojení do jádra jsou implementované. Nezávislé ověření probíhá ve fázi B.",
+      "No unresolved required method interpretation",
+      "Frozen functional inventory and source version"
+    ],
+    "steps": [
+      "Uzavřít nezávislé normové ověření včetně šesti ISO zkoušek a dalších příkladů potřebných pro použitelné metody.",
+      "Přepočítat reprezentativní kombinace budov, účelů a soustav od kontrolovaných vstupů po ukazatele PENB. Ověřit bilance a reference včetně vazeb mezi technologiemi.",
+      "Rozdíly lokalizovat v pořadí calculation_sequence podle první odlišné veličiny a časového kroku. Opravit doloženou příčinu a zopakovat dotčenou kontrolu a závislé kontroly."
+    ]
+  },
+  "separate_product_work": [
+    "Dokumentový a grafický výstup PENB včetně místa pro podpis specialisty.",
+    "Místní export a kontrola formátu ENEX. Autentizované odeslání do portálu je odloženo.",
+    "Uživatelský průchod od podkladů přes API/MCP a plugin až po dokument.",
+    "Komerční porovnání s DEKSOFT a Energií LT po dokončení výpočetních funkcí."
+  ],
+  "functionality_complete": false,
+  "independent_normative_validation_complete": false,
+  "whole_PENB_accepted": false,
+  "can_issue": false,
+  "current_leaf_inventory": "docs/penb-functional-inventory.json",
+  "implementation_checkpoint": {
+    "date": "2026-11-01",
+    "completed_functions": [
+      "constructions.product_record",
+      "constructions.actual_bridge_inventory",
+      "shading.hourly_thermal_shutter"
+    ],
+    "verification_scope": "Source equations, analytical component recurrences, compiler/source/reference/schema checks; no new whole-building or vendor comparison campaign.",
+    "verification_artifact": "artifacts/penb-functional-implementation-2026-11-01/verification.json"
+  },
+  "cycle_event": "artifacts/penb-functional-execution-2026-11-01/workflow-cycle.json",
+  "cycle_policy": "Při opakování stejné kontroly dohledat první dotčenou fázi, doložit závislost a opravit příčinu. Ověřit opravu a přímo ovlivněné návaznosti a pokračovat od tohoto místa v pořadí calculation_sequence.",
+  "optional_extensions_policy": {
+    "PCM_scope_decision": "artifacts/penb-pcm-scope-2026-11-11/scope-decision.json",
+    "detailed_PCM_required_for_current_DEKSOFT_parity_scope": false,
+    "aggregate_cold_distribution_and_storage_efficiency_remains_required": true,
+    "unsupported_installed_PCM_must_be_reported": true
+  },
+  "current_user_sequence_2026_11_11": {
+    "scope": "Výpočetní jádro českého PENB v rozsahu DEKSOFT; další nedoložené dynamické funkce jsou označená rozšíření.",
+    "stages": [
+      {
+        "id": "shared_H_DHW",
+        "status": "implementation_closed",
+        "evidence": "artifacts/penb-shared-H-DHW-2026-11-11/verification.json"
+      },
+      {
+        "id": "hourly_solar",
+        "status": "implementation_closed",
+        "evidence": "artifacts/penb-hourly-solar-2026-11-11/verification.json"
+      },
+      {
+        "id": "common_solar",
+        "status": "implementation_closed",
+        "evidence": "artifacts/penb-common-solar-2026-11-11/verification.json"
+      },
+      {
+        "id": "PV_combinations",
+        "status": "implementation_closed",
+        "evidence": "artifacts/penb-PV-combinations-2026-11-11/verification.json"
+      },
+      {
+        "id": "monthly_route",
+        "status": "implementation_closed",
+        "evidence": "artifacts/penb-monthly-closure-2026-11-11/verification.json"
+      },
+      {
+        "id": "module7_alternatives",
+        "status": "implementation_closed",
+        "evidence": "artifacts/penb-alternatives-closure-2026-11-11/verification.json"
+      },
+      {
+        "id": "local_ENEX",
+        "status": "prepared_local_export",
+        "evidence": "artifacts/penb-local-enex-2026-11-11/verification.json"
+      }
+    ],
+    "authenticated_ENEX_submission": "deferred",
+    "closed_modules_3_4_VZT_cooling_not_reopened": true,
+    "status": "requested_implementation_sequence_finished_with_disclosed_validation_limits",
+    "final_evidence": "artifacts/penb-module5-module7-2026-11-11/verification.json",
+    "whole_tool_or_document_acceptance_granted": false
+  }
+}

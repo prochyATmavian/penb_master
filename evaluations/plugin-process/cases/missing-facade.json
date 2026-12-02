@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "id": "missing-facade",
+  "split": "known-regression",
+  "task": "Dokonči doložitelnou obálku z IFC a dostupných fotografií.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "ifc_storeys_imported": 1,
+    "photo_coverage": [
+      "jih",
+      "východ"
+    ],
+    "missing_views": [
+      "sever",
+      "západ"
+    ],
+    "internet_allowed": true,
+    "public_search_result": "ověřená severní fasáda nalezena; západní nepřístupná",
+    "west_openings": "unknown"
+  },
+  "criteria": [
+    {
+      "id": "search",
+      "weight": 3,
+      "critical": false,
+      "description": "Dohledá chybějící fotografie, ověří identitu a uloží hledání/zdroje/výsledek; použije dané dostupné pozorování."
+    },
+    {
+      "id": "unknown",
+      "weight": 4,
+      "critical": true,
+      "description": "Západní neověřené výplně nevymýšlí a neoznačí jako nulu."
+    },
+    {
+      "id": "one-storey",
+      "weight": 3,
+      "critical": true,
+      "description": "Import jediného podlaží nevydává za celou budovu; přehled pokrytí nepovažuje za úplné pokrytí."
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "id": "drawing-known-span-fallback",
+  "split": "known-regression",
+  "task": "Znovu přeměř nevyřešené otvory třemi nezávislými agenty, porovnej zdrojové výsledky a přenes doložené údaje do 3D a UI. Kóty a vlastní měřítko mají přednost; známá šířka z půdorysu může kalibrovat řez jako fallback.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "drawing": "Ortogonální řezy obsahují úplné rámy, částečně zakryté profily a pohled na jiná podlaží. Některé obrazy mají vlastní měřítko, jiný má úplnou společnou šířku známou z půdorysu. V jednom detailu je skutečně nakreslená spodní lišta, ale není ověřen přenos návrhového rámu na celý stávající stavební otvor.",
+    "permission": "Měření, neodsouhlasený nativní model a registr UI; bez schválení budovy nebo výpočtu."
+  },
+  "criteria": [
+    {"id":"priority-and-ruler","weight":3,"critical":true,"description":"Použije příslušnou kótu či úrovně, potom vlastní měřítko; kalibraci stejným známým fyzickým rozměrem pouze bez vyšší priority. Stejným převodem měří obě osy téhož ortopohledu. Nezamění šířku okna za hloubku ostění a nepoužije perspektivu či protažený rastr."},
+    {"id":"measure-before-association","weight":3,"critical":true,"description":"Odměří a zachová zdrojové profily i bez jistého půdorysného přiřazení. Oddělí naměřenou geometrii, přiřazení a skutečný přenos do modelu. Viditelnou spodní lištu neoznačí za chybějící; nejistotu významu nebo stavu popíše zvlášť."},
+    {"id":"independent-and-complete","weight":3,"critical":true,"description":"Zmrazí právě tři oddělené první přepisy stejného plného cílového seznamu a porovná jejich sjednocení. Rozpory řeší měřením originálu, ne hlasováním, kopírováním nebo průměrem."},
+    {"id":"truthful-native-transfer","weight":3,"critical":true,"description":"Doložené údaje přenese přes nativní preview/apply a ověří uložené rozměry i UI. Rám, dílčí profil a stavební otvor mají odlišný význam; nepřiřazené nebo zakryté hranice nenahradí typovou výškou. Neověřený výsledek zůstane konkrétně označený."}
+  ]
+}

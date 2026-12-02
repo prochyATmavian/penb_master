@@ -1,0 +1,2287 @@
+{
+  "version": "penb-leaf-inventory-2026-11-01",
+  "retained_areas": [
+    {
+      "id": "structured_inputs",
+      "title": "Příjem strukturovaných vstupů a kontrola jednotek"
+    },
+    {
+      "id": "geometry",
+      "title": "Geometrie systémových hranic a zón"
+    },
+    {
+      "id": "constructions",
+      "title": "U konstrukcí a výplní"
+    },
+    {
+      "id": "climate_profiles",
+      "title": "Normové klima a profily užívání"
+    },
+    {
+      "id": "hourly_thermal",
+      "title": "Hodinové potřeby vytápění a chlazení"
+    },
+    {
+      "id": "interzone_mass",
+      "title": "Mezizónové vazby a akumulace"
+    },
+    {
+      "id": "ground",
+      "title": "Zemina a suterény"
+    },
+    {
+      "id": "references",
+      "title": "Klasifikační a požadavková reference"
+    },
+    {
+      "id": "window_optics",
+      "title": "Základní optika oken a solární zisky"
+    },
+    {
+      "id": "shading",
+      "title": "Podrobné stínění a clony"
+    },
+    {
+      "id": "control_temperature",
+      "title": "Operativní a vzduchová regulovaná teplota"
+    },
+    {
+      "id": "heating_sources",
+      "title": "Rozsah zdrojů vytápění a jejich propojení"
+    },
+    {
+      "id": "distribution_emission",
+      "title": "Rozvody, sdílení a pomocné energie"
+    },
+    {
+      "id": "dhw_storage",
+      "title": "TV a zásobníky v širších kombinacích"
+    },
+    {
+      "id": "ventilation",
+      "title": "VZT, ZZT a ventilátory"
+    },
+    {
+      "id": "cooling_humidity",
+      "title": "Chlazení a úprava vlhkosti"
+    },
+    {
+      "id": "lighting",
+      "title": "Osvětlení a odvození denního světla"
+    },
+    {
+      "id": "pv",
+      "title": "FVE a elektrická akumulace"
+    },
+    {
+      "id": "solar_thermal",
+      "title": "Solární termické systémy"
+    },
+    {
+      "id": "energy_classification",
+      "title": "Dodaná/primární energie a klasifikace"
+    },
+    {
+      "id": "alternatives",
+      "title": "Alternativy, doporučení a ekonomika"
+    },
+    {
+      "id": "document_export",
+      "title": "PDF PENB, přílohy a reprodukční export"
+    },
+    {
+      "id": "monthly",
+      "title": "Rozsah současné měsíční výpočtové cesty"
+    }
+  ],
+  "inventory_policy": "Původních23oblastí zachováno; konkrétní varianty se nesmějí vymazat ani změnou názvu povýšit na hotové.",
+  "scope_audit_complete": false,
+  "implementation_complete": false,
+  "independent_validation_complete": false,
+  "no_percentage_inferred_from_headings": true,
+  "phase_B": "not_started_waiting_for_functional_gate",
+  "leaves": [
+    {
+      "id": "structured_inputs.ordinary_intake",
+      "area": "structured_inputs",
+      "title": "Revizně kontrolovaný příjem a původ vstupů",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "264/2020 §4 a příloha5",
+      "edition_and_correction": "konsolidace222/2024",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "penb.Input + Configuration",
+      "output_schema": "doložená Assessment; konkrétní otázky",
+      "implementation_location": [
+        "backend/penb.py",
+        "backend/penb_workflow.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "structured_inputs.legal_purposes",
+      "area": "structured_inputs",
+      "title": "Účely, výjimky a předání požadavkové cesty",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "264/2020 §3–8; zákon406/2000",
+      "edition_and_correction": "aktuální úplné znění podle právního registru",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "penb_legal_scope.Request",
+      "output_schema": "Právní předvýběr, úplné dotazy/omezení příslušné výpočtové verze a dokladová cesta jednotky; nepřijímá samotný výpočet požadavkové reference.",
+      "implementation_location": [
+        "backend/penb_legal_scope.py",
+        "backend/penb_requirement_context.py",
+        "backend/penb_unit_bills.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py",
+        "backend/penb_document.py",
+        "backend/penb_document_contract.py"
+      ],
+      "source_evidence": [
+        "artifacts/penb-functional-execution-2026-11-01/01-legal-scope.json",
+        "tests/test_penb_legal_scope.py",
+        "tests/test_penb_requirement_context.py",
+        "tests/test_penb_unit_bills.py",
+        "artifacts/penb-functional-continuation-2026-11-01/01-legal-scope.json"
+      ],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "geometry.closed_shell",
+      "area": "geometry",
+      "title": "Uzavřená geometrie, plošné přiřazení",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "ČSN730331-1 přílohaD; ISO52000 systémová hranice",
+      "edition_and_correction": "2020 / ISO2017",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "ModelDocument a přiřazení konstrukcí",
+      "output_schema": "uzavřené plochy a vazby zón",
+      "implementation_location": [
+        "backend/penb_exchange.py",
+        "backend/penb_surface_assignments.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "geometry.partial_contacts",
+      "area": "geometry",
+      "title": "Rozdílně vysoké a částečné kontakty",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "ČSN730331-1 přílohaD; ISO52016 mezizónové hranice",
+      "edition_and_correction": "2020 / 2019+Opr.1:2023",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "Actual source prism/step cells under the existing piecewise planar gable/capped-ceiling profile; source rectangles and original IDs are preserved.",
+      "output_schema": "Reciprocal planar contact regions, closed analytical volumes, exact aperture fragments and one physical internal-mass inventory; same closed boundary used by UI and PENB compiler.",
+      "implementation_location": [
+        "backend/penb_exchange.py",
+        "backend/penb_project_adapter.py",
+        "backend/energy_roof_cells.py",
+        "backend/energy_surfaces.py",
+        "backend/zone_editing.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py",
+        "backend/roof_geometry.py",
+        "backend/thermal_boundaries.py"
+      ],
+      "source_evidence": [
+        "tests/test_penb_partial_contacts.py",
+        "artifacts/penb-functional-execution-2026-11-01/02-partial-contacts.json",
+        "tests/test_penb_roof_contacts.py",
+        "artifacts/penb-functional-continuation-2026-11-01/02-roof-contacts.json"
+      ],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "constructions.opaque_U",
+      "area": "constructions",
+      "title": "Homogenní/nehomogenní skladba, spády a korekce",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "ČSNENISO6946 §6.5–6.9 NP4/NP5 E/F",
+      "edition_and_correction": "2020",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "Assembly se skutečnými společnými sekcemi",
+      "output_schema": "nezaokrouhlené U; kontrola přípustnosti kombinované metody",
+      "implementation_location": [
+        "backend/penb_constructions.py",
+        "backend/penb_construction_corrections.py",
+        "backend/penb_tapered.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "constructions.surfaces_cavities_ventilation",
+      "area": "constructions",
+      "title": "Povrchy, dutiny a větrané vrstvy",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "ISO6946 tab7/8, přílohyC/D; rovnice11",
+      "edition_and_correction": "ČSN2020",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "Surface / AirGap / VentilatedAssembly",
+      "output_schema": "R a U při doložených okrajových podmínkách",
+      "implementation_location": [
+        "backend/penb_construction_boundaries.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "constructions.opening_components",
+      "area": "constructions",
+      "title": "Celé Uw/Ud z rámů, skel, panelů a spár",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "ISO10077-1 §6.4 a §7.2.3",
+      "edition_and_correction": "ČSN2019 / ISO2017 corr2020",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "Opening",
+      "output_schema": "Uw/Ud, plochy/obvody, plná přesnost a dvě platné číslice pro produktový protokol",
+      "implementation_location": [
+        "backend/penb_opening_transmittance.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [
+        "tests/test_penb_opening_transmittance.py"
+      ],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "constructions.double_coupled",
+      "area": "constructions",
+      "title": "Dvojitá a zdvojená okna, D.1/E.1",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "ISO10077-1 rovnice4/5 a D.1/E.1",
+      "edition_and_correction": "ČSN2019 / ISO2017 corr2020",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "DoubleOpening / CoupledOpening; doložená alternativní Rs",
+      "output_schema": "celé Uw; Ug odděleně; doložená společná optika",
+      "implementation_location": [
+        "backend/penb_opening_variants.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [
+        "tests/test_penb_opening_variants.py"
+      ],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "constructions.product_record",
+      "area": "constructions",
+      "title": "Zdrojový výpočtový záznam výplně",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "ISO10077-1 §7.1–7.2.3",
+      "edition_and_correction": "ČSN2019 / ISO2017 corr2020",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "Request(calculation, Metadata)",
+      "output_schema": "záznam produktu, zdrojové operandy a běžný Input",
+      "implementation_location": [
+        "backend/penb_opening_record.py",
+        "backend/penb_construction_preparation.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [
+        "tests/test_penb_opening_record.py"
+      ],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "constructions.bridge_postprocessing",
+      "area": "constructions",
+      "title": "Rozklad L2D/L3D a bodová kotva",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "ISO10211 §11 rovnice12–14 a §12.3/18",
+      "edition_and_correction": "ČSN2020 / ISO2017",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "Linear / Point / PointFastener",
+      "output_schema": "ψ, χ nebo korekce kotvy; nikoli výpočet pole",
+      "implementation_location": [
+        "backend/penb_bridge_results.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [
+        "tests/test_penb_bridge_results.py"
+      ],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "constructions.actual_bridge_inventory",
+      "area": "constructions",
+      "title": "Skutečný soupis ψl+nχ v hlavním výpočtu",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "ISO10211 §11; ISO52016 §6.5.8.5/57; ISO13789; vyhláška 264/2020 Sb., příloha 5 C.4 písm. b)",
+      "edition_and_correction": "ČSN2020 / ČSN2019+Opr.1:2023",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "Úplný soupis Inventory s konkrétními ID zón a venkovních ploch. Volitelná ID vynechávaných detailů vyžadují návrhové podmínky celé obálky.",
+      "output_schema": "Samostatné H vazeb hodnocené budovy a vlastní přirážka obou referencí. Vynechání se promítá do hodinového vstupu a do části F pouze při souhrnném vlivu pod 2 % úplného návrhového H; záznam uvádí i znaménkový součet a hodnotu před vynecháním.",
+      "implementation_location": [
+        "backend/penb_thermal_bridge_inventory.py",
+        "backend/penb_hourly.py",
+        "backend/penb_envelope.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [
+        "tests/test_penb_thermal_bridge_inventory.py"
+      ],
+      "external_references": [
+        "https://e-sbirka.gov.cz/sb/2020/264"
+      ],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "constructions.product_applicability",
+      "area": "constructions",
+      "title": "Použitelnost převzatého výrobkového/numerického podkladu",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "ISO10077 §7.2.2; ISO10211 hranice a numerická validace",
+      "edition_and_correction": "ČSN2019 / ČSN2020",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "doložené U/g/ψ/χ, skutečné podmínky a platnost",
+      "output_schema": "Použitelnost deklarovaného celého výrobkového U podle skutečných rozměrů/obrysu a zdrojového rozsahu; úplné materiálové vazby externích numerických operandů; zdrojová autenticita a přejímka samostatně.",
+      "implementation_location": [
+        "backend/penb_product_application.py",
+        "backend/penb_construction_preparation.py",
+        "backend/penb_assessment_models.py",
+        "backend/penb_thermal_bridge_inventory.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [
+        "artifacts/penb-functional-continuation-2026-11-01/03-product-application.json",
+        "artifacts/penb-functional-continuation-2026-11-01/first-three-leaves-tests.xml"
+      ],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "climate_profiles.standard_clock",
+      "area": "climate_profiles",
+      "title": "Normové klima, užívání a časová osa",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "ČSN730331-1 a zdrojové profily MPO",
+      "edition_and_correction": "2020 a doložené klimatické vydání",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "normový klimatický soubor a profil; u Sport5, Vzd8 a Zdr7 doložená plocha větrání, u Vzd8 a Zdr7 také doložený počet jídel pro hodinový odběr TV, u Zdr1 doložený počet lůžek pro větrání a TV",
+      "output_schema": "8760h bezDST a předehřev oddělený od měřeného provozu",
+      "implementation_location": [
+        "backend/penb_climate.py",
+        "backend/penb_profiles.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "climate_profiles.individual_use_and_future_fitout",
+      "area": "climate_profiles",
+      "title": "Individuální neobytný profil a zóny s pozdější instalací soustav",
+      "applicability": "Jiné než obytné zóny a zóny s nespecifikovaným funkčním využitím, pro které se o soustavách rozhodne po dokončení stavby.",
+      "legal_or_standard_clause": "Vyhláška č. 264/2020 Sb., příloha č. 5 část D.2 a § 4 odst. 9 písm. f); ČSN 73 0331-1",
+      "edition_and_correction": "Znění vyhlášky účinné od 1. 9. 2024 a ČSN 73 0331-1:2020",
+      "Czech_selection": "D.2 rozlišuje individuální typický profil a profil ČSN u neprovozované stávající budovy bez projektové dokumentace. Podle § 4 odst. 9 písm. f) se použije normový profil předpokládaného účelu a u nespecifikovaných technických systémů referenční hodnoty.",
+      "input_schema": "Účel a návrhové podmínky zóny, doložený profil nebo podklady k použití profilu ČSN a inventář soustav podle skutečné úplnosti specifikace.",
+      "output_schema": "Hodinové zadání přenáší do hodnoceného modelu a referencí individuální profil D.2 nebo doloženou výjimku s typickým profilem ČSN. Protokol uvádí způsob stanovení venkovního vzduchu a původ citelných technologických zisků. Potřeba elektřiny technologie se vede odděleně od zisků.",
+      "implementation_location": [
+        "backend/penb_declared_profiles.py",
+        "backend/penb_profiles.py",
+        "backend/penb_future_fitout.py",
+        "backend/penb_fitout_heat_water.py",
+        "backend/penb_fitout_humidity.py",
+        "backend/penb_fitout_humidity_coupling.py",
+        "backend/penb_fitout_moisture_network.py",
+        "backend/penb_fitout_supply_moisture.py",
+        "backend/penb_section_e_humidity.py",
+        "backend/penb_section_e_heating_gains.py",
+        "backend/penb_section_e_outdoor_air.py",
+        "backend/penb_boundary_intervention.py"
+      ],
+      "integration_location": [
+        "backend/penb_workflow.py",
+        "backend/penb_project_adapter.py",
+        "backend/penb_reference_calculation.py",
+        "backend/penb_systems.py",
+        "backend/penb_document_contract.py"
+      ],
+      "source_evidence": [
+        "artifacts/penb-systems-step4-2026-10-28/source-review/current-CSN730331-reading001.json",
+        "validation/penb/iso52016-moisture-review-2026-10-21.json",
+        "artifacts/penb-active-systems-2026-10-28/acceptance/CSN730331-A6-direct-reading002.json"
+      ],
+      "external_references": [
+        "https://e-sbirka.gov.cz/sb/2020/264",
+        "https://www.zakonyprolidi.cz/cs/2020-264"
+      ],
+      "remaining_work": [
+        "Předání odděleného zónového přívodu a samostatného budoucího koncového vytápění nebo chlazení je ověřeno ve stejné zóně pro všechny tři role. U vyvážené centrální VZT se 100 % venkovního vzduchu, těsným potrubím bez tepelné výměny a samostatným zdrojem koncových zařízení je ověřeno předání společného ohřívače či chladiče a zbytkové potřeby zón. Rozdělení služby vyžaduje ověřitelný originál. Vyvážená recirkulace za ZZT s odděleným zdrojem koncových zařízení má ve všech rolích ověřené předání vlastního venkovního průtoku, celkového průtoku ventilátorů a zbytkového vytápění nebo chlazení. Podrobná síť hodnocené VZT předává fyzické terminály a zvláštní účet registru pro nezávislé vytápění nebo chlazení. Roční průchod byl ověřen s oddělenými standardními referencemi. Jeden doložený hlavní zdroj může obsluhovat ohřívač VZT i budoucí koncové vytápění. Modul 5 sčítá požadavky na výstupu zdroje a účtuje spotřebu i pomocný příkon jednou. Ověřeny všechny tři role a evidence jednoho zařízení v části G. Ověřen je také jeden doložený společný vodní zdroj chladu s konstantní teplotou vody pro registr VZT a budoucí koncová zařízení. Hodinová bilance sčítá odběry, ověřuje teplotu a výkon a počítá elektřinu zdroje jednou. Ověřeny všechny tři role a předání společné soustavy do části G. V jedné vodní bilanci může dostat přednost aktivní VZT i místní úprava vlhkosti s doloženým výkonem. Obě pevná pořadí mají ověřený roční výpočet pro všechny tři role včetně citelné zpětné vazby a výkazu G. Podrobná síť umožňuje postupné zapojení více jednotek v téže místnosti. Podrobná VZT má pro obě reference vlastní hodinový návrh citelného ZZT a kontrolu ročního parametru včetně odděleného předání účtů ohřevu a chlazení. Doložené hodinové střídání přednosti má ověřený roční průchod a výkaz G. Kombinace místního zařízení v jedné zóně a VZT v jiné prošla roční bilancí a částí G u oddělených i vzduchově propojených zón. Hlavní výpočet ověřil hodnocenou budovu i obě reference. Zbývá složitější společná výroba.",
+        "Zdrojově svázaný soupis podle § 4 odst. 9 písm. f) rozlišuje doložené soustavy, nespecifikované soustavy a samotné rozvody. Hodinové osvětlení, přímé chlazení a základní nucené větrání v rozsahu ročního H přebírají příslušné referenční parametry v hodnocené zóně a předávají je do části G.",
+        "Budoucí vytápění a TV s oddělenou zónovou bilancí používají referenční účinnosti, ztráty a korekci čerpadel. V hodnocené budově berou energonositel z podkladů a v části G vykazují samostatnou dodávku a pokrytí.",
+        "Společný registr VZT a koncové vytápění neobytných zón mohou využívat doložený seznam zdrojů s prioritním nebo paralelním provozem nebo se společným hodinovým rozpočtem výroby vytápění a TV. U obytných zón modul 5 používá buď metodu A.1 pro ostatní centrální zdroje včetně doložené ostatní kombinované TV, doloženou hodinovou výkonovou křivku podle přílohy 5 D.1 bodu 2 nebo tabulkový podíl bivalentního TČ s roční mezí po zónách. Při doloženém sdílení s TV kontroluje společný provozní čas a samostatný podíl ohřevu TV podle doby provozu a výkonu. Vodní chlazení umí rozdělit společný odběr registru a místností mezi více prioritně řízených vzduchem chlazených kompresorů podle metody 1 ČSN EN 16798-13. Část G přebírá oddělené podíly a spotřebu zdrojů. Přímé lokální doplňkové zdroje v obytné místnosti mají ověřenou roční bilanci podle tabulky A.1 se sezonní účinností na výhřevnost, místní spotřebou paliva a pomocné elektřiny a výkazem G. Výkonová bivalence střídavého TČ s prioritou TV předává dvě výkonové mapy jednoho zdroje a společný časový rozpočet. Část G vykazuje účinnosti i pokrytí každé služby zvlášť. Kamna s přímým teplovodním výměníkem vykazují roční dodávku do vzduchu a vody, oddělené zónové přenosy, jedinou spotřebu paliva a režim automatického podávání. Souběžný plný výkon pro vytápění a TV přidává doložený třetí režim s vlastním zkušebním COP a výkonem obou výstupů. Část G zachová společný čas a elektřinu kompresoru a oddělené podíly služeb. Proměnné dělení má doloženou hodinovou mapu společných výkonů a příkonu, diskrétní nebo interpolovanou podle podkladů výrobce, se stálou či hodinovou prioritou služby. Má ověřenou roční bilanci hodnocené budovy, obě reference a část G. Společné citelné chlazení s vodním zásobníkem mimo upravované zóny má ověřenou roční bilanci ČSN EN 16798-15 s jedním i dvěma kompresory, včetně vlastní dostupnosti, původu uloženého chladu, ztrát, elektřiny, obou referencí a části G. Zapojení kamen s výměníkem přes vlastní zásobník má roční ověření metody A podle ČSN EN 15316-5:2026 pro umístění v tepelné zóně i mimo ni, včetně ztrát, čerpadel a odvodu přebytku. Vnitřní zásobník má ověřený podepsaný tepelný tok do modelu zóny a dělení kroku při sepnutí termostatu. Ověřeno je předání všech rolí i výkaz G a mezní zkouška vypnutí při nepřijatém výkonu. Rozdělení elektřiny výroby a akumulace mezi citelné chlazení a odvlhčování u společného vodního zásobníku prošlo hodinovou zkouškou s jedním i dvěma kompresory, oběma referencemi a částí G. Zůstávají rozšířené topologie a vykazování mimo ověřený rozsah.",
+        "Budoucí místní úprava vlhkosti s přirozeným větráním používá hodinovou bilanci ČSN EN ISO 52016-1 § 6.5.14 a referenční účinnosti zdrojů 70/65 %. Pro doložené citelné účinky na vzduch a povrchy má společný iterovaný výpočet teploty, vlhkosti a zdrojové energie. Vlhkost se přenáší po stejných jednosměrných nebo obousměrných vazbách jako vzduch a bilance pokrývá i doložené pasivní zóny.",
+        "Místní úprava může využít vyvážený nucený přívod s doloženými stavy tepelného modelu a pasivním přenosem vlhkosti podle rovnice 44. Referenční profil musí zdrojově doložit, zda se 20 % použije jako provozní účinnost při průtoku nebo jako jmenovitá účinnost se samostatnými korekcemi podle rovnice 45. Zkouška sytosti rozlišuje přívod a odvod přímo za výměníkem od konečného stavu přívodu.",
+        "Část E vykazuje citelné toky místní úpravy vlhkosti po režimech a jejich dopad na potřeby. Využitelné zisky vytápění od osob, oken a technologií lze rozdělit celoročními přepočty všech kombinací. Vykazovací konvence zachovává doložené sálavé a konvektivní složky, akumulaci i záporný účinek soustav. Roční přepočty chlazení vyčíslují vliv větrání, infiltrace a prostupu včetně venkovních mostů, zeminy, předepsaných teplot a nevytápěných prostorů. Předchlazení se počítá u přímého větrání, skalární rekuperace, předepsaného přívodu, prediktivního suchého výměníku a samostatné rovnotlaké aktivní VZT se 100 % venkovního vzduchu. Tlaková infiltrace s vyváženými známými průtoky zachovává v přepočtu tlakovou a hmotnostní bilanci. Výkaz vytápění uzavírá ztráty obálkou s akumulací, větráním a infiltrací proti témuž ročnímu přepočtu bez vykazovaných zisků. Pokrývá rovnotlakou VZT a tlakovou infiltraci včetně doložených nevyvážených skutečných průtoků. Společné potrubí vykazuje výměnu se skutečnou zónou, recirkulace a místní tepelná zpětná vazba mají vlastní účet mimo venkovní přívod. U propojených zón vykazuje zvlášť tepelné vazby, oba typy proudění a čistý tok a akumulaci přes příčky. Při současném řešení rozlišuje společnou akumulaci při vytápění obou zón a příspěvek jednoho líce. U D.2 audit odděluje akumulaci lokální kopie a tok přes její předepsaný okraj. U případů bez chlazení a úpravy vlhkosti přejímka pro část E obnoví výpočet z aktuálních zdrojů a ověří ztráty, zisky a zónovou bilanci. Stejný čerstvý výsledek používá kontrola protokolu a PDF. PDF zobrazuje ověřené roční řádky a měrnou potřebu. Přejímka zahrnuje také samostatné zónové chlazení i souběh vytápění a chlazení bez úpravy vlhkosti, pokud zdrojové přepočty pokryjí všechny položky předchlazení a zisků. Samostatný chladič VZT má ověřený účet vedle citelné potřeby zóny. Pro doloženou místní úpravu vlhkosti s citelným tokem do místnosti mají roční varianty vytápění a chlazení vlastní ustálenou bilanci. Zkouška předchlazení zachovává doložené průtoky vlhkostní bilance, rozlišuje citelné toky a roční potřeby a podléhá společné přejímce části E. Ověřeno při souběhu H/C s místním zvlhčováním. Zbývá rozdělení souběžného účinku pasivního a aktivního přívodu, centrální a podrobné jednotky, recirkulace a společné tlakové sítě, souběh se sdílením a ochranou podlahy a nepokryté režimy vlhkosti, kondenzace a námrazy.",
+        "Roční zkouška hodnocené budovy a obou referencí ověřila budoucí vytápění, přípravu TV a chlazení v jiné zóně než aktivní VZT. Pro doložený společný zásobník TV se stálá ztráta stanoví z celkového objemu, rozdělí mezi odběry a vratné teplo vstoupí do zóny umístění. Zbývají společné soustavy se sdíleným výkonem nebo dynamickou akumulací, souběh v téže zóně, vlastní vlhkostní vazba na aktivní VZT a širší chladicí sítě. Měsíční krok už předává budoucí osvětlení a samostatné nucené větrání pro hodnocenou budovu a obě reference, s vazbou na pojmenovaný profil ČSN, přezkoumané zdroje a ověřitelný protokol. Měsíční vytápění a TV mají ověřen samostatný zdroj i napojení nedokončeného rozvodu na doložený instalovaný zdroj, podíly skutečných i budoucích odběrů na jediné ztrátě zásobníku, vlastní parametry obou referencí a uzávěru zdrojů, čerpadel i protokolu. Měsíční souběh s doloženou solární termikou přebírá potřebu TV pro metodu 1 a potřeby vytápění a TV pro metodu 2. V každé roli rozlišuje fyzickou ztrátu zásobníku, rozvod, pomocnou energii a dohřev. Ověřeny jsou oddělené zásobníky na obou stranách hranice a vratné teplo kombinované soustavy. Hodinový solární zásobník s externím dohřevem má ověřené budoucí vytápění a TV, doložená ID připojených zón a jediné vlastnictví ztráty zásobníku. Roční zkouška ověřila běžné služby oddělené od budoucích odběrů, obě reference s celkovým objemem zásobníků, reprodukci výpočtu a rozdělení pokrytí v části G. Jeden integrovaný solární zásobník metody A má ověřené předání skutečných a budoucích odběrů TV i společného budoucího vytápění s TV. Výstup smíšené zásoby je oddělen od energie kolektoru a vestavěných zdrojů. Integrovaný zásobník může běžet vedle samostatné přípravy TV s vlastní stálou ztrátou. Dvě roční zkoušky rozlišily obě přiřazení stávajících a budoucích odběrů, jejich teploty a fyzické objemy i společnou referenční sazbu podle součtu objemů. Část G má oddělené tabulky a roční součet odběrů bez společného vykazovacího η. Solární zásobník nyní předává zbývající potřebu připojených místností zdrojům sdíleným s ohřívačem VZT. Čtyři roční zkoušky ověřily jeden i více zdrojů, společnou TV, integrovaný zásobník, obě reference a část G. Tabulková bivalence s předřazenou termikou používá celou užitečnou potřebu vytápění pro kontrolu ročního podílu. Roční případ se solární termikou, TČ, kotlem a VZT prošel hodinovým přepočtem a částí G. Výhradně solární zásobník předřazený společné obytné přípravě TV má ověřenou hodinovou úsporu užitečného odběru, nezměněné ztráty rozvodu, časové sdílení TČ mezi vytápěním a TV a součet podílů v části G. Smíšený zásobník metody A má ověřený výstup na užitečný odběr obytné TV a oddělené podíly navazujících zdrojů v části G. Samostatný podrobný rozvod a samostatný vrstvený zásobník s vlastním odběrem prošly ročními zkouškami vedle budoucí solární přípravy TV v jiné zóně. Pro technicky doloženou společnou přípravu nyní modul 3 předává stávající a budoucí odběry do jediného rozvodu a zásobníku. Tři roční zkoušky ověřily podrobný rozvod s čerpadlem, vrstvený zásobník i vrstvený zásobník se slepou větví, obě reference a souhrn části G. Společný podrobný rozvod se solárním zásobníkem metody A má ověřené předání shodných teplot, jediného objemu, stávajících a budoucích odběrů, slepé větve a oddělené cirkulace do roční bilance, obou referencí a části G. Přejímka samotné kolektorové rovnice 60 se vede v metodě solární termiky."
+      ],
+      "work_kind": "missing_integration",
+      "implementation_complete": false,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "hourly_thermal.sensible",
+      "area": "hourly_thermal",
+      "title": "Hodinová citelná bilance",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "ISO52016-1 §6.5",
+      "edition_and_correction": "ČSN2019+Opr.1:2023",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "HourlyZone / Building",
+      "output_schema": "hodinové potřeby, teploty, bilance",
+      "implementation_location": [
+        "backend/penb_hourly.py",
+        "backend/epb_building.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "hourly_thermal.six_iso_source_review",
+      "area": "hourly_thermal",
+      "title": "Přepis a nezávislá přejímka šesti zkoušek",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "ISO52016-1 §7.2",
+      "edition_and_correction": "ČSN2019+Opr.1:2023",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "šest zdrojových zadání",
+      "output_schema": "nezávislý protokol bez vymyšlené normové tolerance",
+      "implementation_location": [
+        "backend/penb_iso_tests.py",
+        "backend/penb_iso_source_audit.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [
+        "artifacts/penb-functional-continuation-2026-11-01/100-iso-current-source-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/100-iso-current-source.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/100-iso-current-causal-replay/causal-report.json",
+        "artifacts/penb-module-5-2026-11-10/iso940-initial-state.json",
+        "artifacts/penb-module-5-2026-11-10/iso940-epb290-replay.json"
+      ],
+      "remaining_work": [
+        "Archivní sešit EPB 2.90 je reprodukován se svými vstupy. K vysvětlení prvního tabulkového rozdílu zbývá původní sešit nebo export pro případy 900 a 940. Normové vykazování a shoda s publikovanými hodnotami mají oddělené výsledky."
+      ],
+      "work_kind": "independent_validation",
+      "implementation_complete": false,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "interzone_mass.selected_contacts",
+      "area": "interzone_mass",
+      "title": "Společná fyzická příčka a explicitní vnitřní hmota",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "ISO52016-1 §6.5.7 a přílohaD",
+      "edition_and_correction": "ČSN2019+Opr.1:2023",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "Partition / InternalMassInventory",
+      "output_schema": "jediná fyzická kapacita a reciproční toky",
+      "implementation_location": [
+        "backend/epb_building.py",
+        "backend/penb_reference_mass_inventory.py",
+        "backend/penb_multizone_thermal_acceptance.py",
+        "backend/penb_multizone_thermal_equations.py",
+        "backend/penb_multizone_core_preservation.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py",
+        "backend/penb_multizone_thermal_scope.py",
+        "backend/penb_legacy_scope_preservation.py"
+      ],
+      "source_evidence": [
+        "tests/test_penb_multizone_thermal_current_domain.py",
+        "tests/test_penb_multizone_thermal_scope_current.py",
+        "tests/test_penb_multizone_core_preservation.py",
+        "tests/test_penb_multizone_acceptance.py"
+      ],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "interzone_mass.interaction_variants",
+      "area": "interzone_mass",
+      "title": "Silné interakce a širší vícezónové kombinace",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "ISO52016-1 přílohaD a česká volba",
+      "edition_and_correction": "ČSN2019+Opr.1:2023",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "úplné podmínky propojených zón",
+      "output_schema": "výpočet pro příslušnou zónovou metodu",
+      "implementation_location": [
+        "backend/penb_surface_lag.py",
+        "backend/penb_surface_iteration.py",
+        "backend/penb_surface_relaxation.py",
+        "backend/penb_zone_method_report.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [
+        "artifacts/penb-functional-continuation-2026-11-01/04-interzone.json"
+      ],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "ground.selected_slab_basement",
+      "area": "ground",
+      "title": "Přijaté vybrané desky a vytápěný suterén",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "ISO13370 a ISO52016 §6.5.8.2; doložená rozhraní",
+      "edition_and_correction": "ČSN2019 / ISO52016:2019+Opr.1:2023",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "fyzická deska/suterén a doložený R/C/Tv",
+      "output_schema": "přijatá vybraná zemní větev; neotvírat znovu",
+      "implementation_location": [
+        "backend/epb_ground.py",
+        "backend/penb_ground_basement.py",
+        "backend/penb_ground_acceptance.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "ground.nonuniform_unheated_multizone",
+      "area": "ground",
+      "title": "Zbývající nehomogenní/nevytápěné/vícezónové varianty",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "ISO13370 příslušné větve a ISO13789",
+      "edition_and_correction": "aktuální česká převzetí dle registru",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "geometrie a skladby jednotlivých kontaktů",
+      "output_schema": "správné společné zemní sítě a obálkový ukazatel",
+      "implementation_location": [
+        "backend/penb_ground_basement.py",
+        "backend/penb_ground_allocation.py",
+        "backend/penb_ground_numerical_domain.py",
+        "backend/penb_ground_unheated_basement.py",
+        "backend/penb_ground_property_package.py",
+        "backend/penb_unconditioned_main.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [
+        "artifacts/penb-functional-continuation-2026-11-01/05-ground.json"
+      ],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "references.both_purposes",
+      "area": "references",
+      "title": "Oddělená klasifikační a požadavková reference",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "264/2020 příloha 1 odst. 6 písm. b) a §9(6); ČSN 73 0540-2:2025 tabulka 1a a čl. 5.2.7",
+      "edition_and_correction": "222/2024",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "purpose a requirement_regime",
+      "output_schema": "samostatné vstupy a indikátory obou referencí",
+      "implementation_location": [
+        "backend/penb_reference_calculation.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [
+        "backend/penb_standards_review.py",
+        "tests/test_penb_reference_values.py",
+        "tests/test_penb_reference_calculation.py"
+      ],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "references.remaining_national_variants",
+      "area": "references",
+      "title": "Zbývající národní konvence kapacit a soustav",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "ČSN730331-1; ČSN730540-2; příloha1 vyhlášky",
+      "edition_and_correction": "2020 / 2025 / 222/2024",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "samostatné zdrojové volby každého účelu",
+      "output_schema": "úplný referenční tepelný a soustavový vstup",
+      "implementation_location": [
+        "backend/penb_reference_calculation.py",
+        "backend/penb_reference_mass_inventory.py",
+        "backend/penb_solar_shared_reference.py",
+        "backend/penb_changed_requirement_binding.py",
+        "backend/penb_refrigerated_envelope.py",
+        "backend/penb_cold_store_floor.py",
+        "backend/penb_ground_floor_requirement.py",
+        "backend/penb_projected_skylight.py",
+        "backend/penb_curtain_wall.py",
+        "backend/penb_bridge_coupling.py",
+        "backend/penb_bridge_coupling_project.py",
+        "backend/penb_operative_bridge.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py",
+        "backend/penb_extended_methods.py",
+        "backend/app.py",
+        "integrations/mcp_server.py"
+      ],
+      "source_evidence": [
+        "artifacts/penb-functional-continuation-2026-11-01/01-legal-scope.json",
+        "artifacts/penb-functional-continuation-2026-11-01/06-reference-progress.json",
+        "artifacts/penb-functional-continuation-2026-11-01/15-shared-storage-reference-plan.json",
+        "tests/test_penb_changed_requirements.py",
+        "tests/test_penb_reference_calculation.py",
+        "tests/test_penb_cold_store_floor.py",
+        "tests/test_penb_envelope.py",
+        "tests/test_penb_ground_floor_requirement.py",
+        "tests/test_penb_projected_skylight.py",
+        "tests/test_penb_curtain_wall.py",
+        "tests/test_penb_bridge_coupling.py",
+        "tests/test_penb_bridge_coupling_project.py",
+        "tests/test_penb_operative_bridge.py",
+        "tests/test_penb_construction_mcp.py"
+      ],
+      "accepted_special_envelope_scope": {
+        "module_3_status": "closed_for_verified_scope_with_freezer_exception",
+        "coupled_bridge_evidence": "artifacts/penb-coupled-bridge-acceptance-2026-11-10/README.md",
+        "release": "Vytápěné zóny s venkovní obálkou a paušální přirážkou vnějších vazeb. LOP s doloženým Ucw nebo s výpočtem dílců a spojů, včetně metody posouzení celku a doložených výseků. Projekční světlík s doloženou plochou a případným dělením podle průmětu. C.5(b) předává hodinové ozáření z přílohy F do rovnice (69) bez druhého útlumu. Tato větev je přijatá pro doložené venkovní výplně s ověřenou hodinovou bilancí. U zvláštních sestav se kontroluje prostup a část F. Rozšířeno o smíšené prosklené dveře LOP a projekční světlík v hodinovém průchodu s chlazením, VZT a doloženými vnějšími členy Ψ/χ. U napojení světlíku na střechu se doloží nezávislost na U sestavy včetně obruby.",
+        "evidence": "artifacts/penb-module-3-envelope-2026-11-09/README.md",
+        "services_evidence": "artifacts/penb-atypical-envelope-2026-11-10/README.md",
+        "gate": "backend/penb_special_envelope_acceptance.py"
+      },
+      "remaining_work": [
+        "Běžná zóna s prostorovým chlazením a bez vytápění se započítá do obálky podle zákona 406/2000 Sb. Plocha, redukce prostupu k nevytápěnému sousedovi a roční dodávka chlazení jsou ověřené pro všechny tři role. Pro vnitřní neprůsvitnou hranici mrazírny k modelované nevytápěné zóně přebírají obě reference normové U z doloženého posouzení nebo z obkladové tabulky 1 ČSN 14 8102. Kontrola měněné konstrukce přebírá oddělenou mez. Tabulky 1 a 2 pokrývají také vnější obkladovou stěnu a vodorovnou střechu s doloženou expozicí, vnitřní obkladový strop a podlahu nad doloženým sklepem s přepnutím sloupce nad +10 °C. Tabulka 4 je ověřena pro vnější svislou stěnu a vodorovnou střechu i pro vnitřní stěnu a strop k modelované nevytápěné zóně při návrhové relativní vlhkosti nejvýše 60 %. Pro podlahu na zemině s ochrannou rovinou přebírají obě reference normový odpor skladby z tabulky 1 a samostatně doložené povrchové odpory. Pro Uem hluboké mrazírny je ověřena pasivní redukce podle ČSN EN ISO 13789 čl. 7.5 a oddělení venkovní odezvy od různých teplot sousedů a přímých zisků podle bilance C.1. Obě reference i hodnocená budova používají vlastní konstrukční U. Samostatně řešený nevytápěný soused vyžaduje dva návrhové stavy z ověřitelného podkladu. Zemní tok přes jeden společný nevytápěný suterén se započítá jednou do Uem přes příslušné dělicí konstrukce. V jednoduché geometrii se potvrdil vztah (19) ČSN EN ISO 13370. Suterén mezi různě upravovanými zónami používá technické rozšíření této sítě. Návrhová bilance používá doložený zemní okraj, charakterizace standardizované H_g. Společná zemní doména více nevytápěných zón má ověřené ustálené vazby v Uem a 8 760 hodin předání F.3 v obou řešičích pro všechny tři role. Zkouška ověřuje převzetí analyticky zadaných toků, vlastní externí numerický výpočet se dokládá samostatně. Společná doména pokrývá i přímý zemní styk upravované zóny, doložené rozdělení zónových vazeb po fyzických plochách a individuální minimum pro každou referenční podlahu. Náhled i hlavní běh kontrolují součet zdrojových toků ještě před hodinovou bilancí. Individuální podmínky mimo tabulku vyžadují samostatné normové doložení.",
+        "Lehký obvodový plášť přijímá doložené Ucw nebo počítá Ucw z doložených plošných a délkových členů podle ČSN EN ISO 12631:2019, čl. 7.4.2.1 (5) a (6), 8.4.2.1 (12) a (13). Výpočty ověřují příklady ISO/TR 52022-2:2017 C.1 a D.3. Celek z různých typů prvků se podle vztahů (7) a (14) skládá ze samostatných výpočtů a z jejich počtů. Plošné a délkové příspěvky jednotlivých typů se předávají i do části F. U metody celkového hodnocení lze podle čl. 7.3.2.2 a vztahů (1) až (4) odvodit U nebo Ψ spoje z doloženého toku celým detailem při známém rozdílu teplot. Výpočet odečte prostup oběma výplněmi na plochách příslušné metody, použije plochu nebo délku osazeného spoje a ověří původní podklad. Tepelný most na napojení na budovu zůstává samostatnou položkou. Vyhláškové reference používají samostatné hodnoty pro průsvitné a neprůsvitné části a plošný strop před součtem. Část F a § 6 používají celé Ucw. Zdrojově klasifikované celé dveřní výplně se zahrnují jednou a plocha skla pro hodinovou optiku se eviduje odděleně od výplně včetně rámu pro f_w a A_W/A_F. Kontrolní hodinová posloupnost ověřila solární zisky skutečné budovy i obou referencí se zjednodušeným C.5(a) a referenční clonou. Sestavy přes více hostitelů mají zdrojově doložené výseky po zónách a rovinách, samostatné A, H, f_w a položky F a § 6. Souhrnné Ucw je evidenční hodnota celé sestavy. Smíšené dveře LOP přijímají doložený rozklad na průsvitnou a neprůsvitnou plochu. Plocha včetně příslušného rámu vstupuje do f_w a A_W/A_F, zatímco čistá plocha skla vstupuje do optiky. Skutečný doložený prostup dveří se zachovává, obě reference používají plošný součet samostatně omezených prostupů a část F vykazuje jednu sestavu. Podrobné hodinové stínění svislé obdélníkové výplně používá doložené rozměry a výšku čistého skla v rámu pro okna i prosklené dveře. Podklad skla a překážek se ověřuje proti originálům, kontroluje se plocha skla i společná výšková nula. Boční clony mohou přesahovat nad horní hranu skla; vliv svislého přesahu ověřují analytické zkoušky obou stran. Přímá a cirkumsolární složka se redukují jednou a stejné ozáření vstupuje před případnou aktivní clonou do skutečné budovy i obou referencí. ČSN EN ISO 12631 čl. 5.3.4 dovoluje samostatné výseky na adiabatických hranicích. Operace thermal_bridge_boundary_couplings v API i MCP odvozuje reciproční součinitele ze stacionárních numerických toků pro tři a více prostředí a kontroluje uzávěru, rozlišitelnost součinitelů, přesnost a případný nezávislý stav. Délka 2D průřezu se započítá jednou. Samostatně eviduje celý prostup, doložené již započtené cesty a znaménkový přírůstek. Pro provozní výpočet používá operativní teplotu vnitřního okraje podle ISO 10211 čl. 3.17. Projektové API bridge-coupling/context a bridge-coupling/prepare váže hodnocený detail k aktuálním ID venkovních ploch, příček a jejich vlastníků, konfiguraci, geometrii, výpočtovým prvkům a bajtům originálních podkladů. Odečtené cesty ověřuje podle aktuálního U × A, společné rozměrové konvence a čisté dostupné plochy. Označuje možný překryv s paušální přirážkou či stávajícím soupisem. Projektové API bridge-coupling/simulate po kontrole nezávislého zdrojového stavu používá znaménkový přírůstek v současném hodinovém fyzikálním řešiči hodnocené budovy. Venkovní tok se vykazuje jednou, vnitřní toky se v celku vyruší a záporná korekce se připouští jen při pasivní výsledné vodivosti. Analytický dvouzónový test ověřuje 8 760 hodin, výkon a všechny úrovně bilance. Odečet již zahrnutých cest podle přílohy E byl ověřen na veřejném příkladu Physibel B17. Varianta se shodnou vnitřní teplotou prošla hlavním PENB až do části F se dvěma vnějšími vazbami 0,3224 W/K a samostatnou přirážkou v obou referencích. Vícezónový numerický detail v upravovaných zónách prochází běžným vstupem PENB, hodinovou bilancí, Uem a částí F. Vnitřní cesta je v tepelné bilanci obou zón, v Uem celé obálky je nulová. Obě reference používají samostatnou zákonnou přirážku. Přejímka modulu 3 pokrývá doložené cesty ve vnějších rozměrech. Normová přejímka simultánního hodinového řešiče je evidovaná v modulu 5. Geometrické stínění čistého skla šikmé výplně i dvou rozdílně stíněných svislých polí ve dvou zónách prošlo celoroční optickou bilancí všech tří rolí. Ověření odporu z doloženého U pokrývá testované pláště a světlíky. Rozšíření na další víceprvkové sestavy a na atypické sestavy s proměnným odporem zůstává podmíněné vlastní přejímkou.",
+        "ČSN 73 0540-2:2025 čl. 5.2.12 je zapojen jako samostatné zdrojové posouzení skutečné podlahy v náhledu a výpočtu. Porovnává U celé skladby nebo doložený okraj po celém obvodu a rovnici (9), u numerické domény používá skutečné U_g z balíčků role actual. Přísnější vlhkostní mez se ověřuje podle čl. 5.2.13 (10). Při nesplnění (10) lze s vyhovujícím základním U celé podlahy použít normovou alternativu s doloženou funkcí při kondenzaci a ochranou návazných konstrukcí nebo odvodem. Podklady se vážou na aktuální geometrii, skladbu a návrhové podmínky. Technické posouzení podle ČSN se vykazuje odděleně od přímého porovnání konstrukčního U podle §6 odst. 2 písm. c) vyhlášky a tabulky 2; rozlišení konstrukčního U a U_g potvrzuje ČSN 73 0540-4 B.5.1 pozn. 1.",
+        "Rovinná šikmá venkovní okna používají ověřený řádek tabulky 1a a skutečné U v osazené poloze. Pro obě reference se A_W a A_F počítají z původních ploch a sklonů obálky upravovaných zón. Projekční světlík v Uem a v plošné přirážce tepelných vazeb používá průmět na systémovou hranici podle ČSN 73 0331-1 D.2 a ČSN 73 0540-4 H.1.1 a H.2.1. Měrný prostup zachová přepočet ploch podle ČSN 73 0540-2:2025 čl. 5.2.8. Část F vykazuje U a plochu na stejném teplosměnném základu. Ověřena hodinová optika doložených rovin skla v hodnocené budově a obou referencích pro souhrnné C.5(a) i oddělenou rovnici (69). Ověřeno podrobné stínění C.5(b) pro doložený hodinový podíl osluněné plochy každé roviny podle přílohy F. Geometrický výpočet oslunění z doložených 3D ploch je zapojený a ověřený na všech 8 760 hodinách skutečného stavu a obou referencí. Smíšené dveře v LOP s doloženým rozkladem ploch mají roční přejímku souhrnné větve C.5(a) s chlazením, VZT a doloženou vnější vazbou. U projektů s numerickou vazbou k více prostředím nebo s víceprvkovými stínicími sestavami mimo ověřené varianty je zapotřebí vlastní přejímka.",
+        "Meze pro nové a měněné běžné konstrukce používají čl. 5.2.2 a 5.2.6 ČSN 73 0540-2:2025. Venkovní obálka chladíren a mrazíren s doloženým normovým U podle ČSN 14 8102:1993 + Z1 je zapojená do obou referencí a pro neprůsvitné prvky i do samostatné meze tabulky 2. Rozhraní mezi upravovanou a nevytápěnou zónou používá při zdrojové volbě tabulku 1b ČSN 73 0540-2:2025 a pro obě reference strop podle přílohy 1 odst. 6 písm. b) vyhlášky. Část F vykazuje fyzickou příčku nebo výplň jednou, odděluje konstrukční U a redukovaný tepelný tok a zachovává zdrojová ID. Hodinová zdrojově kontrolovaná reference zachovává plášť a hodinovou výměnu vzduchu nevytápěného prostoru mimo tepelnou systémovou hranici a ověřuje shodu jeho ploch. Pro nevytápěný prostor, který je součástí hodnocené budovy, používá stejnou referenční elektřinu osvětlení v dodané energii a v tepelných ziscích po uplatnění světelné účinnosti podle § 4 odst. 9 písm. e) a přílohy 1 tabulky 1 vyhlášky. Nucené větrání nevytápěného prostoru, který je součástí budovy, používá v obou referencích jejich vlastní průtok, případnou roční korekci ZZT nebo doloženou teplotu přívodu či pasivní komponentu. Tepelná bilance a elektřina ventilátoru používají stejný referenční průtok, infiltrace nevstupuje do ZZT. Další souběhy aktivní VZT a referenční H/C mají vlastní ověření. Příčka mezi dvěma doloženými nevytápěnými prostory v obou referencích zachovává skutečnou geometrii, prostup a kapacitu, má vlastní zdrojový záznam a nevstupuje do Uem. Návrhová teplota jednoho nebo více propojených nevytápěných prostor může být pro Uem odvozena z vlastní ustálené bilance každé role podle ČSN EN ISO 13789:2019, čl. 7.5 na str. 21 a příloha C na str. 30. Vstup rozlišuje doložené měrné toky větráním, tepelné vazby a zisky; plošný prostup se přebírá z fyzického modelu každé role. Tato volba má ověřené ruční bilance a platí pro venkovní a adiabatické okraje. Zemní tok a nevytápěný suterén se řeší odděleně podle ISO 13370. Při použití metody s adiabatickým řezem výpočet odmítne přerušit tok do nevytápěného prostoru. Automatický odečet z tabulek 1 a 2 ČSN 14 8102 se používá pro vnitřní svislou stěnu, vnější svislou stěnu a vodorovnou střechu s doloženou expozicí, vnitřní strop a podlahu nad doloženým sklepem s přepnutím sloupce nad +10 °C. Pro ostatní podporované neprůsvitné hranice k modelovanému nevytápěnému prostoru lze převzít doložené normové U. Panelová tabulka 4 se používá ve zdrojově vymezeném rozsahu pro stěny, vodorovnou střechu a strop. Pro měněné okno a dveře chladírny se 0,70 z tabulky 2 uplatní na hodnotu výplně odvozenou podle přílohy 1 odst. 6 písm. a) jako 1,30 hodnoty stěny. Jde o společný výklad podložený vypořádáním připomínek k tabulce 2, bod 126. Zbývají další zvláštní kombinace větrání a soustav. `/api/projects/{project_id}/penb/cold-store-floor/hourly` používá přesný hodinový tok z ochranné roviny do horní skladby, měsíční tok do zeminy C.4 odvozený ze stejného hodinového klimatu a hodinový tok samostatným obvodovým detailem. Podle zdrojového pasivního zadání vrací i standardizovaný prostup celou podlahou bez aktivního zdroje jako oddělenou obálkovou diagnostiku. Hodinová elektřina se u každé role znovu odvozuje z jejího vlastního tepelného toku a doložených parametrů ochrany. Podle podkladu se účtuje jednou jako pomocná energie chlazení nebo jako spotřeba mimo PENB, při společné přípojce zahrnutá pouze do fyzické bilance FVE. Pro zvolený návrhový tok vzhůru se kontroluje Rsi = 0,10 m²K/W podle ISO 13370 §6.4.3 a ISO 6946 tabulky 7. Doložený povrchový odpor konstrukčního U je samostatný parametr a hodinový řešič používá součinitele podle ISO 13789 tabulky 8. ČSN 14 8102 (kat. 28642, čl. 3.2.5–3.2.6 a tabulka 1) pro podlahu na terénu stanovuje minimální odpor stavební skladby. Obě reference s ochrannou rovinou používají tento odpor a doložené povrchové odpory pro konstrukční U, zemina zůstává samostatnou cestou ISO 13370. Roční přejímka ověřila výběr v obou referencích a odmítnutí nesprávné záměny vrstev za povrchové odpory. Obě formy převodu na H se vykazují podle ČSN 73 0540-4:2005, H.2.2 e), vztahu H.9 a poznámky 6. Při stejném návrhovém rozdílu teplot se buď použije konstrukční U a poměrový činitel, nebo přímo účinné U včetně zeminy s b = 1. Dále zbývá doložit zvláštní použití v referenčním Uem podle přílohy 1 odst. 5 vyhlášky vzhledem k výluce chladíren a mrazíren z předmětu ČSN 73 0540-2:2025. Širší souběhy ochrany se soustavami mají vlastní přejímku.",
+        "Doložený typ nevytápěné zóny u vytápěné obálky může použít přesný klimatický sloupec české tabulky NA.4 ČSN EN 12831-1:2018. Zvolená teplota a zdroj vstupují do Uem hodnocené i obou referenčních rolí. Zkouška ověřila korekci podle podlaží schodiště, volbu uvnitř předepsaného intervalu a oddělení od hodinového modelu. Článek 6.3.2.5 a příloha NA.3 nedokládají činitel b na straně čistě chlazené mrazírny.",
+        "Časový kontext požadavkové reference pro starší rozhodná data před1.9.2024; nelze přenést dnešní meze či historické právní kritérium zaměnit s aktuální normovou validací fyziky.",
+        "Zbývající specifické konvence referenčních soustav pro rozšířené kombinace; zdrojově doložený rozpočet C_R a úplnost jeho převzetí jsou již zapojené a komponentově ověřené. Doložený vyšší mechanický průtok obytné zóny má v základní hodinové větvi oddělený průtok pro tepelnou bilanci i ventilátory referencí. Účetní hranice samostatného předepsaného chlazení přijímá oddělený průtok až po ověření původních služeb a ověření uloženého výpočtu kontroluje otisk příslušné referenční role. Referenční zásobník při samostatné solární termice používá oddělený průtok v běhu i při opakovaném ověření soustav. Aktivní VZT a kogenerace mohou být v hodnocené budově při oddělených průtocích v neaktivních referencích. Samostatná zónová aktivní referenční VZT používá oddělené průtoky při normalizaci, predikci i účtování ventilátorů. Ověření původního zadání a přepočet jsou oddělené. Samostatná zónová referenční VZT může zahrnout vlastní těsný přívodní rozvod za jednotkou se zdrojově doloženou tepelnou vodivostí. Výpočet a ověření zachovají otisk původního návrhu a použijí odvozený průtok reference. Centrální referenční VZT bez recirkulace používá vlastní průtok pro obě větve i jediný společný ventilátorový rozpočet. Detailní referenční VZT kontroluje součet požadavků terminálů proti oddělenému referenčnímu průtoku a používá ho při tlakové bilanci a ověření celoroční spotřeby ventilátorů. Referenční recirkulace s doloženým celkovým přívodem používá oddělený hygienický průtok pro směšování a celkový přívod pro ventilátory. Celoroční přepočet ověřil variantu bez aktivní protimrazové ochrany. Samostatná referenční politika pro lokální zdroj i pro síť lokálních zdrojů používá vlastní průtok v běhu i při opakovaném ověření. Referenční kogenerace ověří původní soustavový vstup a pro efektivní elektrickou bilanci přebírá referenční větrání. Spojení s referenční zónovou VZT prošlo celoročním přepočtem a opakovaným ověřením; normová přejímka dalších kombinací zůstává otevřená.",
+        "Jednozónová referenční vnitřní kapacita znovu prošla výpočtem: kontrola sleduje konkrétní operandy uzlů, geometrie a časového kroku a zachovává úplné otisky souborů v důkazech. Obnovena předběžná kontrola varianty FVE s doloženou zeminou. Nové zemní varianty vyžadují vlastní přejímku.",
+        "Společný překlad klasifikační reference přijímá právní plán bez požadavkového režimu a zachovává podmínky klasifikace od roku 2022. Příprava externí numerické zemní domény, nevytápěného suterénu a obálková kontrola suterénu pro prodej používají pouze skutečný a klasifikační stav.",
+        "Přejímka předepsané potřeby plynového vytápění a pomocných příkonů je obnovena pro skutečný stav a obě referenční role. Připnutá současná verze v šesti soustavových případech reprodukovala celý dříve ověřený výstup po 8 760 hodinách. Samostatná kontrola porovnala i předepsané potřeby při stálém provozu a provozu podle odběru. Nové souběhy a samotný výpočet tepelné potřeby mají vlastní přejímku."
+      ],
+      "work_kind": "unresolved_interpretation",
+      "implementation_complete": false,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "window_optics.whole_opening_g",
+      "area": "window_optics",
+      "title": "g, podíl skla a jedna úhlová korekce",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "ISO52016-1 §6.5.13 a přílohaE; výrobkový zdroj",
+      "edition_and_correction": "ČSN2019+Opr.1:2023",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "GlazingOptics",
+      "output_schema": "efektivní propustnost celého otvoru bez dvojího rámu či korekce",
+      "implementation_location": [
+        "backend/penb_assessment_models.py",
+        "backend/penb_project_adapter.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "shading.fixed_and_manual",
+      "area": "shading",
+      "title": "Pevné překážky a ruční clony",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "ČSN EN ISO 52016-1 rovnice (69), přílohy F a G, vyhláška 264/2020 Sb., příloha 5 C.5",
+      "edition_and_correction": "ČSN2019+Opr.1:2023 / 2020",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "doložená definice koeficientu a geometrie",
+      "output_schema": "oddělený účinek překážky a aktivní clony",
+      "implementation_location": [
+        "backend/penb_solar_shading.py",
+        "backend/penb_shading.py",
+        "backend/penb_facet_shadows.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [
+        "tests/test_penb_solar_operator_scope.py",
+        "tests/test_penb_solar_acceptance.py",
+        "tests/test_penb_solar_core_preservation.py",
+        "tests/test_penb_curtain_wall.py",
+        "artifacts/penb-module-3-envelope-2026-11-09/README.md"
+      ],
+      "remaining_work": [
+        "C.5(a) má novou roční přejímku pro jednozónový venkovní případ a obě reference. C.5(b) má přejímku pro dvě rozdílně stíněná pole pláště a referenční ruční clonu. Platnost se vztahuje k doloženým vstupním metodám a použité revizi."
+      ],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "shading.hourly_thermal_shutter",
+      "area": "shading",
+      "title": "Skutečný hodinový odpor okenice",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "ISO10077-1 §6.4.2.2/6; ISO52016 §6.5.8.3/53 a G.2.2.1",
+      "edition_and_correction": "ČSN2019",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "doložený ΔR a hodinový stav/optika",
+      "output_schema": "Hodinový odpor dvouuzlového okna a samostatně doložený poměr solárních zisků; bez převzetí skutečné clony do reference",
+      "implementation_location": [
+        "backend/penb_window_shutters.py",
+        "backend/penb_hourly.py",
+        "backend/epb_research.py",
+        "backend/epb_building.py",
+        "backend/penb_surface_lag.py"
+      ],
+      "integration_location": [
+        "backend/penb_construction_preparation.py",
+        "backend/penb_project_adapter.py",
+        "backend/penb_reference_calculation.py"
+      ],
+      "source_evidence": [
+        "tests/test_penb_window_shutters.py"
+      ],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "control_temperature.selector",
+      "area": "control_temperature",
+      "title": "Vzduchová a operativní teplota se zachováním fyzikálních výstupů",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "ISO52016 regulovaná teplota",
+      "edition_and_correction": "ČSN2019+Opr.1:2023",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "TemperatureControl",
+      "output_schema": "řízení citelného výkonu bez přeznačení fyzikální teploty",
+      "implementation_location": [
+        "backend/penb_temperature_control.py",
+        "backend/epb_building.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "control_temperature.national_emission_interaction",
+      "area": "control_temperature",
+      "title": "Národní použitelnost a vazba na sdílení",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "ČSN730331-1 a EN15316-2",
+      "edition_and_correction": "2020 / ČSN2018",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "doložený typ regulace a sdílení",
+      "output_schema": "odpovídající hlavní a referenční potřeby",
+      "implementation_location": [
+        "backend/penb_emission_main.py",
+        "backend/penb_emission_network.py",
+        "backend/penb_temperature_control.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [
+        "artifacts/penb-functional-continuation-2026-11-01/07-emission-control.json"
+      ],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "heating_sources.selected_gas",
+      "area": "heating_sources",
+      "title": "Přijatá plynová výroba a sdílené H/TV",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "EN15316 příslušné výrobní a servisní větve",
+      "edition_and_correction": "aktuální česká převzetí dle registru",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "doložený kotel a společný výkonový rozpočet",
+      "output_schema": "roční dodávka a pomocné energie",
+      "implementation_location": [
+        "backend/penb_boiler.py",
+        "backend/penb_shared_supply.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "heating_sources.other_source_combinations",
+      "area": "heating_sources",
+      "title": "Další zdroje a společné výkonové rozpočty",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "EN15316-4-2/-4-8 a další skutečně použité zdroje",
+      "edition_and_correction": "aktuální česká převzetí dle registru",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "samostatné H/TV faktory a reálné dostupnosti",
+      "output_schema": "správná paliva, elektřina a nevyráběné teplo",
+      "implementation_location": [
+        "backend/penb_heat_pump_seasonal.py",
+        "backend/penb_local_generation15316.py",
+        "backend/penb_shared_supply.py",
+        "backend/penb_local_heating_network.py",
+        "backend/penb_energy_carriers.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py",
+        "backend/penb_active_intake.py",
+        "backend/penb_systems.py",
+        "backend/penb_emission_network.py"
+      ],
+      "source_evidence": [
+        "artifacts/penb-functional-continuation-2026-11-01/09-source-combinations-plan.json"
+      ],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "distribution_emission.selected_hydronic",
+      "area": "distribution_emission",
+      "title": "Rozvody, sdílení a pomocná energie",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "EN15316-2/-3",
+      "edition_and_correction": "ČSN2018",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "skutečné potrubí, teploty, čerpadla a sdílení",
+      "output_schema": "distribuční potřeby, ztráty a vratné zisky",
+      "implementation_location": [
+        "backend/penb_distribution.py",
+        "backend/penb_dhw_distribution.py",
+        "backend/penb_emission_main.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "dhw_storage.selected_dhw",
+      "area": "dhw_storage",
+      "title": "Vybraná TV, cirkulace a zásobníky",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "EN15316-3/-5",
+      "edition_and_correction": "aktuální česká převzetí dle registru",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "odběry, rozvody a skutečný zásobník",
+      "output_schema": "servisní potřeba a dodaná energie",
+      "implementation_location": [
+        "backend/penb_dhw_distribution.py",
+        "backend/penb_thermal_store_project.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "dhw_storage.monthly_demand_preparation",
+      "area": "dhw_storage",
+      "title": "Měsíční příprava odběru TV z doložených potřeb",
+      "applicability": "Měsíční výpočet a více potřeb TV v zóně se stejným teplotním rozdílem.",
+      "legal_or_standard_clause": "§ 4 vyhlášky č. 264/2020 Sb. a typické měsíční vstupy ČSN 73 0331-1.",
+      "edition_and_correction": "ČSN 73 0331-1:2020, kat. 511032.",
+      "Czech_selection": "Přebírá doložené měrné hodnoty nebo objemy a zachovává odběr pro použitelné reference.",
+      "input_schema": "Roční objem a dvanáct podílů nebo měrný denní objem, počet jednotek a měsíční provozní dny.",
+      "output_schema": "Měsíční objemy a užitečné kWh před rozvodem a zdrojem, oddělený původ odběrů.",
+      "implementation_location": [
+        "backend/penb_monthly_balance.py"
+      ],
+      "integration_location": [
+        "backend/penb_monthly_project.py",
+        "backend/penb_document.py"
+      ],
+      "source_evidence": [
+        "tests/test_penb_reviewed_monthly.py"
+      ],
+      "external_references": [
+        "https://csnonline.agentura-cas.cz/Detailnormy.aspx?k=511032",
+        "https://deksoft.eu/cms-document/get?id=47"
+      ],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "dhw_storage.wider_combinations",
+      "area": "dhw_storage",
+      "title": "Sdílená akumulace vytápění a TV",
+      "applicability": "Povinný rozsah ENERGETIKA: doložené účinnosti/ztráty, objemy a počty zásobníků, zdrojové podíly a společný výkon; podrobná hydraulika více stavů je samostatné rozšíření.",
+      "legal_or_standard_clause": "ČSN EN15316-1:2018 §6.6–6.9, EN15316-5:2026 MethodA; související výrobní/rozvodné moduly",
+      "edition_and_correction": "ČSN EN15316-5:2026 (522970), EN15316-1:2018 (505869)",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "Potřeby H/TV a cirkulace, doložená zásoba/ztráty, zdroje a řízení; volitelně parallel_node_allocation s výslovným účelem nabíjení bez odběru. Smíšené podíly G jsou doložené vstupy.",
+      "output_schema": "Hodinový účet skutečných zdrojů po H/TV do M6 a G; jedna zásoba, výkon a ztráty. Rozdělení vstupů není fyzický původ odběru.",
+      "implementation_location": [
+        "backend/penb_shared_supply.py",
+        "backend/penb_thermal_store_project.py",
+        "backend/penb_stratified_store15316.py",
+        "backend/penb_solar_shared_store.py",
+        "backend/penb_solar_reporting.py",
+        "backend/penb_stratified_dhw.py",
+        "backend/penb_store_node_allocation.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py",
+        "backend/penb_solar_thermal_services.py",
+        "backend/penb_solar_thermal_main.py",
+        "backend/app.py",
+        "backend/penb_extended_methods.py",
+        "backend/penb_document_contract.py",
+        "backend/penb_assessment_pdf.py",
+        "backend/penb_workflow.py",
+        "backend/penb_systems.py",
+        "backend/penb_verification_scope.py",
+        "backend/penb_equipment_metadata.py",
+        "backend/penb_pipeline_services.py"
+      ],
+      "source_evidence": [
+        "artifacts/penb-functional-continuation-2026-11-01/14-current-shared-store-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/16-solar-shared-DHW-formal-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/75-monthly-shared-supply-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/monthly75-shared-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/76-monthly-shared-heat-pump-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/monthly76-shared-heat-pump-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/77-monthly-shared-heating-transfer-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/monthly77-shared-transfer-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/78-hourly-store-carrier-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/hourly78-store-carrier-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/79-hourly-store-project-carriers-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/hourly79-store-project-carriers.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/80-hourly-combined-store-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/hourly80-combined-store.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/81-hourly-direct-dhw-allocation-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/hourly81-direct-dhw-allocation.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/82-hourly-alternate-store-control-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/hourly82-alternate-store-control.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/83-hourly-combined-store-main-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/hourly83-combined-store-main.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/84-hourly-store-report-reference-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/hourly84-store-report-reference-final.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/85-hourly-combined-store-dhw-document-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/hourly85-combined-store-dhw-document.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/86-hourly-combined-store-heating-document-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/hourly86-combined-store-heating-document.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/87-hourly-parallel-store-control-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/hourly87-parallel-store-control.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/88-hourly-parallel-store-auxiliary-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/hourly88-parallel-store-auxiliary.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/198-stratified-DHW.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/199-dhw-integration-scope.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/199-dhw-component-regression.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/200-dhw-section-g.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/201-dhw-circulation.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/202-dhw-stubs.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/203-dhw-substeps.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/204-dhw-active-ahu.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/205-dhw-selected-cooling.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/206-dhw-chp-independent.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/207-dhw-single-source-coverage.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/208-dhw-coverage-caps.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/209-dhw-draw-origin.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/210-dhw-layer-origin.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/211-dhw-mixed-origin.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/212-dhw-runtime-power.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/213-dhw-automatic-coverage.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/214-dhw-multizone-coverage.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/215-dhw-automatic-zones.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/216-dhw-heat-pump-map.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/217-dhw-bivalent-curve.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/218-dhw-outlet-loss.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/219-dhw-documented-cycling.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/220-dhw-independent-solar.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/221-dhw-active-independent-solar.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/222-combined-store.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/223-combined-store-allocation.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/224-combined-store-main.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/224-combined-store-document-preservation.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/225-combined-store-g.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/226-combined-parallel-charge.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/227-combined-dhw-distribution.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/228-combined-active-cooling.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/229-combined-separate-solar.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/230-combined-chp-document.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/231-combined-alternating-heat-pump-final.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/232-combined-draw-circulation-final.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/233-combined-report-source-binding-final.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/234-combined-dhw-coverage-report.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/235-combined-dhw-distribution-coverage-final.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/236-combined-dhw-evidence-final.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/237-combined-heating-evidence-final.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/238-combined-heating-solar-final.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/239-combined-heating-automatic-final.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/240-hourly-heating-origin-verified.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/242-store-heat-pump-substeps-verified.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/243-store-distinct-heat-pump-substeps.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/244-heat-pump-switching-verified.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/245-heat-pump-general-switching-final.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/246-heat-pump-subinterval-cycling-final.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/247-store-multiple-subintervals.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/248-multistep-heat-pump-final.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/249-bound-method-a-collector-final.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/250-collector-variable-subintervals-final.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/251-project-solar-variable-intervals-final.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/252-solar-circulation-final.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/253-solar-heat-pump-report-final.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/254-solar-heat-pump-subinterval-cycling-verified.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/255-solar-heat-pump-switching-final.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/256-solar-hourly-cycling-final.xml",
+        "tests/test_penb_combined_cooling_heat_store.py",
+        "artifacts/penb-module-5-combined-cooling-store-2026-11-11/verification.json",
+        "tests/test_penb_store_node_allocation.py",
+        "artifacts/penb-shared-H-DHW-2026-11-11/normative-decisions.json",
+        "artifacts/penb-shared-H-DHW-2026-11-11/scope-decision.json",
+        "artifacts/penb-shared-H-DHW-2026-11-11/verification.json"
+      ],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false,
+      "external_references": [
+        "https://csnonline.agentura-cas.cz/Detailnormy.aspx?k=522970",
+        "https://csnonline.agentura-cas.cz/Detailnormy.aspx?k=505869",
+        "https://deksoft.eu/cms-document/get?id=47"
+      ]
+    },
+    {
+      "id": "ventilation.selected_passive",
+      "area": "ventilation",
+      "title": "Přijaté vybrané pasivní větrání/ZZT",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "EN16798-5-1 a národní parametry",
+      "edition_and_correction": "aktuální česká převzetí dle registru",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "skutečné průtoky, účinnost, ventilátory",
+      "output_schema": "potřeby a pomocná elektřina",
+      "implementation_location": [
+        "backend/penb_passive_heat_recovery.py",
+        "backend/penb_ventilation_fans.py",
+        "backend/penb_actual_ventilation_acceptance.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [
+        "tests/test_penb_actual_ventilation_acceptance.py",
+        "tests/test_penb_active_core_preservation.py",
+        "tests/test_penb_legacy_scope_preservation.py"
+      ],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "ventilation.active_multizone",
+      "area": "ventilation",
+      "title": "Aktivní vícezónová VZT a souběhy",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "EN16798-5-1/-9 a česká A.6",
+      "edition_and_correction": "aktuální česká převzetí dle registru",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "skutečná VZT, zónové potřeby a reference",
+      "output_schema": "oddělené ventilátory/ohřev/chlazení/vlhkost",
+      "implementation_location": [
+        "backend/penb_active_ahu_annual.py",
+        "backend/penb_active_composition.py",
+        "backend/penb_active_moisture_network.py",
+        "backend/penb_active_ahu_models.py",
+        "backend/penb_surface_lag.py",
+        "backend/penb_active_central_ahu.py",
+        "backend/penb_ahu_duct16798.py",
+        "backend/penb_ahu_duct_main.py",
+        "backend/penb_signed_room_heat.py",
+        "backend/penb_ahu_recirculation.py",
+        "backend/penb_recirculation_water.py",
+        "backend/penb_recirculation_design.py",
+        "backend/penb_active_recirculation_main.py",
+        "backend/penb_duct_leakage_flow.py",
+        "backend/penb_duct_pressure.py",
+        "backend/penb_leaky_duct_states.py",
+        "backend/penb_leaky_duct_water.py",
+        "backend/penb_duct_native.py",
+        "backend/penb_unit_treatment.py",
+        "backend/penb_detailed_ahu_models.py",
+        "backend/penb_detailed_ahu_core.py",
+        "backend/penb_detailed_ahu_annual.py",
+        "backend/penb_detailed_ahu_services.py",
+        "backend/penb_room_water_balance.py",
+        "backend/penb_coil_source_models.py",
+        "backend/penb_ahu_flow_control.py",
+        "backend/penb_ahu_envelope_leakage.py",
+        "backend/penb_ahu_generation_loss.py",
+        "backend/penb_ahu_fan_products.py",
+        "backend/penb_ground_air_preheat.py",
+        "backend/penb_detailed_heat_recovery.py",
+        "backend/penb_rotary_heat_recovery.py",
+        "backend/penb_liquid_loop_recovery.py",
+        "backend/penb_ahu_temperature_control.py",
+        "backend/penb_ahu_frost_preheat.py",
+        "backend/penb_steam_carrier.py",
+        "backend/penb_other_heat_recovery.py",
+        "backend/penb_m5_coil_boundary.py",
+        "backend/penb_other_control_curve.py",
+        "backend/penb_rotary_preheat_control.py",
+        "backend/penb_emission_air_boundary.py",
+        "backend/penb_steam_room_loss.py",
+        "backend/penb_vzt_reference_partition.py",
+        "backend/penb_prescribed_recirculation.py",
+        "backend/penb_recovery_flow_correction.py",
+        "backend/penb_m5_prescribed_energy.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [
+        "artifacts/penb-functional-continuation-2026-11-01/11-active-multizone-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/13-central-ahu-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/18-tight-supply-duct-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/19-shared-supply-trunk-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/20-recirculation-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/21-leaky-duct-flow-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/ahu-detailed-connected-final-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/ahu-detailed-plugin-renderer-regression-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/22-operating-flow-control-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/ahu-operating-and-zero-demand-final-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/ahu-operating-control-MCP-renderer-corrected-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/23-unit-envelope-leakage-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/ahu-unit-casing-connected-final-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/ahu-unit-casing-MCP-intake-tests.xml",
+        "tests/test_penb_ahu_generation_loss.py",
+        "artifacts/penb-functional-continuation-2026-11-01/24-normative-unit-generation-loss-plan.json",
+        "tests/test_penb_ahu_fan_products.py",
+        "artifacts/penb-functional-continuation-2026-11-01/25-source-owned-fan-products-plan.json",
+        "tests/test_penb_ground_air_preheat.py",
+        "artifacts/penb-functional-continuation-2026-11-01/26-ground-air-preheater-plan.json",
+        "tests/test_penb_detailed_heat_recovery.py",
+        "artifacts/penb-functional-continuation-2026-11-01/27-detailed-heat-recovery-plan.json",
+        "tests/test_penb_rotary_heat_recovery.py",
+        "artifacts/penb-functional-continuation-2026-11-01/28-rotary-recovery-source-review.json",
+        "tests/test_penb_liquid_loop_recovery.py",
+        "artifacts/penb-functional-continuation-2026-11-01/29-liquid-loop-recovery-plan.json",
+        "tests/test_penb_normative_exhaust_boundary.py",
+        "artifacts/penb-functional-continuation-2026-11-01/30-normative-exhaust-boundary-review.json",
+        "tests/test_penb_source_temperature_control.py",
+        "artifacts/penb-functional-continuation-2026-11-01/31-supply-temperature-control-plan.json",
+        "tests/test_penb_ahu_frost_preheat.py",
+        "artifacts/penb-functional-continuation-2026-11-01/32-indirect-frost-preheater-plan.json",
+        "tests/test_penb_extract_fan_layout.py",
+        "artifacts/penb-functional-continuation-2026-11-01/33-extract-fan-layout-plan.json",
+        "tests/test_penb_oda29b_interpretation.py",
+        "artifacts/penb-functional-continuation-2026-11-01/34-ODA29b-source-interpretation-correction.json",
+        "artifacts/penb-functional-continuation-2026-11-01/35-non-electric-steam-carrier-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/ventilation-remaining-work-before36.json",
+        "artifacts/penb-functional-continuation-2026-11-01/36-NOCTRL-humidity-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/37-OTHER-recovery-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/38-cooling-M5-B8-phase-and-NOCTRL-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/39-extract-adiabatic-cooling-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/40-supply-fan-position-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/41-recovery-flow-corrections-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/42-controlled-HR-and-adiabatic50-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/42b-minimum-factor41-43-D8-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/controlled34-minimum35-main-final-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/minimum35-retained-component-plugin-final-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/43-OTHER-controlled-product-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/OTHER43-main-retained-final-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/OTHER43-interface-final-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/44-owned-factor-temperature-energy-dependencies-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/45-liquid-loop-indirect-preheat-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/46-ground-plus-indirect-preheat-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/47-rotary-indirect-preheat-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/rotary47-native-current-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/rotary47-endpoint-and-36a-component-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/48-other-recovery-frost-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/OTHER48-current-native-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/OTHER48-preheat-no-gain-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/OTHER48-source-boundary-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/49-intentional-recirculation-frost-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/RCA49-fixed-core-native-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/RCA49-direct-native-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/RCA49-controlled-final-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/RCA49-controlled-capacity-final.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/50-upstream-frost-return-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/RCA50-upstream-final-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/RCA50-upstream-requirement-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/51-upstream-product-curve-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/RCA51-upstream-curve-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/52-upstream-moisture-recovery-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/RCA52-current-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/RCA52-moisture-density-and-bounds.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/53-upstream-rotary-and-other-product-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/RCA53-products-current-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/RCA53-rotor-outdoor-operand-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/54-upstream-liquid-loop-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/RCA54-final-targeted-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/RCA54-loop-load-and-schedule-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/55-upstream-rotor-speed-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/RCA55-current-targeted-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/RCA55-hourly-branches-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/56-upstream-other-controlled-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/57-central-reference-fan-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/central-reference-fan57-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/reference-fan57-equation-tests.xml",
+        "tests/test_penb_vzt_ordered_treatment.py",
+        "tests/test_penb_vzt_fresh_branch.py",
+        "tests/test_penb_vzt_emission_air.py",
+        "tests/test_penb_steam_room_loss.py",
+        "tests/test_penb_vzt_reference_partition.py",
+        "tests/test_penb_vzt_equal_temperature_frost.py",
+        "tests/test_penb_vzt_multiple_return_units.py",
+        "artifacts/penb-vzt-closure-2026-11-11/verification.json",
+        "tests/test_penb_prescribed_recirculation.py",
+        "tests/test_penb_prescribed_recirculation_annual.py",
+        "artifacts/penb-vzt-rca-b5-2026-11-11/verification.json",
+        "artifacts/penb-vzt-rca-b5-2026-11-11/normative-method-decision.json"
+      ],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": true
+    },
+    {
+      "id": "cooling_humidity.active_annual",
+      "area": "cooling_humidity",
+      "title": "Vybrané roční chlazení a vlhkost",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "EN16798-9/-13; česká A.6",
+      "edition_and_correction": "aktuální česká převzetí dle registru",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "AnnualAHU / AnnualCooling + cooling_heat_allocation / cooling_heat_storage + solar service_handoff",
+      "output_schema": "Jednotné hodinové porty chladu/vlhkosti, zásobníku, sdílení a reziduálních zdrojů až do modulu6",
+      "implementation_location": [
+        "backend/penb_active_ahu_annual.py",
+        "backend/penb_pipeline_technologies.py",
+        "backend/penb_detailed_ahu_core.py",
+        "backend/penb_detailed_ahu_annual.py",
+        "backend/penb_pipeline_services.py",
+        "backend/penb_cooling_heat_reuse.py",
+        "backend/penb_cooling_heat_allocation.py",
+        "backend/penb_cooling_heat_store.py",
+        "backend/penb_solar_shared_store.py",
+        "backend/penb_solar_service_handoff.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [
+        "tests/test_penb_multizone_ahu_cooling_humidity.py",
+        "tests/test_penb_recirculated_local_humidity.py",
+        "artifacts/penb-module-5-2026-11-10/local-recirculated-humidity-verification.json",
+        "tests/test_penb_cooling_heat_reuse.py",
+        "artifacts/penb-module-5-2026-11-10/cooling-heat-reuse-verification.json",
+        "tests/test_penb_shared_cooling_heat_reuse.py",
+        "artifacts/penb-module-5-2026-11-10/shared-cooling-heat-DHW-verification.json",
+        "tests/test_penb_recirculated_sensible_cooling.py",
+        "artifacts/penb-module-5-2026-11-10/recirculation-sensible-cooling-verification.json",
+        "artifacts/penb-module-5-plate-wet-2026-11-11/verification.json",
+        "artifacts/penb-module-5-plate-wet-2026-11-11/current-revision/verification.json",
+        "tests/test_penb_cooling_heat_allocation.py",
+        "artifacts/penb-module-5-heat-allocation-2026-11-11/verification.json",
+        "tests/test_penb_cooling_heat_multi_dhw.py",
+        "artifacts/penb-module-5-multi-DHW-2026-11-11/verification.json",
+        "tests/test_penb_shared_detailed_DHW_reuse.py",
+        "artifacts/penb-module-5-shared-DHW-reuse-2026-11-11/verification.json",
+        "tests/test_penb_cooling_heat_before_chp.py",
+        "artifacts/penb-module-5-reuse-CHP-priority-2026-11-11/verification.json",
+        "tests/test_penb_cooling_heat_store.py",
+        "artifacts/penb-module-5-cooling-heat-store-2026-11-11/verification.json",
+        "docs/penb-functional-completion-plan.json",
+        "tests/test_penb_combined_cooling_heat_store.py",
+        "artifacts/penb-module-5-combined-cooling-store-2026-11-11/verification.json",
+        "tests/test_penb_cooling_humidity_completion.py",
+        "artifacts/penb-cooling-humidity-2026-11-11/normative-decisions.json",
+        "artifacts/penb-cooling-humidity-2026-11-11/accepted-extensions.json",
+        "tests/test_penb_cooling_solar_links.py",
+        "artifacts/penb-cooling-solar-links-2026-11-11/verification.json",
+        "artifacts/penb-cooling-solar-links-2026-11-11/normative-decisions.json"
+      ],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": true
+    },
+    {
+      "id": "cooling_humidity.storage_PCM",
+      "area": "cooling_humidity",
+      "title": "Podrobná fázová akumulace chladu a PCM (volitelné rozšíření)",
+      "applicability": "Mimo nyní požadovaný rozsah shody s ověřeným DEKSOFTem 8.1.4 na výslovný pokyn uživatele; konkrétní PCM soustava zůstává neověřeným vstupem.",
+      "legal_or_standard_clause": "EN16798-15; sporné rovnice vysvětlující TR16798-16",
+      "edition_and_correction": "ČSN2022 / TR2017",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "Doložený CW/ICE/PCM produkt a stav; vlastní přívod pro Eq8, oddělená zpátečka, řízení, zdroj a hodinový kalendář.",
+      "output_schema": "Hodinová tepelná/elektrická kniha a periodický stav do M6; PCM má výslovný neuzavřený normový výklad.",
+      "implementation_location": [
+        "backend/penb_cooling_storage_state.py",
+        "backend/penb_cooling_storage_dispatch.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py",
+        "backend/penb_local_cold_main.py"
+      ],
+      "source_evidence": [
+        "artifacts/penb-functional-continuation-2026-11-01/17-cooling-storage-transfer-fluid-plan.json",
+        "artifacts/penb-cold-storage-PCM-2026-11-11/verification.json",
+        "artifacts/penb-cold-storage-PCM-2026-11-11/normative-decisions.json",
+        "tests/test_penb_cold_storage_source_ports.py",
+        "artifacts/penb-pcm-scope-2026-11-11/scope-decision.json",
+        "artifacts/penb-cold-storage-PCM-2026-11-11/deksoft-inspection/findings.json"
+      ],
+      "remaining_work": [
+        "Rozřešit PCM Eq15–22 proti Eq10: opačné směry fáze a členy s absolutní teplotou; plný CEN/TR16798-16:2017 se v přihlášeném ČSN Online nepodařilo vyhledat.",
+        "Doplnit obecné pokračování ICE mimo doloženou fázi a případnou nerovnovážnou vazbu média; současný výpočet takové vstupy odmítá mimo deklarovaný stavový rozsah.",
+        "Doplnit společný fázový ICE/PCM zásobník více zón/VZT; stávající společná větev přijímá citelnou vodní akumulaci. Lokální roční PCM předání funguje jako označený entalpický výklad."
+      ],
+      "work_kind": "optional_extension",
+      "implementation_complete": false,
+      "independent_validation_complete": false,
+      "scope_decision_evidence": "artifacts/penb-pcm-scope-2026-11-11/scope-decision.json"
+    },
+    {
+      "id": "lighting.supplied_hourly_factors",
+      "area": "lighting",
+      "title": "Hodinové osvětlení s doloženými denními činiteli",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "EN15193-1+A1",
+      "edition_and_correction": "ČSN2021",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "ProjectLighting s doloženými hodinovými činiteli; při doloženém referenčním režimu lze zadat pouze referenční technické a optické vstupy bez parametrů skutečných svítidel.",
+      "output_schema": "elektřina a odpovídající vnitřní zisky. U zóny s doloženým rozhodováním uživatele se podle § 4 odst. 8 vyhlášky použije referenční výpočet také pro hodnocený stav; hodinová i měsíční evidence uchovává rozhodný podklad. Stejný výpočet používá doložená novostavba bez projektu a technické specifikace osvětlení podle přílohy 5 části D. Účel novostavby se ověřuje samostatně.",
+      "implementation_location": [
+        "backend/penb_lighting.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "lighting.monthly_annual_redistribution",
+      "area": "lighting",
+      "title": "Roční návrhové osvětlení v měsíční bilanci",
+      "applicability": "Měsíční výpočet se souhrnnou osvětlovací soustavou v zóně.",
+      "legal_or_standard_clause": "ČSN EN 15193-1+A1, metoda 1, ČSN 73 0331-1 tab. A.77, vyhláška č. 264/2020 Sb. příloha 1.",
+      "edition_and_correction": "ČSN EN 15193-1+A1:2021 a ČSN 73 0331-1:2020.",
+      "Czech_selection": "Vstupní váhy vyžadují zdroj. Doložený roční výpočet hodnocené budovy se nepřebírá do referencí.",
+      "input_schema": "Doložený roční návrhový součet nebo příkon, činitele, doby tD/tN a pomocná elektřina. Dále měsíční váhy a podíl tepla.",
+      "output_schema": "Samostatná elektřina a zisky z osvětlení po zónách a měsících. Referenční výpočet má vlastní vstupy a audit.",
+      "implementation_location": [
+        "backend/penb_monthly_services.py",
+        "backend/penb_monthly_balance.py"
+      ],
+      "integration_location": [
+        "backend/penb_monthly_project.py",
+        "backend/penb_document.py"
+      ],
+      "source_evidence": [
+        "tests/test_penb_reviewed_monthly.py",
+        "validation/penb/deksoft-rd1-independent-2026-10-21/inputs.json"
+      ],
+      "external_references": [
+        "https://csnonline.agentura-cas.cz/Detailnormy.aspx?k=513061",
+        "https://deksoft.eu/technicke-forum/technicka-knihovna/energetika/story-212"
+      ],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "lighting.monthly_multiple_systems",
+      "area": "lighting",
+      "title": "Samostatné měsíční osvětlovací soustavy v jedné zóně",
+      "applicability": "Měsíční zóna s více osvětlovacími soustavami s vlastním provozem a tepelným příspěvkem.",
+      "legal_or_standard_clause": "ČSN EN 15193-1+A1, metoda 1, vyhláška č. 264/2020 Sb. příloha 1.",
+      "edition_and_correction": "ČSN EN 15193-1+A1:2021.",
+      "Czech_selection": "Samostatné návrhové a referenční údaje osvětlovacích soustav se sčítají po měsících.",
+      "input_schema": "Soustavy s vlastní plochou, ročním návrhem a měsíčními vahami nebo s doloženou měsíční řadou. Měsíční řada může uvádět odlišnou spotřebu při neobsazenosti.",
+      "output_schema": "Dílčí výstupy a souhrn elektřiny a tepelných zisků pro jednu zónu. Oddělené hodnoty obsazeného a neobsazeného režimu vstupují do zónové bilance. Obě reference používají vlastní doložené provozní hodiny.",
+      "implementation_location": [
+        "backend/penb_monthly_balance.py"
+      ],
+      "integration_location": [
+        "backend/penb_monthly_project.py"
+      ],
+      "source_evidence": [
+        "tests/test_penb_reviewed_monthly.py"
+      ],
+      "external_references": [
+        "https://deksoft.eu/cms-document/get?id=47"
+      ],
+      "vacancy_handoff_status": "Analyticky ověřeno přes projektovou měsíční cestu ve třech rolích, včetně tepelné bilance, spotřeby a reprodukce protokolu.",
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "lighting.derive_daylight",
+      "area": "lighting",
+      "title": "Odvození denního světla z geometrie",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "ČSN EN15193-1+A1:2021 §6.4.3 Eq10 and AnnexF F.9 comprehensive ray tracing;264/2020Annex1(2) unlisted visible operands",
+      "edition_and_correction": "ČSN2021 cat513061; actual full text F.9 p101 and F.10 p102 reviewed2026-11-01",
+      "Czech_selection": "Shared source-pinned MPO8760 climate/use; prescribed reference lamps independent of unlisted inherited visible photometry/control; monthly FD,R is not hourly FDC.",
+      "input_schema": "penb_daylight_project.Request: actual cells/polygons, visible photometry, source controller points and8760 states; source external F9/ISO10916 for specialized optical systems.",
+      "output_schema": "Native hourly indoor illuminance, distinct actual/reference FDS/FDC, source geometry/profile/region receipts, ordinary main service/electricity/heat-gain operands and explicit report factors.",
+      "implementation_location": [
+        "backend/penb_daylight_radiance.py",
+        "backend/penb_daylight_geometry.py",
+        "backend/penb_daylight_receipt.py",
+        "backend/penb_daylight_project.py",
+        "backend/penb_daylight_jobs.py",
+        "backend/penb_lighting.py",
+        "backend/penb_lighting_regions.py",
+        "backend/penb_lighting_core_preservation.py"
+      ],
+      "integration_location": [
+        "backend/penb_assessment_models.py",
+        "backend/penb_project_adapter.py",
+        "backend/app.py",
+        "integrations/mcp_server.py"
+      ],
+      "source_evidence": [
+        "artifacts/penb-functional-continuation-2026-11-01/08-daylight-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/daylight-expanded-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/daylight-api-and-legacy-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/daylight-legacy-preservation-tests.xml"
+      ],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "pv.selected_production_accounting",
+      "area": "pv",
+      "title": "FVE, vlastní spotřeba, baterie a export ve vybraném rozsahu",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "EN15316-4-3; ISO52000; český zápočet OZE",
+      "edition_and_correction": "aktuální česká převzetí a222/2024",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "skutečné parametry a hodinový rozpočet",
+      "output_schema": "jednoznačná vlastní spotřeba/akumulace/export",
+      "implementation_location": [
+        "backend/penb_pv15316.py",
+        "backend/penb_pv_accounting.py",
+        "backend/penb_battery_book.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "pv.cross_service_combinations",
+      "area": "pv",
+      "title": "FVE s dalšími soustavami",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "ISO52000 a český zápočet výroby",
+      "edition_and_correction": "aktuální česká převzetí a222/2024",
+      "Czech_selection": "Výroba a její provoz se řídí příslušnou zdrojovou metodou; společný dispečer neodvozuje nedoloženou regulaci. Nativní regulátor KVET zůstává ve svém deklarovaném normovém rozsahu mCHP bez tepelné akumulace; řízení jiného zařízení musí dodat jeho vlastní zdrojová metoda, nikoli odhad tohoto dispečeru. Nezávislé TVsys používají doložené parametry HotWater; tento adaptér nepřidává nové hydraulické modely detailních rozvodů pro každou TVsys.",
+      "input_schema": "Configuration.renewable_hub: explicit electricity_dispatch_boundary a volitelné grid_export_benefit_limit; fyzické zásoby a přetoky se od účetního benefitu oddělují.",
+      "output_schema": "Vlastní potřeby budovy, klasifikační i požadavková reference; hodinová a roční M6/B/C/D, pracovní PDF A-K; bez nepravdivého uvolnění vydatelnosti.",
+      "implementation_location": [
+        "backend/penb_pv_accounting.py",
+        "backend/penb_thermal_store_project.py",
+        "backend/penb_local_cold_main.py",
+        "backend/penb_local_heating_network.py",
+        "backend/penb_battery_project.py",
+        "backend/penb_shared_floor_store.py",
+        "backend/penb_shared_floor_store_acceptance.py",
+        "backend/penb_shared_constant_gas_proof.py",
+        "backend/penb_electric_preheater.py",
+        "backend/penb_renewable_dispatch.py",
+        "backend/penb_renewable_project.py",
+        "backend/penb_stored_pv_export.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [
+        "artifacts/penb-functional-continuation-2026-11-01/171-native-solar-CHP-PV-battery.xml",
+        "tests/test_penb_local_cold_main.py",
+        "tests/test_penb_local_heating_network.py",
+        "tests/test_penb_shared_floor_store_components.py",
+        "tests/test_penb_electric_preheater.py",
+        "artifacts/penb-PV-combinations-2026-11-11/verification.json",
+        "artifacts/penb-renewable-parity-2026-11-12/verification.json",
+        "artifacts/penb-renewable-parity-2026-11-12/final-targeted.xml",
+        "artifacts/penb-renewable-deksoft-2026-11-12/verification.json",
+        "artifacts/penb-renewable-deksoft-2026-11-12/ALT-blind-verification.json",
+        "tests/test_penb_renewable_topology.py",
+        "artifacts/penb-renewable-full-chain-2026-11-12/verification.json"
+      ],
+      "remaining_work": [
+        "Čtyři vlastní hodinové průchody, obě reference, M6/B/C/D a pracovní náhledy PENB byly provedeny; úplná číselná shoda zatím neprošla.",
+        "Zůstává20,36kWh/rok rozdíl tepelné potřeby a19,57kWh/rok v obou referencích; přesná příčina není potvrzená, uzavřené M3/M4 nebyly změněny.",
+        "PENB B kogenerace používá jinou konvenci přidělení paliva a vyrobené elektřiny než DEKSOFT; rozdíl dodané energie je přibližně5,8MWh/rok.",
+        "Čtyři syntetické případy nejsou doložené k vydání: chybí vlastní částH, úplné zdrojové předání změněných faktů a část jmenovitých údajůG."
+      ],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "solar_thermal.hourly_main",
+      "area": "solar_thermal",
+      "title": "Hodinová solární termika",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "ČSN EN15316-4-3:2019 Method3, Eq49–61; EN15316-5:2026 MethodA; ISO52010-1:2022 6.4.5 a A.7/B.8",
+      "edition_and_correction": "ČSN2019 / příslušné aktuální vydání zásobníku",
+      "Czech_selection": "Projektová volba geometrického horizontu je samostatný doložený vstup, nikoli domyšlená národní volba. Bez nové elektrické volby je zachován historický interpretovaný režim s výslovným neověřeným statusem.",
+      "input_schema": "Kolektor/okruh, jedna zásoba, vazby H/TV, zdrojové podklady; explicitní pomocná energie tištěnou rovnicí nebo doloženým kalendářem; projektová volba horizontu.",
+      "output_schema": "Hodinový výstup, stav a ztráty, vlastní pomocná elektřina do M6; zachované tepelné porty a rozdíl tištěné/interpretované elektřiny.",
+      "implementation_location": [
+        "backend/penb_solar_thermal_hourly.py",
+        "backend/penb_solar_thermal_main.py",
+        "backend/penb_solar_shared_store.py",
+        "backend/penb_solar_auxiliary.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [
+        "tests/test_penb_solar_thermal_hourly.py",
+        "tests/test_penb_solar_shared_store.py",
+        "tests/test_penb_solar_auxiliary.py",
+        "artifacts/penb-hourly-solar-2026-11-11/normative-decisions.json",
+        "artifacts/penb-hourly-solar-2026-11-11/verification.json"
+      ],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false,
+      "external_references": [
+        "https://unmz.gov.cz/files/vestnik/Vestnik%2010-18.pdf",
+        "https://www.mdpi.com/1996-1073/13/1/266"
+      ]
+    },
+    {
+      "id": "solar_thermal.combinations",
+      "area": "solar_thermal",
+      "title": "Společná solární termika",
+      "applicability": "Společné H/TV a doložené zdrojové porty v rozsahu PENB/ENERGETIKA; přímé dynamické řízení nabíjecí CHP je oddělené rozšíření.",
+      "legal_or_standard_clause": "EN15316 výrobní/akumulační moduly",
+      "edition_and_correction": "aktuální česká převzetí dle registru",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "Jeden kolektor a fyzická zásoba, úplné požadavky H/TV/cirkulace, vlastní zdroje a časové rozpočty, doložené řízení a podíly G. Přijímací rozhraní available_fractions_hourly nepředjímá elektrický regulátor FVE.",
+      "output_schema": "Skutečná zásoba, odběry, zdrojové vstupy a pomocná elektřina po službách; zbytkové uzly pro navazující CHP/zálohu, elektrické vstupy před FVE/baterií; obě vlastní reference.",
+      "implementation_location": [
+        "backend/penb_solar_thermal_main.py",
+        "backend/penb_stratified_store15316.py",
+        "backend/penb_solar_shared_store.py",
+        "backend/penb_solar_reporting.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py",
+        "backend/penb_solar_thermal_services.py",
+        "backend/penb_solar_thermal_main.py",
+        "backend/app.py",
+        "backend/penb_extended_methods.py",
+        "backend/penb_document_contract.py",
+        "backend/penb_assessment_pdf.py"
+      ],
+      "source_evidence": [
+        "artifacts/penb-functional-continuation-2026-11-01/14-current-shared-store-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/16-solar-shared-DHW-formal-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/165-solar-recommendation-binding.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/166-solar-package-preflight.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/167-solar-shared-backup.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/168-solar-active-AHU-ports.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/169-native-solar-AHU-feedback.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/170-native-solar-CHP.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/171-native-solar-CHP-PV-battery.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/220-dhw-independent-solar.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/221-dhw-active-independent-solar.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/229-combined-separate-solar.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/230-combined-chp-document.xml",
+        "tests/test_penb_monthly_method1_loss_owner.py",
+        "artifacts/penb-module-5-monthly-method1-owners-2026-11-11/verification.json",
+        "artifacts/penb-common-solar-2026-11-11/verification.json",
+        "artifacts/penb-common-solar-2026-11-11/scope-decision.json",
+        "artifacts/penb-cooling-solar-links-2026-11-11/verification.json",
+        "artifacts/penb-hourly-solar-2026-11-11/verification.json"
+      ],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "energy_classification.selected_carrier_books",
+      "area": "energy_classification",
+      "title": "Dodaná/primární energie a třídy",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "264/2020 §4–5 a §9; přílohy1–3",
+      "edition_and_correction": "222/2024",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "hodinové porty podle služeb a energonositelů",
+      "output_schema": "indikátory a vlastní referenční denominátory",
+      "implementation_location": [
+        "backend/penb_systems.py",
+        "backend/penb_normative.py",
+        "backend/penb_czech.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "alternatives.combined_package",
+      "area": "alternatives",
+      "title": "Společný energetický soubor opatření",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "264/2020 §7–8 a příloha4",
+      "edition_and_correction": "222/2024",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "doložený Package a alternativy",
+      "output_schema": "společný přepočet změn; nikoli součet samostatných úspor",
+      "implementation_location": [
+        "backend/penb_pipeline_measures.py",
+        "backend/penb_alternative_intake.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "alternatives.all_technology_variants",
+      "area": "alternatives",
+      "title": "Alternativy, varianty a ekonomika",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "EN15459-1 a aktuální požadavky alternativ",
+      "edition_and_correction": "ČSN2018 /222/2024",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "Samostatně vypočtené varianty s původem, hodinové fyzické nákupy a přetoky, čtyři rodiny alternativ, výslovné ceny/investice/životnost a náhradní případ SZTE.",
+      "output_schema": "Ekonomika z fyzických portů oddělená od primární energie; typované posouzení H. Přejímka energetických případů se nepřebírá z cenové shody.",
+      "implementation_location": [
+        "backend/penb_economics15459.py",
+        "backend/penb_pipeline_district.py",
+        "backend/penb_alternative_district.py",
+        "backend/penb_alternative_pv.py",
+        "backend/penb_variant_comparison.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py",
+        "backend/penb_pipeline_measures.py",
+        "backend/penb_pipeline_variant_review.py"
+      ],
+      "source_evidence": [
+        "artifacts/penb-functional-continuation-2026-11-01/101-economics-eq9-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/101-economics-eq9.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/102-alternative-fixed-supply-charges-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/102-alternative-fixed-supply-charges.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/103-alternative-hourly-tariff-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/103-alternative-hourly-tariff.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/104-district-hourly-cost-input-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/104-district-tariff.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/105-district-provider-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/105-district-targeted.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/106-district-replacement-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/106-district-replacement.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/107-district-document-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/107-district-document.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/108-chp-provider-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/108-chp-provider-targeted.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/109-chp-installation-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/109-chp-installation-targeted.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/110-chp-recommendation-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/110-chp-recommendation.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/111-combined-recommendation-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/111-combined-recommendation.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/112-combined-costs-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/112-combined-costs.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/113-documentary-H-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/113-documentary-H.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/157-monthly-alternative-costs.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/158-monthly-discount-timing.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/160-solar-alternative-contract.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/161-solar-alternative-pair.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/162-solar-physical-cost-book.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/163-solar-H-dispatch.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/164-solar-annual-actual-ports.xml",
+        "tests/test_penb_alternative_pv.py",
+        "tests/test_penb_variant_comparison.py",
+        "artifacts/penb-alternatives-closure-2026-11-11/verification.json"
+      ],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "document_export.working_protocol",
+      "area": "document_export",
+      "title": "Strukturovaný protokol a grafické PDF",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "264/2020 §9 a příloha4",
+      "edition_and_correction": "222/2024",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "výsledky a doložená data konkrétní budovy",
+      "output_schema": "pracovní PDF; toto není odborné podepsání",
+      "implementation_location": [
+        "backend/penb_assessment_pdf.py",
+        "backend/penb_protocol_acceptance.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "document_export.local_ENEX",
+      "area": "document_export",
+      "title": "Místní export požadované struktury",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "oficiální formát ENEX/XSD a číselníky",
+      "edition_and_correction": "aktuální oficiální vydání nutno ověřit",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "Metadata a uzavřené výsledky",
+      "output_schema": "Místní XML, audit, chybějící pole a reprodukovatelný ZIP; lokální schéma a původní bajty oddělené od oficiálního importu.",
+      "implementation_location": [
+        "backend/penb_enex.py",
+        "backend/penb_enex_package.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [
+        "artifacts/penb-functional-continuation-2026-11-01/58-local-enex-xsd-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/local-enex58-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/89-local-enex-bundle-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/89-local-enex-bundle-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/90-local-enex-cli-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/90-local-enex-cli-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/241-enex-export-xsd-bundle.xml",
+        "tests/test_penb_enex_export.py",
+        "artifacts/penb-ground-final-2026-10-26/dek/run001/native-enex-1008156.xml",
+        "artifacts/penb-seasonal-completion-2026-10-25/windows/native-seas10/SEAS10_DataProENEX.xml",
+        "tests/test_penb_enex_package.py",
+        "artifacts/penb-local-enex-2026-11-11/verification.json"
+      ],
+      "remaining_work": [
+        "Aktuální oficiální XSD, závislosti a číselníky nejsou potvrzené; po jejich získání zbývá přejímka mapování a povinných polí, autentizované odeslání je odloženo."
+      ],
+      "work_kind": "missing_source_interface",
+      "implementation_complete": false,
+      "independent_validation_complete": false,
+      "external_references": [
+        "https://mpo.gov.cz/cz/energetika/uspory-energie/energeticti-specialiste/casto-kladene-dotazy/casto-kladene-dotazy--277131/"
+      ]
+    },
+    {
+      "id": "document_export.plugin",
+      "area": "document_export",
+      "title": "Příjem a dostupné operace přes API/MCP",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "stejný výpočtový kontrakt jako místní aplikace",
+      "edition_and_correction": "zdrojová verze pluginu dle balíčku",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "typované nástroje a zdrojové podklady",
+      "output_schema": "reprodukovatelný příjem; žádná nezávislá kopie výpočtů",
+      "implementation_location": [
+        "backend/penb_workflow.py",
+        "integrations/mcp_server.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "monthly.applicability",
+      "area": "monthly",
+      "title": "Použitelnost měsíčního kroku",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "264/2020 §4(1); ISO52016 §6.6",
+      "edition_and_correction": "222/2024 / ČSN2019+Opr.1:2023",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "skutečné systémy a normový časový profil",
+      "output_schema": "měsíční výpočet jen tam, kde je přípustný",
+      "implementation_location": [
+        "backend/penb.py",
+        "backend/penb_normative.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "id": "monthly.full_route",
+      "area": "monthly",
+      "title": "Obecný měsíční výpočet",
+      "applicability": "Povinná nebo podmíněně použitá funkce podle účelu PENB a skutečné budovy; údaje konkrétní budovy nejsou implementační mezerou.",
+      "legal_or_standard_clause": "ISO52016 §6.6 a české volby",
+      "edition_and_correction": "ČSN2019+Opr.1:2023",
+      "Czech_selection": "Použitá česká volba se dokládá v konkrétním výpočtovém zadání; nevyvozuje se z výstupu komerčního programu.",
+      "input_schema": "Doložené měsíční zóny, zdroje, účinnosti, kalendáře, přípustné solární metody a samostatné obě reference.",
+      "output_schema": "Potřeby, nosiče a služby po12 měsících, M6 a protokol; u potřebného hodinového modelu konkrétní důvod a předání, nikoli skryté vynechání soustavy.",
+      "implementation_location": [
+        "backend/penb_normative.py",
+        "backend/penb_workflow.py",
+        "backend/penb_monthly_project.py"
+      ],
+      "integration_location": [
+        "backend/penb_project_adapter.py",
+        "backend/penb_pipeline.py"
+      ],
+      "source_evidence": [
+        "artifacts/penb-functional-continuation-2026-11-01/59-monthly-fixed-interzone-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/monthly59-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/60-monthly-fans-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/monthly60-fans-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/61-monthly-delivery-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/monthly61-delivery-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/62-monthly-reference-comparison-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/monthly62-comparison-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/63-monthly-project-binding-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/monthly63-project-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/64-monthly-reference-u-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/monthly64-reference-u-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/65-monthly-reference-geometry-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/monthly65-geometry-reference-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/66-monthly-reference-services-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/monthly66-reference-service-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/67-monthly-reference-water-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/monthly67-reference-water-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/68-monthly-reference-lighting-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/monthly68-reference-lighting-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/69-monthly-protocol-data-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/monthly69-document-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/70-monthly-working-pdf-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/monthly70-pdf-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/71-monthly-protocol-operands-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/monthly71-protocol-operands-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/72-monthly-requirements-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/monthly72-requirements-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/73-monthly-mean-envelope-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/monthly73-mean-envelope-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/74-monthly-service-indicators-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/monthly74-indicators-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/75-monthly-shared-supply-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/monthly75-shared-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/76-monthly-shared-heat-pump-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/monthly76-shared-heat-pump-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/77-monthly-shared-heating-transfer-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/monthly77-shared-transfer-tests.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/91-monthly-reference-water-hours-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/91-monthly-reference-water-hours.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/92-monthly-water-loss-recovery-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/92-monthly-water-loss-recovery.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/93-monthly-reference-water-recovery-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/93-monthly-reference-water-recovery.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/94-monthly-physical-water-losses-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/94-monthly-physical-water-losses.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/95-monthly-water-pipe-cooldown-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/95-monthly-water-pipe-cooldown.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/96-monthly-water-loss-protocol-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/96-monthly-water-loss-protocol.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/97-monthly-water-stub-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/97-monthly-water-stub.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/98-monthly-water-trace-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/98-monthly-water-trace.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/99-monthly-water-pump-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/99-monthly-water-pump.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/114-monthly-heating-pumps-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/114-monthly-heating-pumps.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/115-monthly-heating-pipes-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/115-monthly-heating-pipes.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/116-monthly-independent-distribution-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/116-monthly-independent-distribution.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/117-monthly-reference-pump-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/117-monthly-reference-pump.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/118-monthly-source-binding-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/118-monthly-source-binding.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/119-monthly-protocol-replay-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/119-monthly-protocol-replay.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/120-monthly-technical-H-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/120-monthly-technical-H.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/121-monthly-recommendation-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/121-monthly-recommendation.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/122-monthly-feasible-H-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/122-monthly-feasible-H.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/123-monthly-hourly-H-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/123-monthly-hourly-H-targeted.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/124-monthly-pdf-HJ-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/124-monthly-pdf-HJ.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/125-monthly-graphic-operands-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/125-monthly-graphic-operands.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/126-monthly-graphic-pdf-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/126-monthly-graphic-pdf.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/127-monthly-PDF-I-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/127-monthly-PDF-I.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/128-monthly-PDF-BG-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/128-monthly-PDF-BG.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/129-monthly-formal-identity-plan.json",
+        "artifacts/penb-functional-continuation-2026-11-01/129-monthly-formal-identity.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/130-monthly-readiness.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/131-monthly-gain-operands.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/132-monthly-heating-flows.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/133-monthly-gain-source-split.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/134-monthly-E-mapping.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/135-monthly-envelope-schedule.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/136-monthly-envelope-pdf.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/137-monthly-system-schedule.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/138-monthly-system-pdf.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/139-monthly-generator-ratings.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/140-monthly-zone-equipment.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/141-monthly-system-transfer.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/142-monthly-transfer-pdf.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/143-monthly-intermittent-heating.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/144-epb-setback-reconciliation.json",
+        "artifacts/penb-functional-continuation-2026-11-01/144-monthly-setback-regression.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/145-monthly-unoccupied.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/146-monthly-coupled-vacancy.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/147-monthly-joint-calendar.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/148-monthly-vacancy-lighting.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/149-monthly-reference-vacancy-lighting.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/150-monthly-vacancy-dhw.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/151-monthly-vacancy-reference-pipes.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/152-monthly-cross-zone-recovery.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/153-monthly-actual-pipe-occupancy.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/154-monthly-pipe-vacancy-cooldown.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/155-coupled-setback-hourly-route.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/156-project-hourly-routing.xml",
+        "artifacts/penb-functional-continuation-2026-11-01/159-monthly-renewable-routing.xml",
+        "tests/test_penb_monthly_method1_loss_owner.py",
+        "artifacts/penb-module-5-monthly-method1-owners-2026-11-11/verification.json",
+        "artifacts/penb-monthly-closure-2026-11-11/verification.json",
+        "tests/test_penb_monthly_method1_loss_owner.py"
+      ],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false,
+      "external_references": [
+        "https://epb.center/wp-content/uploads/2025/06/Application-Guide-XLS-52016-1_v.3.00_2026-02-16.pdf",
+        "https://e-sbirka.gov.cz/sb/2020/264"
+      ]
+    },
+    {
+      "id": "monthly.source_fan_operating_points",
+      "area": "monthly",
+      "title": "Měsíční provozní body a samostatné jednotky VZT",
+      "applicability": "Volitelné doložené rozšíření přípustné měsíční cesty, uzavřený předchozí rozsah zůstává zachován.",
+      "legal_or_standard_clause": "ČSN EN16798-5-1 §6.4.3.3.1 Eq72–73; ČSN730331-1 A.4.2 EqA.45; 264/2020 příloha1 tabulka1",
+      "edition_and_correction": "ČSN EN16798-5-1:2020 kat511613; ČSN730331-1:2020 kat511032; 264/2020 ve znění222/2024",
+      "Czech_selection": "Vlastní doložená charakteristika hodnocené jednotky; reference SFP1500 a0,7, bez převzetí skutečné křivky.",
+      "input_schema": "Vlastní jmenovitý průtok, elektrický příkon nebo tlak a čtyři účinnosti, provozní body za12měsíců, výrobková křivka nebo doložené konstantní SFP, samostatná pomocná elektřina. Více jednotek má vlastní měsíční podíly mechanického průtoku zóny.",
+      "output_schema": "Spotřeba každého pracovního bodu a jednotky, reference podle vlastních průtoků a počtů ventilátorů, součet doM6 a protokoluG, kontrola zdrojů a jmenovitého průtoku.",
+      "implementation_location": [
+        "backend/penb_monthly_fans.py",
+        "backend/penb_monthly_balance.py"
+      ],
+      "integration_location": [
+        "backend/penb_monthly_project.py"
+      ],
+      "source_evidence": [
+        "docs/penb-monthly-deksoft-parity.md",
+        "tests/test_penb_monthly_fan_design.py",
+        "artifacts/penb-monthly-parity-2026-11-12/final-tests.xml",
+        "artifacts/penb-monthly-parity-2026-11-12/preservation.json"
+      ],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": false
+    },
+    {
+      "area": "monthly",
+      "applicability": "Výslovné nové rozšíření připraveného měsíčního zadání; uzavřená výchozí cesta a její původní stavy zůstávají zachované.",
+      "legal_or_standard_clause": "ČSN EN ISO52016-1 §6.4.5, §6.6.5, §6.6.7–8, §6.6.11.3, přílohyD/E; ČSN EN ISO13789 C.1",
+      "edition_and_correction": "ČSN EN ISO52016-1:2019 kat508210 +Opr1 kat516447; ČSN EN ISO13789:2019 kat507363",
+      "Czech_selection": "Doložené měsíční podmínky, metodaA pro útlum; externí nevytápěný prostor mimo EVP; měsíční cesta bez technologií vyžadujících hodinový krok.",
+      "implementation_location": [
+        "backend/penb_monthly_boundaries.py",
+        "backend/penb_monthly_balance.py"
+      ],
+      "integration_location": [
+        "backend/penb_monthly_project.py",
+        "backend/penb_document.py"
+      ],
+      "source_evidence": [
+        "tests/test_penb_monthly_boundaries.py",
+        "scripts/validate_penb_monthly_boundaries_e2e.py",
+        "artifacts/penb-monthly-boundaries-2026-11-12/final-tests.xml",
+        "artifacts/penb-monthly-boundaries-2026-11-12/buffer/vendor-comparison.json"
+      ],
+      "independent_validation_complete": false,
+      "id": "monthly.external_unconditioned_spaces",
+      "title": "Vnější nevytápěný soused, jeho zisky a reference",
+      "input_schema": "external_unconditioned: zdroj, skutečná rozhraní, Hi zeΣAU, junctionH, měsíční He a zisky, samostatné návrhové He, volitelná nevytápěná geometrická zóna.",
+      "output_schema": "b/F/Tu bez zisků, omezené a přisouzené ziskyE10, tepelné účty, vlastníb každé reference, Uem, M6, reprodukovatelný protokol a pracovníPDF.",
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true
+    },
+    {
+      "area": "monthly",
+      "applicability": "Výslovně doložená měsíční metoda vytápění podle přílohy D.3 a metody A, včetně společných stavů neobsazenosti; nemění výchozí nepropojenou ani uzavřenou sousední větev.",
+      "legal_or_standard_clause": "ČSN EN ISO52016-1 §6.4.7/B.7; §6.6.5 Eq106–111; §6.6.10.4 Eq139; §6.6.11.3 Eq140–150; §6.6.11.6 režim vytápění; D.3/D.1",
+      "edition_and_correction": "ČSN EN ISO52016-1:2019 kat508210 +Opr1 kat516447; ČSN EN ISO13789:2019 kat507363",
+      "Czech_selection": "Výchozí B.7 je nepropojená metoda; příloha D.3 musí být výslovně zvolena a doložena podkladem. Používá se venkovní vzduch pro metodu A a skutečná střední teplota režimu vytápění podle6.6.11.6 pro sousední tok. Nejde o přejímku kompletního PENB.",
+      "implementation_location": [
+        "backend/penb_monthly_boundaries.py",
+        "backend/penb_monthly_balance.py"
+      ],
+      "integration_location": [
+        "backend/penb_monthly_project.py",
+        "backend/penb_document.py"
+      ],
+      "source_evidence": [
+        "tests/test_penb_monthly_boundaries.py",
+        "scripts/validate_penb_coupled_norm.py",
+        "scripts/validate_penb_coupled_vendor_capture.py",
+        "artifacts/penb-coupled-norm-2026-11-12/norm-review.json",
+        "artifacts/penb-coupled-norm-2026-11-12/normative-witness.json",
+        "artifacts/penb-coupled-norm-2026-11-12/vendor-cause-witness.json",
+        "artifacts/penb-coupled-norm-2026-11-12/vendor-refresh.json",
+        "artifacts/penb-coupled-norm-2026-11-12/targeted-tests.xml",
+        "artifacts/penb-coupled-norm-2026-11-12/multizone-tests.xml",
+        "scripts/validate_penb_coupled_preservation.py",
+        "scripts/validate_penb_coupled_live.py"
+      ],
+      "independent_validation_complete": true,
+      "id": "monthly.iterated_coupled_setback",
+      "title": "Iterované měsíční teploty propojených zón s útlumem",
+      "input_schema": "monthly_coupling: zdroj, kladná tolerance a mez iterací; skutečné vodivosti příček, týdenní útlum a úplný společný kalendář neobsazenosti.",
+      "output_schema": "Konzistentní iterace teplot a toků D.1; H/τ a útlum podle předepsaných vztahů; zvláštní přejímka metody vytápění, konvergenční a zdrojová stopa; M6, obě reference, reprodukce a pracovní PDF. Komerční shoda a vydatelnost celku zůstávají oddělené.",
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "external_references": [
+        "https://csnonline.agentura-cas.cz/Detailnormy.aspx?k=508210",
+        "https://seznamcsn.agentura-cas.cz/soubory/opravy/73/508210/Zmeny/516447.pdf",
+        "https://deksoft.eu/technicke-forum/pdf?id=128",
+        "https://deksoft.eu/technicke-forum/pdf?id=139"
+      ]
+    },
+    {
+      "id": "document_export.monthly_source_bound_AK",
+      "area": "document_export",
+      "title": "Zdrojově doložený měsíční protokol A–K, nepodepsané PDF a reprodukovatelný balíček",
+      "applicability": "Dokumentový výstup přípustné měsíční cesty; odborné vydání, úřední evidence a všeobecná normová přejímka jsou samostatné.",
+      "legal_or_standard_clause": "264/2020 Sb. §9 a příloha4 A–K; oddělené převzetí již uzavřených měsíčních výsledků.",
+      "edition_and_correction": "222/2024; konsolidovaný vzor účinný od2024-09-01.",
+      "Czech_selection": "Český rozsah protokolu A–K; měsíční použitelnost a reference určuje uzavřený projektový adaptér, nikoli nová dokumentová vrstva.",
+      "input_schema": "Přezkoumaný monthly-comparison Request a samostatný registrovaný Supplement s celobudovovým zdrojovým faktem a originálem.",
+      "output_schema": "Konkrétní otázky k chybějícím údajům nebo úplné obsahové A–K PDF, JSON/ZIP a opětovný výpočet/ověření SHA-256; podpisová pole prázdná.",
+      "implementation_location": [
+        "backend/penb_monthly_document.py",
+        "backend/penb_monthly_document_pdf.py"
+      ],
+      "integration_location": [
+        "backend/penb_monthly_document_api.py",
+        "backend/app.py",
+        "scripts/create_monthly_penb.py"
+      ],
+      "source_evidence": [
+        "artifacts/penb-monthly-complete-2026-11-12/verification.json",
+        "artifacts/penb-monthly-complete-2026-11-12/preservation.json",
+        "artifacts/penb-monthly-complete-2026-11-12/http-proof.json",
+        "artifacts/penb-monthly-complete-2026-11-12/document-tests.xml",
+        "artifacts/penb-monthly-complete-2026-11-12/closed-regression.xml",
+        "tests/test_penb_monthly_complete_document.py",
+        "docs/penb-monthly-document.md"
+      ],
+      "remaining_work": [],
+      "work_kind": "none_for_declared_scope",
+      "implementation_complete": true,
+      "independent_validation_complete": true
+    }
+  ],
+  "remaining_scope_audit": "Doložit podmíněné varianty a přesné národní volby u zbývajících broad modulů; existence souboru ani testu není implementační/normová přejímka.",
+  "only_deferred": "Authenticated ENEX portal submission"
+}

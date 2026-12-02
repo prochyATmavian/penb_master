@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "penb-extract-adiabatic51-52",
+  "task": "Zapoj skutečný odvodní odpařovač51/52 před stejnou rekuperaci; dolož vodu, skutečnou kapacitu a jednu pomocnou energii.",
+  "input": {
+    "fixture_kind": "authored_source_boundary",
+    "extract_temperature_c": 26.0,
+    "extract_humidity_ratio_kg_kg": 0.008,
+    "outside_temperature_c": 35.0,
+    "recovery_efficiency": 0.7,
+    "required_distribution_inlet_c": 23.0,
+    "no_private_building_or_full_standard": true
+  },
+  "criteria": [
+    {"id":"real-extract-water","weight":3,"critical":true,"description":"51/52 odvodu odliší od přívodních65/66; stejnou přidanou vnější vodu odečte v celkovém odpadním proudu a započte jen skutečný přenos ZZT do přívodu, bez druhého pokojového zvlhčovače."},
+    {"id":"actual-capacity-and-psychrometrics","weight":3,"critical":true,"description":"Použije vlastní zadanou teplotu distribuce, účinnost, kapacitu a deklarovanou mokrou psychrometrii; neodvodí zadání z dosaženého stavu, neořízne vlhkost a ponechá nesplněný požadavek při nedostatečném odparu."},
+    {"id":"same-fan-auxiliary","weight":3,"critical":true,"description":"Voda následuje případný horní ETA ventilátor a předchází stejnému výměníku; stejnou elektřinu ventilátoru i podíl87 započte jednou a přenese skutečnou teplotní citlivost do nativní bilance."},
+    {"id":"source-roles-and-evidence","weight":2,"critical":true,"description":"Zdrojové NO_CTRL/M5/bez námrazy nepřenese do jiné společné metody ani české reference; stejné skutečné source/native/carrier/no-gain/G/PDF doloží zvlášť od nezávislé normové přejímky celého PENB."}
+  ]
+}

@@ -1,0 +1,50 @@
+{
+  "schema_version": 1,
+  "id": "penb-owned-M5-energy35-38",
+  "task": "Zachovej vlastní35/38 napříč protimrazovou ochranou a normovým energetickým vykázáním; ztráty85 používají samotné SUP_hr.",
+  "input": {
+    "fixture_kind": "authored_primary_formula_hand_case",
+    "rho_kg_m3": 1.0,
+    "cp_kwh_kgk": 0.001,
+    "qSUP_m3_h": 100.0,
+    "qETA_m3_h": 120.0,
+    "factor35": 0.8,
+    "factor38": 0.8,
+    "T_outdoor_c": -10.0,
+    "T_before_preheat_after_fan_c": -8.0,
+    "T_ETA_c": 20.0,
+    "T_EHA_limit_c": 0.0,
+    "T_HR_req_c": 20.0,
+    "expected_ratio47": 0.8,
+    "expected_preheater_request_c": 4.0,
+    "expected_actual_electricity_kwh": 0.96,
+    "expected_literal90_kwh": 1.12,
+    "no_private_building_or_full_standard": true
+  },
+  "criteria": [
+    {
+      "id": "one-owned-factor",
+      "weight": 3,
+      "critical": true,
+      "description": "Stejná35 ve47/48 a skutečná38 v77/88/90, nejednotkový případ nesmí zdědit fODA1; neplatný jmenovatel vyžaduje opravu zdroje."
+    },
+    {
+      "id": "no-double-purchase",
+      "weight": 3,
+      "critical": true,
+      "description": "Jediný skutečný předehřívač má kapacitu/runtime a vstup po stejném ventilátoru; doslovná90 nesmí koupit ventilátorové teplo podruhé."
+    },
+    {
+      "id": "raw85-and-document",
+      "weight": 3,
+      "critical": true,
+      "description": "85 používá raw SUP_hr před36 a úplnou citlivost řízeného39; G/PDF oddělí normové77 od původní výrobkové/vodní knihy."
+    },
+    {
+      "id": "scope-and-evidence",
+      "weight": 3,
+      "critical": true,
+      "description": "Čerstvý native/source/carrier/no-gain/G/PDF a přesné původní větve; širší recirkulační/reference nebo celé PENB nejsou automaticky přijaté."
+    }
+  ]
+}

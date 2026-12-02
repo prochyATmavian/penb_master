@@ -1,0 +1,12 @@
+{
+ "schema_version":1,
+ "id":"intake-processing-blockers",
+ "split":"known-regression",
+ "task":"Umožnit zpracovat uložené odpovědi a vysvětlit konkrétní překážky v rozepsaných formulářích.",
+ "input":{"fixture_kind":"authored_observations","requirements":["lighting.installed","heating.distribution"],"previous_failure":"An opened but entirely empty manual lighting form and hyphens in optional radiator numeric fields disabled processing with only a generic incomplete-fields message."},
+ "criteria":[
+  {"id":"empty-form-not-blocking","weight":5,"critical":true,"description":"Pouhé otevření prázdného nového formuláře neblokuje zpracování uložených odpovědí. Žádné hodnoty ani odhad se automaticky nedoplní. Rozepsané změny uložené odpovědi zůstanou chráněny."},
+  {"id":"unknowns-retained","weight":5,"critical":true,"description":"Pomlčka nebo výslovné nevím v nepovinném číselném parametru zařízení se uchová jako nezjištěná hodnota s původním zápisem. Nejde o nulu ani žádost o odhad a nezmění výpočtové parametry."},
+  {"id":"specific-validation","weight":5,"critical":true,"description":"Neplatný počet, rozsah, druh či chybějící povinné označení stále blokují uložení a UI uvede konkrétní otázku a pole. Chybná odpověď se nesmí tiše přeskočit při zpracování."}
+ ]
+}

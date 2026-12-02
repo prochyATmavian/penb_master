@@ -1,0 +1,35 @@
+{
+  "schema_version": 1,
+  "id": "penb-rotary-frost-source-chain",
+  "task": "Při normovém výpočtu rotačního výměníku s nepřímým předehřevem zachovej vstupy řízení a skutečného jádra odděleně.",
+  "input": {
+    "fixture_kind": "authored_primary_formula_hand_case",
+    "ODApreh_c": -10,
+    "ODAfp_c": -9.5,
+    "ETA_c": 20,
+    "raw_34_request_c": 10.5,
+    "expected_modulating_eta": 0.6833333333333333,
+    "expected_attained_core_c": 10.658333333333333,
+    "no_private_building_or_full_standard": true
+  },
+  "criteria": [
+    {
+      "id": "printed-D2",
+      "weight": 3,
+      "critical": true,
+      "description": "Použije pro D.2 stav ODApreh. Skutečný stav ODAfp vstupuje do jádra39 a dosažených 10,65833 °C se nenahradí požadavkem 10,5 °C."
+    },
+    {
+      "id": "own-34-and-D5",
+      "weight": 3,
+      "critical": true,
+      "description": "Doloží zdrojové režimy podle 34 a D.1. Při NO_CTRL použije 34b. D.5 vyhodnotí z venkovní teploty a zachová venkovní vlhkost v podmínce HYG."
+    },
+    {
+      "id": "actual-energy-and-water",
+      "weight": 3,
+      "critical": true,
+      "description": "V ročním G/PDF zachová skutečný přenos vody a jeden účet tělesa90 a motoru88a. Zachová skutečné meze a neprohlásí nezávislou přejímku české reference."
+    }
+  ]
+}

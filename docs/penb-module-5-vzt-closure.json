@@ -1,0 +1,89 @@
+{
+  "status": "closed",
+  "user_priority": "Finish entire VZT before any later module5 point",
+  "preserve": [
+    "Modules3/4",
+    "Accepted source, recovery, native thermal and storage equations"
+  ],
+  "items": [
+    {
+      "id": "VZT01",
+      "title": "Zapojení recirkulace, polohy ventilátorů a předúprava",
+      "requirement": "Missing supported physical compositions: do not override an already mixed state with raw weather; own actual flow and fan heat.",
+      "status": "accepted_for_explicit_input_contract",
+      "evidence": [
+        "tests/test_penb_vzt_fresh_branch.py",
+        "tests/test_penb_vzt_multiple_return_units.py",
+        "artifacts/penb-vzt-closure-2026-11-11/verification.json"
+      ],
+      "completed_scope": "Čerstvá větev před směšováním, skutečné polohy ventilátorů, OTHER, doložené netěsnosti skříně před ZZT/odbočkou a více skutečných recirkulačních jednotek."
+    },
+    {
+      "id": "VZT02",
+      "title": "Chladič B.8, zvlhčovač a pořadí ohřívače",
+      "requirement": "Complete the actual treatment chain and phase/water/heat cuts without removing capacity or controller checks.",
+      "status": "accepted_for_explicit_input_contract",
+      "evidence": [
+        "tests/test_penb_vzt_ordered_treatment.py",
+        "artifacts/penb-vzt-closure-2026-11-11/verification.json"
+      ],
+      "completed_scope": "Pořadí B.8 chladič/ohřívač/zvlhčovač pro páru i adiabatický odpar; dosažitelné množství vody respektuje skutečnou kapacitu ohřívače a konečné nasycení SUP."
+    },
+    {
+      "id": "VZT03",
+      "title": "Podrobné otopné prvky a aktivní VZT",
+      "requirement": "Joint M2 temperature correction with humidity/cooling: explicit ownership and independent hour-by-hour heat/account boundary.",
+      "status": "accepted_for_explicit_input_contract",
+      "evidence": [
+        "tests/test_penb_vzt_emission_air.py",
+        "artifacts/penb-vzt-closure-2026-11-11/verification.json"
+      ],
+      "completed_scope": "Ekvivalentní teplotní korekce emitorů zachová dosažený skutečný přívod a vlhkost; společný kotel přebírá potřeby jednou."
+    },
+    {
+      "id": "VZT04",
+      "title": "Referenční smíšené obytné/neobytné větve",
+      "requirement": "Separate lawful end-use/reference eligibility of shared physical devices, preserve one physical source and fan budget.",
+      "status": "accepted_for_explicit_input_contract",
+      "evidence": [
+        "tests/test_penb_vzt_reference_partition.py",
+        "artifacts/penb-vzt-closure-2026-11-11/verification.json"
+      ],
+      "completed_scope": "Nezávislé obytné/neobytné referenční proudy s účinností ZZT 0/30 %, společným průtokovým/jmenovitým rozpočtem ventilátorů a odděleným odvlhčováním η=0,65 od EER chlazení 2,7."
+    },
+    {
+      "id": "VZT05",
+      "title": "Vratné teplo parního zdroje",
+      "requirement": "Source-bound generation loss recipient and consistent sensible feedback, no inference from an unowned residual.",
+      "status": "accepted_for_explicit_input_contract",
+      "evidence": [
+        "tests/test_penb_steam_room_loss.py",
+        "artifacts/penb-vzt-closure-2026-11-11/verification.json"
+      ],
+      "completed_scope": "Doložená citelná ztráta parního zdroje vstupuje do skutečné zóny bez dalšího nákupu energie; pomocné teplo je podmnožinou již účtované elektřiny."
+    },
+    {
+      "id": "VZT06",
+      "title": "Normová přejímka a předání do modulu6",
+      "requirement": "Independent representative method/role gates, source equations/corrections, time/water/heat/electric carrier books; no Cartesian expansion.",
+      "status": "accepted",
+      "evidence": [
+        "artifacts/penb-vzt-closure-2026-11-11/recirculation38a.xml",
+        "artifacts/penb-vzt-closure-2026-11-11/recirculation-source-review.json",
+        "tests/test_penb_prescribed_recirculation.py",
+        "tests/test_penb_prescribed_recirculation_annual.py",
+        "artifacts/penb-vzt-rca-b5-2026-11-11/verification.json",
+        "artifacts/penb-vzt-rca-b5-2026-11-11/normative-method-decision.json"
+      ],
+      "verified_correction": "Printed38a retains minimum outdoor fraction at equal temperatures;58 affected tests passed, with an independent water/77/79 witness.",
+      "completed_scope": "FIX35b/VARIABLE35a + stejné B.5 průtoky25/26 a41/43; tištěné34/36b a skutečné38/39; nulové jádro, vlastní vodní řez, kapacita47/90 a konečné88b; hodnocená budova i obě reference do modulu6."
+    }
+  ],
+  "closure_rule": "All listed functional gaps resolved with source-grounded implementation and representative independent acceptance; do not label full closure from a subset. General solar/CHP/storage dispatch follows VZT after its demand/delivery/source boundary is accepted.",
+  "deferred_parallel_draft": "artifacts/penb-module-5-parallel-generation-2026-11-11/deferred-draft",
+  "no_subagents": true,
+  "full_VZT_closed": true,
+  "subsequent_module5_point_started": false,
+  "unresolved": [],
+  "closed_evidence": "artifacts/penb-vzt-rca-b5-2026-11-11/verification.json"
+}

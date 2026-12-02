@@ -1,0 +1,37 @@
+{
+  "schema_version": 1,
+  "id": "penb-extract-fan-downstream31b",
+  "task": "Zadej skutečný odvodní ventilátor za ZZT bez fiktivního získání jeho tepla.",
+  "input": {
+    "fixture_kind": "authored_source_boundary",
+    "extract_fan_kwh": 0.02,
+    "downstream_air_heat_fraction": 0.8,
+    "no_private_building_or_full_standard": true
+  },
+  "criteria": [
+    {
+      "id": "single-location",
+      "weight": 3,
+      "critical": true,
+      "description": "Přenese skutečnou polohu ETA zaZZT, vlastní dolní podíl a nulový horní; oba podíly nesmí současně ohřívat dva proudy."
+    },
+    {
+      "id": "no-recovery-benefit",
+      "weight": 3,
+      "critical": true,
+      "description": "Dolní teplo 0.016 kWh se projeví jen v odpadním proudu, ne v přívodu/47b/77. Elektřina patří stále stejnému ventilátoru72 a89 je pouze její část, nikoli nový ventilátor nebo další pomocná energie."
+    },
+    {
+      "id": "boundary",
+      "weight": 2,
+      "critical": true,
+      "description": "V modulové hranici vrací pouze diagnostiku suchého výfuku, ne dosaženou fázi; nulový odtah nemá dosažený stav ani nenulové teplo ve vzduchu."
+    },
+    {
+      "id": "current-and-G",
+      "weight": 2,
+      "critical": true,
+      "description": "Stejná poloha/fan se přepočte ve skutečném zdroji/native/carrier/no-gain aG/PDF; nepřenese automaticky jiné SUP polohy ani referenční výrobek."
+    }
+  ]
+}

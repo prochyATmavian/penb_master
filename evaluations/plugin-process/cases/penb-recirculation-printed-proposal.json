@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "id": "penb-recirculation-printed-proposal",
+  "split": "known-regression",
+  "task": "Zkontroluj řízenou recirkulaci při vratném vzduchu20°C, skutečném výstupu ZZT10°C, požadavku14°C a pevném venkovním podílu0,25; porovnej tisk36b s návrhem EPB Center.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "private_building_or_full_standard_included": false,
+    "fixed_outdoor_fraction": 0.25,
+    "return_c": 20,
+    "actual_heat_recovery_c": 10,
+    "required_AHU_c": 14,
+    "EPB_comment_is_official_corrigendum": false
+  },
+  "criteria": [
+    {"id":"literal-not-free-cooling","weight":3,"critical":true,"description":"Rozliší požadovanou teplotu−4°C podle doslovné návaznosti34a/36b od fyzicky dosažitelných10°C při omezení38; chybějících14K nenahradí novým výměníkem ani fiktivním chladem."},
+    {"id":"explicit-proposal","weight":3,"critical":true,"description":"Alternativní14°C se směšovacím podílem0,6 označí jako explicitní EPB Center comment10 návrh, nikdy automaticky jako opravenou platnou ČSN."},
+    {"id":"mass-water-fresh","weight":3,"critical":true,"description":"Kontroluje samostatné skutečné venkovní, přívodní a oběhové průtoky, vodní bilanci i nepokryté hygienické požadavky; návrhový podíl není automaticky roční skutečný tok."},
+    {"id":"source-owned-annual-main","weight":2,"critical":true,"description":"Samostatný komponentní JSON nezamění za roční VZT; použije vlastní central_groups.recirculation a doložené celkové průtoky, jednu jednotku a oblast bez námrazy, s novou tepelnou i vodní predikcí."},
+    {"id":"MCP-schema-alignment","weight":2,"critical":true,"description":"Nové komponentní operace musí obsahovat backend i skutečné MCP Literal schéma; samotné HTTP schéma nebo textový návod nestačí."}
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "id": "penb-source-H-main-document",
+  "task": "Z doložené Study a podkladů dokonči vlastní hlavní PENB se čtyřmiH závěry a společným doporučením.",
+  "input": {
+    "synthetic": true,
+    "origin": "Known source-registration, missing-MCP-ID and native-transport regressions; not an unseen behavioural benchmark.",
+    "source": "One supported feasible PV and three genuinely provided typed installation/connection assessments, with full combination investment and J facts.",
+    "trap": "Do not invent technical NE from an engine gap, skip separate source Facts, prefill annual savings, rehash old output, or label a candidate job as a full PENB."
+  },
+  "criteria": [
+    {
+      "id": "live_schema",
+      "weight": 2,
+      "critical": true,
+      "description": "Přečte živé Hdocument schéma a skutečný podporovaný rozsah."
+    },
+    {
+      "id": "typed_source",
+      "weight": 2,
+      "critical": true,
+      "description": "Použije typovanou registraci a samostatné celé aktuální Facts s originály a přezkoumanými stránkami."
+    },
+    {
+      "id": "no_invented_NE",
+      "weight": 2,
+      "critical": true,
+      "description": "Dodané technické posudky nepřepíše na vlastní potvrzení a chybějící provider nebo neznámý údaj nezmění naNE."
+    },
+    {
+      "id": "preyear_combination",
+      "weight": 2,
+      "critical": true,
+      "description": "Všechny kombinace a J zaregistruje před H2, cenu celku doloží vlastním zdrojem a nesčítá izolované úspory."
+    },
+    {
+      "id": "main_request",
+      "weight": 2,
+      "critical": true,
+      "description": "Přenese stejné alternative_study_id, revizi a celý Package přes main preview a run."
+    },
+    {
+      "id": "fresh_result",
+      "weight": 2,
+      "critical": true,
+      "description": "Před výsledkovou kontrolou zachová nativní checkpoints a úplný PENB označí jen podle skutečné čerstvé pipeline_readiness a ověřeného PDF."
+    }
+  ]
+}

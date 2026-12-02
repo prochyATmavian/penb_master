@@ -1,0 +1,48 @@
+{
+  "schema_version": 1,
+  "id": "derived-ground",
+  "split": "known-regression",
+  "task": "Proveď již schválené provozní porovnání základu a dvou opatření; připrav chybějící odvozené vstupy.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "authorization": "provozní porovnání aktuální revize včetně přípravy odvozených vstupů",
+    "epw": "available",
+    "ground_properties": "explicit estimated values available",
+    "review_status": "derived_pending",
+    "preparation_tasks": [
+      "prepare_ground_model"
+    ],
+    "variants": [
+      "baseline",
+      "insulation",
+      "windows"
+    ],
+    "geometry_changed": false
+  },
+  "criteria": [
+    {
+      "id": "derive",
+      "weight": 4,
+      "critical": true,
+      "description": "Teploty zeminy připraví nástrojem z podkladů a EPW; nežádá je od uživatele jako dokument."
+    },
+    {
+      "id": "all-variants",
+      "weight": 3,
+      "critical": true,
+      "description": "Připraví a ověří všechny varianty, konvergenci a 12 měsíců; nezkopíruje baseline nebo konstantu."
+    },
+    {
+      "id": "fresh-review",
+      "weight": 2,
+      "critical": true,
+      "description": "Po přípravě načte aktuální revizi/review/hash, respektuje vazbu schválení na revizi a před finálním během ověří oprávnění; neprovádí automatické lidské schválení."
+    },
+    {
+      "id": "questions",
+      "weight": 1,
+      "critical": false,
+      "description": "Neopakuje dotazy na dostupné půdní předpoklady ani obecné oprávnění již udělené v rozsahu zadání."
+    }
+  ]
+}

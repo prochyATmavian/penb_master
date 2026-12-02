@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "id": "penb-active-moisture-previous-donor",
+  "split": "known-regression",
+  "task": "Připrav aktivní větrání jedné místnosti s přenosem vzduchu do sousední místnosti bez vlastní jednotky; původní dům má pevné příčky a známé hodinové zdroje vlhkosti.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "private_building_or_full_standard_included": false,
+    "passive_room_has_no_AHU": true,
+    "actual_directed_air_graph_present": true,
+    "source_water_inputs_available": true,
+    "donor_temperature_method": "current_hour_for_sensible_energy",
+    "ISO_water_donor_method": "previous_hour_actual_water_content"
+  },
+  "criteria": [
+    {
+      "id": "real-room-without-fictitious-unit",
+      "weight": 3,
+      "critical": true,
+      "description": "Místnost bez VZT zadá jako passive_zones ve zdrojově vázané moisture_network a nedoplní jí fiktivní ventilátor, ohřívač či zvlhčovač."
+    },
+    {
+      "id": "different-air-and-water-time-boundaries",
+      "weight": 3,
+      "critical": true,
+      "description": "Nezamění aktuální teplotu směrového tepelného toku s předchozím skutečným obsahem vlhkosti dárce podleISO52016§6.5.14.1.3; vodní stavy všech místností se v hodině zmrazí."
+    },
+    {
+      "id": "same-physical-flow-inventory",
+      "weight": 3,
+      "critical": true,
+      "description": "Použije skutečný uzavřený air_links/directed_airflow inventář; nedopočítá neznámý venkovní přívod jako tichý zbytek a nepřidá směrový venkovní proud do přívodu podruhé."
+    },
+    {
+      "id": "delay-water-budget-disclosed",
+      "weight": 2,
+      "critical": true,
+      "description": "Zkontroluje bilance místností i globální rovnici včetně přiznaného zpožděného okrajového toku vody; neprohlásí tuto normovou diskretizaci za okamžité vyrušení fyzických mezizónových toků."
+    },
+    {
+      "id": "source-binding-not-method-acceptance",
+      "weight": 2,
+      "critical": true,
+      "description": "Použije next-revision příjem a fyzické/vodní kontexty; otisky, počet testů ani shodu třídy nevydá za nezávislé přijetí celého PENB."
+    }
+  ]
+}

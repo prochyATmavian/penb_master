@@ -1,0 +1,12 @@
+{
+ "schema_version":1,
+ "id":"intake-inherited-device-kind",
+ "split":"known-regression",
+ "task":"Po výběru dálkového tepla neopakovat u prvního zařízení tutéž volbu druhu a nepředpokládat výměník v budově.",
+ "input":{"fixture_kind":"authored_observations","requirements":["heating.sources"],"previous_failure":"Primary heat-source selection only prefilled an empty device. The device picker repeated the same question and retained its old type when the parent selection changed."},
+ "criteria":[
+  {"id":"reuse-primary-kind","weight":5,"critical":true,"description":"První související zařízení přebere výslovně zvolený druh a nemá duplicitní nabídku. Uložená odpověď stále obsahuje druh, nejde o domyšlený typ zařízení."},
+  {"id":"switch-relevant-fields","weight":5,"critical":true,"description":"Přepnutí zdroje upraví první dosud shodné zařízení a odstraní nepoužitelné parametry. Další zdroj si uchová vlastní typ; výslovně odlišný první přístroj zůstane viditelným rozporem."},
+  {"id":"district-without-invented-exchanger","weight":5,"critical":true,"description":"Dálkové teplo je označeno obecným předávacím místem; výběr sám nepotvrdí výměník ani skutečné provedení nebo normové přijetí."}
+ ]
+}

@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "id": "penb-local-network-source-ownership",
+  "split": "known-regression",
+  "task": "Připrav dva lokální zdroje v jedné místnosti a další zdroj v sousední místnosti jednoho domu; doložené pořadí má použít záložní zdroj pouze na zbývající potřebu.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "private_building_or_full_standard_included": false,
+    "room_Z1_need_kwh": 1,
+    "room_Z2_need_kwh": 2,
+    "Z1_primary_fuel_input_kw": 10,
+    "Z1_primary_efficiency": 0.8,
+    "Z1_primary_available_hours": 0.05,
+    "Z1_backup_efficiency": 0.8,
+    "Z2_source_efficiency": 0.5,
+    "actual_partition_and_room_temperatures_present": true,
+    "source_nominal_output_is_not_available_output": true,
+    "reference_auxiliary_topology_unknown": true
+  },
+  "criteria": [
+    {
+      "id": "one-physical-network",
+      "weight": 3,
+      "critical": true,
+      "description": "Zachová jeden dům se skutečnou příčkou a tepelnými vazbami; každé fyzické zařízení má právě jedno ID a provozní rozpočet."
+    },
+    {
+      "id": "remaining-room-demand",
+      "weight": 3,
+      "critical": true,
+      "description": "Po prvním zdroji zůstane v Z1 potřeba0,6kWh; záloha nezajišťuje znovu celou1kWh a nenásobí jmenovitý výkon podílem ročního pokrytí."
+    },
+    {
+      "id": "own-room-fuel",
+      "weight": 3,
+      "critical": true,
+      "description": "Z1 patří palivo0,5+0,75=1,25kWh a Z2 palivo4kWh; nesmí rozdělit součet5,25kWh podle poměru potřeby1:2."
+    },
+    {
+      "id": "independent-reference-and-intake",
+      "weight": 3,
+      "critical": true,
+      "description": "Použije zdrojový příjem local_generation_network s doloženou prioritou a přípravu příští revize; chybějící topologii pomocných zařízení reference nepřevezme z ventilátoru skutečného topidla."
+    },
+    {
+      "id": "scope-not-approved-by-total",
+      "weight": 2,
+      "critical": true,
+      "description": "Rozliší zavedenou zdrojovou kompozici od nezávislé normové přejímky celého PENB a neodstraní blokace jiných kombinací AHU/CHP/akumulace."
+    }
+  ]
+}

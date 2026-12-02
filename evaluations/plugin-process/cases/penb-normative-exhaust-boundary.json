@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "id": "penb-normative-exhaust-boundary",
+  "task": "Zvol zdrojovou hranici ZZT bez vydávání diagnostického suchého odhadu za fyzikální stav vnějšího výfuku.",
+  "input": {
+    "fixture_kind": "authored_source_boundary",
+    "before_c": 0,
+    "return_c": 20,
+    "return_water_kg_kg": 0.01,
+    "eta": 0.7,
+    "no_private_building_or_full_standard": true
+  },
+  "criteria": [
+    {
+      "id": "explicit-boundary",
+      "weight": 3,
+      "critical": true,
+      "description": "Rozliší původní suchou fyziku a výslovnou normative_M5_ports hranici; volbu nevydá za normové přijetí a neskrývá jí chyby výrobku."
+    },
+    {
+      "id": "same-prescribed-energy",
+      "weight": 3,
+      "critical": true,
+      "description": "Zachová přívod14°C a stejné77/aux, skutečnou vodní dostupnost, přívodní fázi a podmínky výrobku; suchý odpadní stav je diagnostika, nikoli dosažený výfuk."
+    },
+    {
+      "id": "honest-G",
+      "weight": 3,
+      "critical": true,
+      "description": "Teplota/vlhkost a fyzikální reziduum výfuku zůstávají prázdné, G/PDF sdělí neřešené fázové rozdělení; algebraická nula nesmí udělit can_issue."
+    }
+  ]
+}

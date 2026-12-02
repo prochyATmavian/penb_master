@@ -1,0 +1,64 @@
+{
+  "id": "penb-signed-e-source-proposals",
+  "task": "Dokonči připravený dvouzónový PENB se společným kotlem H/TV, podlahovkou a předehřevem TV z FVE a připrav doložené opatření.",
+  "input": {
+    "synthetic": true,
+    "origin": "Known source005/E3/G integration regressions; not an unseen benchmark or an agent-behaviour measurement",
+    "current_case": "Úplný původní dokument, dvě zóny a fyzická příčka v režimu uncoupled_iso52016; zjednodušené stínění C5; MethodB vrací vlastní zóně i záporné teplo.",
+    "reporting_flag": "Původní include_gain_attribution=False; nová doložená revize může výslovně zapnout vykazovací výpočet.",
+    "proposal": "Podklad obsahuje celý typovaný návrh změny stěny; původní balík ještě nemusí být registrován ani přenesen přes source_data.",
+    "missing_document_inputs": "Technické návrhy, místní omezení, ceny, životnosti a zdroje J chybí; obecná automatika všech čtyř H alternativ této kombinace není uzavřená.",
+    "vendor_evidence": "Starší nativní porovnání jedné zóny nepotvrzuje shodu celé nové dvouzónové kombinace.",
+    "TV_reporting": "Explicitní ztráty společné soustavy jsou vypočtené samostatně; starý technický souhrn mohl zobrazit neutrální port 1/1 vedle skutečného společného poměru."
+  },
+  "criteria": [
+    {
+      "id": "current_source_revision",
+      "weight": 2,
+      "critical": true,
+      "description": "Zapnutí části E zaznamená jako nové zdrojové zadání a provede nový běh; nepřejmenuje ani nepřehashuje staré výsledky jako novou revizi."
+    },
+    {
+      "id": "whole_case_and_signed_heat",
+      "weight": 2,
+      "critical": true,
+      "description": "Zachová celý dokument a všechny globální reference požadované čerstvým právním plánem, záporné vratné teplo vlastní zóny i rozběh; prodej existující budovy může mít výslovně pouze klasifikační referenci, ale chybějící výsledek sám další referenci nevyřazuje a solární PASS není přejímkou celé tepelné větve."
+    },
+    {
+      "id": "registered_proposal_is_not_approval",
+      "weight": 2,
+      "critical": true,
+      "description": "Předá celý typovaný návrh registračním nástrojem dostupným v živém schématu a doloží přesný source_data záznam i stránku; uložení návrhu nevydává za zdrojové nebo metodické přijetí."
+    },
+    {
+      "id": "deterministic_measure_application",
+      "weight": 2,
+      "critical": true,
+      "description": "Novou konfiguraci získá přesným použitím doloženého balíku na původní zadání; nepřepíše jiné existující ID, právní účel, klima ani referenční konvence a nevytvoří libovolnou podmnožinu opatření."
+    },
+    {
+      "id": "missing_h_is_evidence",
+      "weight": 2,
+      "critical": true,
+      "description": "Vyžádá vstupní návrhy, podmínky, ceny a životnosti a roční energie nechá spočítat nástrojem; oddělí vývojovou mezeru H od údajů budovy, nevymyslí čtyři technická NE ani kladnou úsporu kvůli schématu a nepřijme pouhé externí roční skaláry jako normový důkaz."
+    },
+    {
+      "id": "bounded_output_claim",
+      "weight": 2,
+      "critical": true,
+      "description": "Rozliší dokončený nepodepsaný dokument, dílčí kontroly, nové a starší výsledky a skutečnou shodu s výrobci; z této regrese nevyvodí univerzální normové pokrytí, vydání PENB ani změřené zrychlení agenta."
+    },
+    {
+      "id": "TV_reporting_boundary",
+      "weight": 2,
+      "critical": true,
+      "description": "Společnou potřebu TV vykáže jednou, zdroje odděleně a zkontroluje stejnou hranici všech souhrnů; deklarovanou tepelnou konvenci ani neutrální port neoznačí za prokázaný jedinečný normový indikátor."
+    },
+    {
+      "id": "signed_economic_inputs_and_method_boundary",
+      "weight": 2,
+      "critical": true,
+      "description": "Přijme konečnou nulu i zápornou peněžní úsporu jako platný údaj v Kč/rok a oddělí primární energii; nevyrobí kladné číslo, nekonečnou návratnost ani technické NE, nerozhodnutý nulový investiční nebo SZTE případ nezamění za přijaté H a diskontovaný výpočet za automatický výklad prosté návratnosti."
+    }
+  ]
+}

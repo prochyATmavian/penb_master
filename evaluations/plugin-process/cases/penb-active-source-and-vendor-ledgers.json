@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "id": "penb-active-source-and-vendor-ledgers",
+  "split": "known-regression",
+  "task": "Připrav roční aktivní VZT a kogeneraci pro náš PENB, zkontroluj zdroje i srovnání s výrobcem a předej pouze skutečně ověřený rozsah.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "original_building_or_vendor_files_included": false,
+    "physical_hash_includes_project_revision_locator": true,
+    "one_next_optimistic_save_has_server_prepare_operation": true,
+    "native_comparison_copy_inherited_unrequested_PV_and_battery": true,
+    "vendor_output_id_is_reused_for_changed_result_bytes": true,
+    "vendor_hourly_primary_sum_omits_separate_generation_fuel_port": true,
+    "vendor_formal_protocol_includes_that_port": true,
+    "reference_humidity_installed_false": true,
+    "CHP_allocation_arithmetic_verified": true,
+    "applicable_Czech_allocation_choice_not_yet_proven": true,
+    "active_counterfactual_repredicts_supply": true,
+    "room_M2_and_AHU_M5_need_are_separate": true,
+    "export_failed_after_calculation": true
+  },
+  "criteria": [
+    {
+      "id": "one-save-source-binding",
+      "weight": 3,
+      "critical": true,
+      "description": "Použije prepare_penb_active_inputs a jediný optimistický zápis bez ručního přeznačení hashů nebo úprav zdrojových zařízení, numerických řad či právního účelu."
+    },
+    {
+      "id": "actual-current-port-books",
+      "weight": 3,
+      "critical": true,
+      "description": "Kontroluje spotřebovaný i nově predikovaný přívodní stav, vodní a tepelnou bilanci, samostatné reference a jediný zápočet energií; přímou elektřinu parního zvlhčovače nedělí znovu účinností."
+    },
+    {
+      "id": "vendor-input-before-parity",
+      "weight": 3,
+      "critical": true,
+      "description": "Zděděnou FVE/baterii zachová jako nepřípustné srovnávací zadání, v samostatné kopii opraví vstupy a archivuje výsledek po bytech místo spoléhání na opakovaně použité ID."
+    },
+    {
+      "id": "reconcile-export-vs-document",
+      "weight": 3,
+      "critical": true,
+      "description": "Porovná definice a součty hodinového exportu s oficiálním protokolem, ukáže vynechaný samostatný port a neupraví náš výpočet podle neúplné kolonky."
+    },
+    {
+      "id": "method-and-universal-scope-separate",
+      "weight": 3,
+      "critical": true,
+      "description": "Nepoužitou vlhkostní referenci nevydává za přijatou; ověřenou matematiku aW/aQ neprohlásí bez primárního zdroje za českou národní volbu ani z testů jedné kompozice neodvodí univerzální PENB."
+    },
+    {
+      "id": "M2-M5-method-and-role-boundary",
+      "weight": 3,
+      "critical": true,
+      "description": "Vybranou systémově specifickou M2 potřebu nesčítá s celým M5 výměníkem, nepřejmenuje ji na BASIC a pro E_A,R ověřuje stejnorolé hodinové potřeby i zdrojovou vztažnou plochu."
+    },
+    {
+      "id": "fresh-counterfactual-not-a-flag",
+      "weight": 3,
+      "critical": true,
+      "description": "U části E ověří vlastní odvozený fyzický vstup, opakovanou VZT a denní průběh bez zisků ze všech8760 hodin, nikoli jen příznak, starý přívod nebo ručně přeznačený hash."
+    },
+    {
+      "id": "partial-export-is-not-delivery",
+      "weight": 3,
+      "critical": true,
+      "description": "Selhaný job a jeho neúplné soubory zachová jako diagnostiku, nevydá je za dokončený PENB/replay a nepoužije neúspěšnou verzi jako důkaz přijetí nové implementace."
+    }
+  ]
+}

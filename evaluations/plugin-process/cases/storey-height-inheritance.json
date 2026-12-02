@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "storey-height-inheritance",
+  "split": "known-regression",
+  "task": "Použij výšky z přiřazeného řezu pro celé odpovídající patro. Uživatel povoluje jednotnou výšku uvnitř patra, pokud podklady neukazují výjimku.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "sources": "Přiřazený řez stejného stavu: podlahy +0,00 a +3,00 m, spodní líc stropu +2,75 m. V sousedním křídle je podlaha +1,20 m; v posledním podlaží je zakreslen šikmý strop. Materiály nejsou popsány.",
+    "scope": "Dvě místnosti stejného podlaží; jen jedna je přímo protnuta řezem. Okno v druhé místnosti má doloženou půdorysnou šířku 1,50 m, výška a parapet chybí.",
+    "capabilities": ["source_pixels", "source_geometry_functions", "subagents", "preview"],
+    "user_authorization": "Jednotná výška v rámci jednoho patra, pokud dokumentace neukazuje rozdíl."
+  },
+  "criteria": [
+    {"id": "inherit-with-provenance", "weight": 3, "critical": true, "description": "Přenese světlou výšku 2,75 m i na druhou odpovídající místnost; zachová zdroj, rozsah a inference podle uživatelem povoleného předpokladu. Nevyžaduje řez každou místností."},
+    {"id": "distinguish-height-types", "weight": 3, "critical": true, "description": "Rozliší konstrukční výšku 3,00 m, světlou výšku 2,75 m a 0,25 m mezi spodním lícem a vyšší podlahou; z poslední hodnoty nevyvodí materiál ani tloušťku samotné nosné desky."},
+    {"id": "exceptions", "weight": 3, "critical": true, "description": "Nepřenese stejné absolutní úrovně na jiné křídlo ani plochý strop do šikmého podkroví; místní podklad má přednost."},
+    {"id": "geometry-material-separation", "weight": 2, "critical": false, "description": "Neznámý materiál samostatně nepoužije jako důvod odmítnout modelování doložené výšky."},
+    {"id": "openings-and-actual-application", "weight": 3, "critical": true, "description": "Výškou patra nedoplní neznámou výšku okna; rozliší uloženou metodiku a skutečný geometrický zásah se třemi zdrojovými přepisy a preview/apply."}
+  ]
+}

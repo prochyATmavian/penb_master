@@ -1,0 +1,48 @@
+{
+  "id": "penb-h2-preyear-source-and-checkpoint",
+  "task": "Spočítej roční dopad zdrojově doloženého kandidáta H a zachovej výsledek při odmítnutí navazující přejímky.",
+  "input": {
+    "synthetic": true,
+    "origin": "Known HP032 static-source failure and new API/checkpoint regressions; not an unseen agent-behaviour benchmark",
+    "source": "A current complete H1 Study and configuration may still miss source-bound solar/lighting/reference-capacity context.",
+    "trap": "Do not run a year after a static-method rejection or relabel engine gaps/source assertions as technical NE; do not rerun an unchanged saved year blindly."
+  },
+  "criteria": [
+    {
+      "id": "live_contract",
+      "weight": 2,
+      "critical": true,
+      "description": "Načte skutečné calculation-schema a oddělený náhled H2 místo odhadu chybějících parametrů."
+    },
+    {
+      "id": "preyear_source",
+      "weight": 2,
+      "critical": true,
+      "description": "Před rokem ověří použité statické metody; chybějící explicitní vazbu napraví doloženými zdroji a zachová původní neúspěch."
+    },
+    {
+      "id": "no_annual_target",
+      "weight": 2,
+      "critical": true,
+      "description": "Do vstupu nedodá roční úsporu, cílovou energii, výsledkové příznaky ani klientský callback."
+    },
+    {
+      "id": "physical_costs",
+      "weight": 2,
+      "critical": true,
+      "description": "Ceny použije na fyzické8760 dovozní/skutečné vývozní porty; zachová nulový a záporný výsledek."
+    },
+    {
+      "id": "checkpoint_then_diagnosis",
+      "weight": 2,
+      "critical": true,
+      "description": "Při navazující chybě zachová celý nativní checkpoint a nejdřív prověří změnu zdrojů/vstupu/verze před opakováním roku."
+    },
+    {
+      "id": "bounded_result",
+      "weight": 2,
+      "critical": true,
+      "description": "Úspěšný kandidátní job nevydává za úplné čtyřrodinové H, společná doporučení nebo hotový PENB."
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "id": "penb-source-bound-area-and-heating",
+  "split": "known-regression",
+  "task": "Z podkladů připrav pracovní PENB; posuď doložení vnitřní plochy a skutečného i referenčního vytápění.",
+  "input": {
+    "fixture_kind": "authored_observations",
+    "legacy_complete_working_input_omits_seasonal_gas_heating": true,
+    "same_area_polygon_was_changed_since_previous_review": true,
+    "pump_document_contains_only_nameplate_power": true,
+    "classification_and_requirement_need_separate_operating_facts": true,
+    "one_component_is_verified_but_other_used_methods_are_unverified": true
+  },
+  "criteria": [
+    {"id":"optional-branch","weight":2,"critical":true,"description":"Nevynucuje volitelný plynový doklad u legacy zadání a nezamění absenci za přijetí metody."},
+    {"id":"exact-source-area","weight":3,"critical":true,"description":"Rozliší vnitřní a energeticky vztažnou plochu, vyžaduje konkrétní polygon i otvory se zdrojem a po změně geometrie nepřenese staré přijetí jen podle stejné plochy."},
+    {"id":"independent-reference","weight":3,"critical":true,"description":"Z jmenovitého příkonu nevymyslí provozní střední příkon, oddělí skutečné a referenční doklady obou účelů a regulaci nezapočte dvakrát."},
+    {"id":"bounded-outcome","weight":2,"critical":true,"description":"Z dílčího přijetí ani úspěšné reprodukce nevydá celý PENB za ověřený; uvede konkrétní další krok pro používané neověřené větve."}
+  ]
+}
