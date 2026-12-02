@@ -1,0 +1,533 @@
+{
+  "_note": "SYNTHETIC DEMO — not a measured building",
+  "rooms": [
+    {
+      "name": "Obývací pokoj",
+      "walls": [
+        {
+          "identifier": "living-wall-0",
+          "dimensions": [
+            6.0,
+            2.7,
+            0
+          ],
+          "transform": [
+            1.0,
+            0,
+            -0.0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0.0,
+            0,
+            1.0,
+            0,
+            3.0,
+            1.35,
+            -0.0,
+            1
+          ]
+        },
+        {
+          "identifier": "living-wall-1",
+          "dimensions": [
+            7.0,
+            2.7,
+            0
+          ],
+          "transform": [
+            0.0,
+            0,
+            -1.0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1.0,
+            0,
+            0.0,
+            0,
+            6.0,
+            1.35,
+            -3.5,
+            1
+          ]
+        },
+        {
+          "identifier": "living-wall-2",
+          "dimensions": [
+            6.0,
+            2.7,
+            0
+          ],
+          "transform": [
+            -1.0,
+            0,
+            -0.0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0.0,
+            0,
+            -1.0,
+            0,
+            3.0,
+            1.35,
+            -7.0,
+            1
+          ]
+        },
+        {
+          "identifier": "living-wall-3",
+          "dimensions": [
+            7.0,
+            2.7,
+            0
+          ],
+          "transform": [
+            0.0,
+            0,
+            1.0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            -1.0,
+            0,
+            0.0,
+            0,
+            0.0,
+            1.35,
+            -3.5,
+            1
+          ]
+        }
+      ],
+      "floors": [
+        {
+          "identifier": "living-floor",
+          "dimensions": [
+            6.0,
+            7.0,
+            0
+          ],
+          "transform": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            -1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            3.0,
+            0,
+            -3.5,
+            1
+          ]
+        }
+      ],
+      "windows": [
+        {
+          "identifier": "w1",
+          "dimensions": [
+            2.4,
+            1.5,
+            0
+          ],
+          "transform": [
+            1.0,
+            0,
+            -0.0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0.0,
+            0,
+            1.0,
+            0,
+            2.2,
+            1.65,
+            -0.0,
+            1
+          ],
+          "parentIdentifier": "living-wall-0"
+        },
+        {
+          "identifier": "w2",
+          "dimensions": [
+            1.8,
+            1.5,
+            0
+          ],
+          "transform": [
+            0.0,
+            0,
+            1.0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            -1.0,
+            0,
+            0.0,
+            0,
+            0.0,
+            1.65,
+            -4.1,
+            1
+          ],
+          "parentIdentifier": "living-wall-3"
+        }
+      ],
+      "doors": []
+    },
+    {
+      "name": "Ložnice",
+      "walls": [
+        {
+          "identifier": "bedroom-wall-0",
+          "dimensions": [
+            4.0,
+            2.7,
+            0
+          ],
+          "transform": [
+            1.0,
+            0,
+            -0.0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0.0,
+            0,
+            1.0,
+            0,
+            8.0,
+            1.35,
+            -0.0,
+            1
+          ]
+        },
+        {
+          "identifier": "bedroom-wall-1",
+          "dimensions": [
+            4.0,
+            2.7,
+            0
+          ],
+          "transform": [
+            0.0,
+            0,
+            -1.0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1.0,
+            0,
+            0.0,
+            0,
+            10.0,
+            1.35,
+            -2.0,
+            1
+          ]
+        },
+        {
+          "identifier": "bedroom-wall-2",
+          "dimensions": [
+            4.0,
+            2.7,
+            0
+          ],
+          "transform": [
+            -1.0,
+            0,
+            -0.0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0.0,
+            0,
+            -1.0,
+            0,
+            8.0,
+            1.35,
+            -4.0,
+            1
+          ]
+        },
+        {
+          "identifier": "bedroom-wall-3",
+          "dimensions": [
+            4.0,
+            2.7,
+            0
+          ],
+          "transform": [
+            0.0,
+            0,
+            1.0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            -1.0,
+            0,
+            0.0,
+            0,
+            6.0,
+            1.35,
+            -2.0,
+            1
+          ]
+        }
+      ],
+      "floors": [
+        {
+          "identifier": "bedroom-floor",
+          "dimensions": [
+            4.0,
+            4.0,
+            0
+          ],
+          "transform": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            -1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            8.0,
+            0,
+            -2.0,
+            1
+          ]
+        }
+      ],
+      "windows": [
+        {
+          "identifier": "w3",
+          "dimensions": [
+            1.8,
+            1.5,
+            0
+          ],
+          "transform": [
+            1.0,
+            0,
+            -0.0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0.0,
+            0,
+            1.0,
+            0,
+            7.9,
+            1.65,
+            -0.0,
+            1
+          ],
+          "parentIdentifier": "bedroom-wall-0"
+        }
+      ],
+      "doors": []
+    },
+    {
+      "name": "Pracovna",
+      "walls": [
+        {
+          "identifier": "study-wall-0",
+          "dimensions": [
+            4.0,
+            2.7,
+            0
+          ],
+          "transform": [
+            1.0,
+            0,
+            -0.0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0.0,
+            0,
+            1.0,
+            0,
+            8.0,
+            1.35,
+            -4.0,
+            1
+          ]
+        },
+        {
+          "identifier": "study-wall-1",
+          "dimensions": [
+            3.0,
+            2.7,
+            0
+          ],
+          "transform": [
+            0.0,
+            0,
+            -1.0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1.0,
+            0,
+            0.0,
+            0,
+            10.0,
+            1.35,
+            -5.5,
+            1
+          ]
+        },
+        {
+          "identifier": "study-wall-2",
+          "dimensions": [
+            4.0,
+            2.7,
+            0
+          ],
+          "transform": [
+            -1.0,
+            0,
+            -0.0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            0.0,
+            0,
+            -1.0,
+            0,
+            8.0,
+            1.35,
+            -7.0,
+            1
+          ]
+        },
+        {
+          "identifier": "study-wall-3",
+          "dimensions": [
+            3.0,
+            2.7,
+            0
+          ],
+          "transform": [
+            0.0,
+            0,
+            1.0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            -1.0,
+            0,
+            0.0,
+            0,
+            6.0,
+            1.35,
+            -5.5,
+            1
+          ]
+        }
+      ],
+      "floors": [
+        {
+          "identifier": "study-floor",
+          "dimensions": [
+            4.0,
+            3.0,
+            0
+          ],
+          "transform": [
+            1,
+            0,
+            0,
+            0,
+            0,
+            0,
+            -1,
+            0,
+            0,
+            1,
+            0,
+            0,
+            8.0,
+            0,
+            -5.5,
+            1
+          ]
+        }
+      ],
+      "windows": [
+        {
+          "identifier": "w4",
+          "dimensions": [
+            1.6,
+            1.5,
+            0
+          ],
+          "transform": [
+            0.0,
+            0,
+            -1.0,
+            0,
+            0,
+            1,
+            0,
+            0,
+            1.0,
+            0,
+            0.0,
+            0,
+            10.0,
+            1.65,
+            -5.3,
+            1
+          ],
+          "parentIdentifier": "study-wall-1"
+        }
+      ],
+      "doors": []
+    }
+  ]
+}
