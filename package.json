@@ -1,0 +1,14 @@
+{
+  "name": "rebuild-local-mvp",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "python3 scripts/vendor.py",
+    "test": "node --check web/app.js && node --check web/scene.js && node --check web/intake-questions.js && node --check web/intake-flow.js && node --check web/penb-intake-form.js && node --check web/source-workspace.js && node --check web/site-context.js && node --check web/thermal-zoning.js && node --check web/thermal-roof.js && node --check web/ground-model.js && node --check web/sensitivity.js && node --check web/investigation.js && node --check web/walkthrough.js && node --check web/imported-zone-view.js && node --check web/feedback-selection.js && node --test tests/walkthrough.mjs tests/imported-zone-view.mjs tests/feedback-selection.mjs tests/test_penb_input_coverage.mjs tests/test_penb_intake_form.mjs && node --check web/model-feedback.js"
+  },
+  "dependencies": {
+    "vue": "3.5.18",
+    "three": "0.185.1"
+  }
+}

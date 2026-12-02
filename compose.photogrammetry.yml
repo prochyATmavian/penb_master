@@ -1,0 +1,8 @@
+services:
+  nodeodm:
+    image: opendronemap/nodeodm:latest
+    ports:
+      - '127.0.0.1:3007:3000'
+    volumes:
+      - ./data/nodeodm:/var/www/data
+    restart: unless-stopped

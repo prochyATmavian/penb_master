@@ -1,0 +1,47 @@
+.venv/
+.venv-penb/
+data/
+__pycache__/
+.pytest_cache/
+web/vendor/
+.DS_Store
+*.log
+node_modules/
+.cache/
+
+# Local building evidence, source documents and generated solver deliveries.
+artifacts/
+output/
+outputs/
+penb_vratkovska/
+podklady/
+reporting-evidence/
+tmp/
+web/verification/
+standalone/photo-survey/cases/
+standalone/photo-survey/history/
+
+# Third-party source archives, commercial exports and licensed standards.
+vendor/
+validation/**
+!validation/penb/
+!validation/penb/README.md
+
+# Credentials and machine-specific state must never enter the repository.
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.sqlite
+*.sqlite3
+*.db
+**/.pytest_cache/
+**/__pycache__/
+*.pyc
+*.log
+
+# Public MPO numerical climate and usage profiles required by the core.
+!validation/penb/mpo-2022/
+!validation/penb/mpo-2022/ENB2023-*
