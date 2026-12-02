@@ -1,0 +1,16 @@
+import {computed} from 'vue';
+export const EnergyRunStatus={
+ props:['jobs','revision'],
+ setup(props){
+  const job=computed(()=>props.jobs?.find(j=>['energy-export-check','energy-solver-preparation','energyplus-runtime-build'].includes(j.kind)));
+  const result=computed(()=>job.value?.result);
+  const period=computed(()=>job.value?.period||result.value?.period);
+  const scope=computed(()=>job.value?.scope||result.value?.scope);
+  const annual=computed(()=>period.value==='annual');
+  const context=computed(()=>scope.value==='full');
+  const terrain=computed(()=>result.value?.geometry_audit?.context_shading?.terrain_solver||result.value?.context_shading?.terrain_solver);
+  const fmt=n=>new Intl.NumberFormat('cs-CZ',{maximumFractionDigits:0}).format(n);
+  return {job,result,annual,context,period,scope,terrain,fmt};
+ },
+ template:`<section v-if="job" class="source-analysis energy-run-status" aria-label="Stav výpočtu EnergyPlus"><strong>{{job.kind==='energyplus-runtime-build'?'Příprava výpočetního jádra':job.kind==='energy-solver-preparation'?'Příprava solverové sítě terénu':period?(annual?'Roční výpočet EnergyPlus':'Krátká diagnostická kontrola'):'Výpočet EnergyPlus'}}<span v-if="scope"> · {{context?'včetně stínění okolí':'bez stínění okolí'}}</span></strong><p>Revize {{job.revision}} · {{job.status==='complete'?'dokončeno':job.status==='running'?'probíhá':job.status==='queued'?'čeká':job.status==='cancelled'?'zrušeno':'chyba'}}</p><p v-if="job.status==='running'||job.status==='queued'">{{job.progress}}<span v-if="job.solver_status"> · CPU {{fmt(job.solver_status.cpu_seconds)}} s</span></p><template v-if="result&&job.kind==='energy-export-check'"><p>{{result.geometry_audit?.enclosure?.zones?.length}} zón · {{fmt(result.hourly_temperature_rows)}} hodinových teplot · {{result.severe_errors}} závažných chyb · {{result.warning_count}} upozornění</p><p v-if="job.status==='complete'&&result.annual_result&&result.energy_results">Potřeba tepla <strong>{{fmt(result.energy_results.heating_kwh)}} kWh/rok</strong> · potřeba chladu {{fmt(result.energy_results.cooling_kwh)}} kWh/rok</p><p v-if="result.shading_diagnostics?.unused_context_receiver_groups" class="source-warning">{{result.shading_diagnostics.unused_context_receiver_groups}} skupin upozornění se týká přijímaného ozáření okolních stínicích objektů, které se v režimu FullExterior nepoužívá. Stínění všech tepelných přijímačů prošlo kontrolou.</p><p v-if="result.reused_source_job" class="muted">Výsledek převzatý po ověření shodného fyzikálního vstupu z původního nativního výpočtu revize {{result.simulated_revision}}.</p><p class="muted">Pracovní model s označenými odhady. Ideal Loads vyjadřuje potřebu tepla a chladu; výsledek není kalibrovaná spotřeba ani schválení budovy.</p><p v-if="job.revision!==revision" class="source-warning">Výpočet patří starší revizi. Pro aktuální model spusťte nový běh.</p></template><p v-if="terrain?.applied" class="source-warning">Přiznaná numerická aproximace terénu pro solver: prokázaná výšková odchylka nejvýše {{fmt(terrain.requested_tolerance_m*100)}} cm. {{terrain.input_faces}} → {{terrain.output_faces}} ploch; původní terén a okolí ve scéně zachovány.</p><p v-if="job.error" class="source-warning">{{job.error}}</p><a v-if="job.artifact_url" :href="job.artifact_url">↓ Přesný vstup, počasí, výsledky a diagnostika</a></section>`
+};

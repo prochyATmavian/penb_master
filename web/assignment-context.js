@@ -1,0 +1,12 @@
+import {computed} from 'vue';
+export const AssignmentContext={
+ props:['context','shapes','title'],
+ setup(props){
+  const visible=computed(()=>(props.shapes||[]).filter(s=>props.context?.story==null||s.story===props.context.story));
+  const footprints=computed(()=>props.context?.footprints?.length?props.context.footprints:[props.context?.footprint||[]]);
+  const box=computed(()=>{const pts=[...visible.value.flatMap(s=>s.polygon),...footprints.value.flat()];if(!pts.length)return '0 0 100 60';const xs=pts.map(p=>p[0]),ys=pts.map(p=>-p[1]),x=Math.min(...xs),y=Math.min(...ys),w=Math.max(1,Math.max(...xs)-x),h=Math.max(1,Math.max(...ys)-y),p=Math.max(w,h)*.08;return [x-p,y-p,w+2*p,h+2*p].join(' ');});
+  const points=p=>(p||[]).map(([x,y])=>x+','+(-y)).join(' ');
+  return{visible,box,points,footprints};
+ },
+ template:`<section v-if="context" class="assignment-context" aria-label="Umístění přiřazení v budově"><div><strong>{{context.story_label}} · {{context.kind_label}}</strong><p>{{title}}</p><small>{{context.building}}<br>{{context.host_labels.join(' / ')||context.scope_label}}</small></div><svg v-if="visible.length||context.footprint?.length" :viewBox="box" role="img" :aria-label="'Umístění: '+context.story_label+' · '+(title||context.kind_label)"><polygon v-for="s in visible" :key="s.id" :points="points(s.polygon)" :fill="context.scope_label==='Celá budova'?'#a9c1ac':'#e8ece5'" stroke="#8d9b90" stroke-width=".5" vector-effect="non-scaling-stroke"/><template v-for="(poly,i) in footprints" :key="i"><polygon v-if="poly.length>2" :points="points(poly)" fill="#e59a47" fill-opacity=".75" stroke="#bd5d16" stroke-width="3" vector-effect="non-scaling-stroke"/><polyline v-else-if="poly.length" :points="points(poly)" fill="none" stroke="#bd5d16" stroke-width="5" vector-effect="non-scaling-stroke"/></template></svg><small class="assignment-legend">{{context.scope_label==='Celá budova'?'Zeleně: přiřazení platí pro celý model.':context.target_count>1?'Oranžově: všechny části této pracovní skupiny.':'Oranžově: konkrétní část, ke které se údaj vztahuje.'}}</small><div class="dw-actions"><a :href="context.model_url" target="_blank" rel="noreferrer">{{context.target_count>1?'První část ve 3D ↗':'Zobrazit v 3D ↗'}}</a><a v-if="context.source_url" :href="context.source_url" target="_blank" rel="noreferrer">Ověřit v původním výkresu · str.{{context.source_page}} ↗</a></div></section>`
+};
