@@ -1,0 +1,6 @@
+{
+  "url": "https://www.gbxml.org/schema/7-03/GreenBuildingXML_Ver7.03.xsd",
+  "retrieved": "2026-10-17",
+  "sha256": "74d29fcd38d31dfa1906518c1cbfcc8a9999f2b88e4808d021a92b3e0a9c03ea",
+  "purpose": "Offline validation of geometry exchange; no normative climate or profiles."
+}

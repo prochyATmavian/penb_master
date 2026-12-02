@@ -1,0 +1,77 @@
+{
+  "source_sha256": "fe35ddf645a48354956d1f45393dffe2ccaf32f1f8faa26bbc643dbbf7d3561c",
+  "patches": [
+    [
+      "    frost_power=services.get('cold_store_floor_power')\n    frost_auxiliary_kwh=0.\n    if frost_power is not None:\n        role=reference_purpose if reference else 'actual'\n        if (role is None or frost_power['role']!=role or not thermal.get('input_sha256')\n                or frost_power['thermal_input_sha256']!=thermal['input_sha256']):\n            raise ValueError('Zaúčtování ochrany podlahy neodpovídá tepelné vstupní roli nebo otisku.')\n        loads=frost_power['cooling_auxiliary_by_zone_kwh']\n        outside=np.asarray(frost_power['shared_non_epb_kwh'],dtype=float)\n        if (set(loads)-set(ids) or outside.shape!=(nh,) or not np.isfinite(outside).all() or np.any(outside<0)):\n            raise ValueError('Neplatný hodinový vstup ochrany podlahy.')\n        for zid,values in loads.items():\n            values=np.asarray(values,dtype=float)\n            if (services['zones'][zid]['residential'] or values.shape!=(nh,)\n                    or not np.isfinite(values).all() or np.any(values<0)):\n                raise ValueError('Pomocná elektřina ochrany vyžaduje neobytnou chlazenou zónu a 8 760 platných hodnot.')\n            cool_delivery[ids.index(zid)]+=values\n            frost_auxiliary_kwh+=float(values.sum())\n        if np.any(outside) and not reference:\n            if c.pv.capacity_kwp and c.pv.normative_production is None:\n                raise ValueError('Společná elektřina technologie a FVE vyžaduje rozdělení s předností hodnocených služeb.')\n            services=dict(services,other_electricity_kwh=np.asarray(services['other_electricity_kwh'])+outside)\n    operation_heat=heat if emitter_input is None else emitter_input\n",
+      "    operation_heat=heat if emitter_input is None else emitter_input\n"
+    ],
+    [
+      "    if frost_power is not None:\n        reference_accounting['cooling']-=frost_auxiliary_kwh\n        reference_accounting['auxiliary']+=frost_auxiliary_kwh\n    months=[];start=0\n",
+      "    months=[];start=0\n"
+    ],
+    [
+      "        **(dict(cold_store_floor_energy_accounting=dict(role=frost_power['role'],\n            thermal_input_sha256=frost_power['thermal_input_sha256'],floors=frost_power['floors'],\n            cooling_auxiliary_kwh=frost_auxiliary_kwh,shared_non_epb_kwh=float(outside.sum()) if not reference else 0.))\n            if frost_power is not None else {}),\n        annual_primary_before_export_kwh=float(raw_primary.sum()),export_credit_kwh=float(credit.sum()),\n",
+      "        annual_primary_before_export_kwh=float(raw_primary.sum()),export_credit_kwh=float(credit.sum()),\n"
+    ],
+    [
+      "        auxiliary_by_end_use_kwh=dict(heating=float(auxiliary_heating.sum()),dhw=float(auxiliary_dhw.sum()),\n            **(dict(cooling=frost_auxiliary_kwh) if frost_power is not None else {})),\n",
+      "        auxiliary_by_end_use_kwh=dict(heating=float(auxiliary_heating.sum()),dhw=float(auxiliary_dhw.sum())),\n"
+    ],
+    [
+      "        auxiliary_accounting=('Included once in its served end use; auxiliary is a non-additive breakdown.' if frost_power is not None\n            else 'Included once in the served heating/DHW end use; auxiliary is a non-additive breakdown.'),\n",
+      "        auxiliary_accounting='Included once in the served heating/DHW end use; auxiliary is a non-additive breakdown.',\n"
+    ],
+    [
+      "local_cold_context=None,include_hourly_carriers=False):",
+      "local_cold_context=None,solar_context=None,include_hourly_carriers=False):"
+    ],
+    [
+      "    c=configuration; ids=",
+      "    if reference or solar_context is None:\n        raise ValueError('Selected solar services require the actual source-bound solar context.')\n    c=configuration; ids="
+    ],
+    [
+      "    local_ports=None\n",
+      "    from . import penb_solar_thermal_main as solar_main\n    solar = solar_main.service_ports(solar_context,configuration,thermal,services,\n        generator_need,useful_water,dhw_to_generator,detailed_water=detailed_water,fitout=fitout)\n    original_generator_need=generator_need.copy()\n    generator_need=solar['residual_heating_by_zone']\n    dhw_to_generator=solar['residual_dhw_by_zone']\n    local_ports=None\n"
+    ],
+    [
+      "    if fitout is not None:\n        auxiliary_heating+=fitout['auxiliary']['heating']\n        auxiliary_dhw+=fitout['auxiliary']['dhw']\n    auxiliary=auxiliary_heating+auxiliary_dhw\n",
+      "    auxiliary_heating+=solar['pump_heating']\n    auxiliary_dhw+=solar['pump_dhw']\n    if fitout is not None:\n        auxiliary_heating+=fitout['auxiliary']['heating']\n        auxiliary_dhw+=fitout['auxiliary']['dhw']\n    auxiliary=auxiliary_heating+auxiliary_dhw\n"
+    ],
+    [
+      "    if fitout is not None:\n        for service,row in fitout['carriers'].items():\n            for carrier,values in row.items():\n                ledger[carrier][service]+=values\n    ledger['electricity']['heating']+=auxiliary_heating\n",
+      "    ledger['onsite_solar_thermal']['heating']+=solar.get('ledger_solar_heating',solar['heating'])\n    ledger['onsite_solar_thermal']['dhw']+=solar.get('ledger_solar_dhw',solar['dhw'])\n    for carrier,values in solar.get('store_carriers',{}).items():\n        for use,series in values.items():ledger[carrier][use]+=series\n    if fitout is not None:\n        for service,row in fitout['carriers'].items():\n            for carrier,values in row.items():\n                ledger[carrier][service]+=values\n    ledger['electricity']['heating']+=auxiliary_heating\n"
+    ],
+    [
+      "    return dict(annual_delivered_kwh=float(delivery.sum()),annual_nonrenewable_primary_kwh=float(primary.sum()),",
+      "    return dict(annual_delivered_kwh=float(delivery.sum()),annual_nonrenewable_primary_kwh=float(primary.sum()),\n        solar_thermal=solar['audit'],"
+    ],
+    [
+      "for i in range(nh)]\n    if heating_emission is not None:",
+      "for i in range(nh)]\n    for row,port in zip(hourly,solar['audit']['hourly']):\n        row.update({'solar_thermal_'+k:v for k,v in port.items() if k.endswith('_kwh')})\n    if heating_emission is not None:"
+    ],
+    [
+      "    if fitout is not None:\n        keys=sorted(set(keys).union(*(row.keys() for row in fitout['carriers'].values())))\n    if humidity is not None:\n        keys=sorted(set(keys)|humidity['carriers'].keys())\n    ledger={k:{u:np.zeros(nh) for u in USES} for k in keys}\n",
+      "    keys=sorted(set(keys)|solar.get('store_carriers',{}).keys())\n    keys.append('onsite_solar_thermal')\n    if fitout is not None:\n        keys=sorted(set(keys).union(*(row.keys() for row in fitout['carriers'].values())))\n    if humidity is not None:\n        keys=sorted(set(keys)|humidity['carriers'].keys())\n    ledger={k:{u:np.zeros(nh) for u in USES} for k in keys}\n"
+    ],
+    [
+      "    by_zone={z:dict(heating_generator_input_kwh=float(heat_delivery[i].sum()),",
+      "    zone_delivered=zone_delivered+solar['heating_by_zone']\n    by_zone={z:dict(heating_generator_input_kwh=float(heat_delivery[i].sum()),"
+    ],
+    [
+      "('onsite_solar' if k=='onsite_solar' else 'environmental_heat' if k=='ambient' else 'grid_electricity' if k=='electricity' else 'fuel_or_heat_input')",
+      "('onsite_solar_heat' if k=='onsite_solar_thermal' else 'onsite_solar' if k=='onsite_solar' else 'environmental_heat' if k=='ambient' else 'grid_electricity' if k=='electricity' else 'fuel_or_heat_input')"
+    ],
+    [
+      "    electric_load=lights.sum(axis=0)+fan.sum(axis=0)+cool_delivery.sum(axis=0)+auxiliary\n",
+      "    electric_load=lights.sum(axis=0)+fan.sum(axis=0)+cool_delivery.sum(axis=0)+auxiliary\n    electric_load+=solar.get('store_electricity',0.)\n"
+    ],
+    [
+      "    for z,values in distribution_recoverable.items():\n",
+      "    for z,values in solar.get('recoverable_by_zone',{}).items():\n        if z not in ids:raise ValueError('Společný solární zásobník odkazuje na neexistující tepelnou zónu.')\n        recover[ids.index(z)]+=values\n    for z,values in distribution_recoverable.items():\n"
+    ],
+    [
+      "    fitout=penb_fitout_heat_water.calculate(c,ids,heat,draws,services,reference=reference)\n",
+      "    fitout=penb_fitout_heat_water.calculate(c,ids,heat,draws,services,reference=reference,\n        solar_system=solar_context['system'])\n"
+    ]
+  ]
+}
