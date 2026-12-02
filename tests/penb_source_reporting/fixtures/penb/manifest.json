@@ -1,0 +1,25 @@
+{
+  "schema": "synthetic-PENB-normal-regression-fixtures/v1",
+  "synthetic_only": true,
+  "source_H_original_doc_sha256": "cb4e4db080a98aa2c8aba61ea4f91ca9c82b4123f4ae1a7bfbd745f90c7b5e06",
+  "native_original_full_checkpoint_sha256": "b290c637b009ae9bfd37a55f72fddec13eb66ec703e7f331d36541b6b381bbe9",
+  "native_is_lossless_reporting_projection_not_new_annual": true,
+  "original_implementation_sha256": "15a553d4549ccc9ac089bf31a584508c638f34359a379cadab76cf9415d7f4bb",
+  "files": {
+    "dhw_G_reporting_native_v1/native-reporting.json.gz": "f1147a892a2fb3eba572bee7d75d81fa3ff05d3c0ccf86f35fcf4967dc411ceb",
+    "source_H_v1/baseline-package.json": "b4dd3de1d600e045a5c1158c87542a649cb207b0a6e5d5e94582e7feeab22da3",
+    "source_H_v1/configuration.json": "f2a64df2634d57ee5ba78595d8cf5c184190e9278bc2a5aced37018bc530860b",
+    "source_H_v1/doc.json": "cb4e4db080a98aa2c8aba61ea4f91ca9c82b4123f4ae1a7bfbd745f90c7b5e06",
+    "source_H_v1/evidence/H-DOCUMENT-SYNTHETIC-012/H012-AUTHORED-ORIGINAL/authored-source012.txt": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+    "source_H_v1/evidence/H-DOCUMENT-SYNTHETIC-012/H012-REPORT-METADATA-067/authored-metadata067.txt": "6c3042d3919ced7be627b716e05e02057cb081235781fe5b167a942e6e1dadea",
+    "source_H_v1/pv-package.json": "d4b674241cd9bb8cf9958c6c0dcd2145cdabdce9eb6c26a9f96f183433e35545",
+    "source_H_v1/recommended-package.json": "689aae1d10e51920cf31d6e98c95cd14d0ce6c2ead1c087024033cf26673c5f0",
+    "source_H_v1/request.json": "18f35b52af9c9052b86984c2ff4b61568a2273b34d759629e9fbab1209fb826d",
+    "source_H_v1/study.json": "5441c85b51fd26ce675d064d8c03062fda146adf362f4ee0b82a1c905bcf9ae0"
+  },
+  "fixture_data_bundled_in_plugin": false,
+  "sqlite_or_jobs_included": false,
+  "norm_fulltexts_included": false,
+  "historical_raw_status_fields_preserved": true,
+  "historical_statuses_used_as_admission": false
+}

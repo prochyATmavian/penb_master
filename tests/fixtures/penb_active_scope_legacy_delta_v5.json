@@ -1,0 +1,52 @@
+{
+  "schema": "rebuild.PENB.legacy-active-scope-reviewed-delta/v5",
+  "prior_contract_path": "tests/fixtures/penb_active_scope_legacy_delta_v4.json",
+  "prior_contract_sha256": "b9551ba12b582acd052f1c16e4d78dfd7ebd1631ef3ae8a74a88d00930d12adc",
+  "statement_slices": [
+    {
+      "function": "_moisture_boundary_used",
+      "reason": "Recognize installed humidity for the detailed AHU schema and retain the old profile branch.",
+      "parent_body_path": [
+        1
+      ],
+      "start": 0,
+      "before": "",
+      "after": "from . import penb_detailed_ahu_models as detailed\nif detailed.selected(profile):\n    if detailed.humidity_installed(profile, zone_id):\n        return True\n    continue"
+    },
+    {
+      "function": "_ahu_method",
+      "reason": "Keep the independent post-AHU distribution method behind its own verification.",
+      "parent_body_path": [],
+      "start": 1,
+      "before": "",
+      "after": "if role in getattr(active, 'supply_ducts', {}):\n    reasons.append('post_AHU_distribution_requires_its_own_independent_normative_acceptance')"
+    },
+    {
+      "function": "report",
+      "reason": "Keep the inactive source report, then apply the narrow SALE overlay. Preserve the active guard and permit routing to the local generation network overlay.",
+      "parent_body_path": [],
+      "start": 2,
+      "before": "result = closed.report(configuration, view, system_cases=system_cases, reference_capacity_acceptance=reference_capacity_acceptance, source_document=source_document)\nraw = compiled.get('pipeline_active_systems')\nif raw is None:\n    from . import penb_legacy_scope_preservation\n    return penb_legacy_scope_preservation.report(configuration, view, system_cases=system_cases, reference_capacity_acceptance=reference_capacity_acceptance, source_document=source_document)\nif any((raw.get(k) for k in ('local_generation', 'cold_storage'))):\n    from . import penb_local_cold_main\n    return penb_local_cold_main.scope_overlay(result, configuration, compiled, system_cases, source_document=source_document)",
+      "after": "raw = compiled.get('pipeline_active_systems')\nif raw is None:\n    from . import penb_legacy_scope_preservation\n    from . import penb_sale_reference_scope\n    return penb_sale_reference_scope.report_overlay(penb_legacy_scope_preservation.report(configuration, view, system_cases=system_cases, reference_capacity_acceptance=reference_capacity_acceptance, source_document=source_document), configuration, view, source_document=source_document)\nresult = closed.report(configuration, view, system_cases=system_cases, reference_capacity_acceptance=reference_capacity_acceptance, source_document=source_document)\nif any((raw.get(k) for k in ('local_generation', 'cold_storage', 'local_generation_network'))):\n    from . import penb_local_cold_main\n    return penb_local_cold_main.scope_overlay(result, configuration, compiled, system_cases, source_document=source_document)"
+    },
+    {
+      "function": "report",
+      "reason": "Inspect the actual detailed AHU humidity boundary without weakening the legacy installed check.",
+      "parent_body_path": [
+        12,
+        11
+      ],
+      "start": 7,
+      "before": "installed = any((z.humidifier is not None or (z.cooling_coil is not None and any((v < 100 for v in z.maximum_zone_rh_percent))) for z in active.ahu['actual'].zones))",
+      "after": "from . import penb_detailed_ahu_models as detailed\ninstalled = detailed.humidity_installed(active.ahu['actual']) if detailed.selected(active.ahu['actual']) else any((z.humidifier is not None or (z.cooling_coil is not None and any((v < 100 for v in z.maximum_zone_rh_percent))) for z in active.ahu['actual'].zones))"
+    },
+    {
+      "function": "gaps",
+      "reason": "Use the inactive SALE overlay before evaluating active gaps and preserve the original active gap operator.",
+      "parent_body_path": [],
+      "start": 0,
+      "before": "from .penb_assessment_calc import verification_gaps\nold = verification_gaps(configuration, compiled, system_cases=system_cases, reference_capacity_acceptance=reference_capacity_acceptance, source_document=source_document)\nif compiled.get('pipeline_active_systems') is None:\n    from . import penb_legacy_scope_preservation\n    return penb_legacy_scope_preservation.gaps(configuration, compiled, system_cases=system_cases, reference_capacity_acceptance=reference_capacity_acceptance, source_document=source_document)",
+      "after": "if compiled.get('pipeline_active_systems') is None:\n    from . import penb_legacy_scope_preservation\n    from . import penb_sale_reference_scope\n    return penb_sale_reference_scope.gaps_overlay(penb_legacy_scope_preservation.gaps(configuration, compiled, system_cases=system_cases, reference_capacity_acceptance=reference_capacity_acceptance, source_document=source_document), configuration, compiled, source_document=source_document)\nfrom .penb_assessment_calc import verification_gaps\nold = verification_gaps(configuration, compiled, system_cases=system_cases, reference_capacity_acceptance=reference_capacity_acceptance, source_document=source_document)"
+    }
+  ]
+}

@@ -1,0 +1,158 @@
+{
+  "id": "H012-FOUR-FAMILY-STUDY",
+  "source_basis": {
+    "title": "Authored fictional existing-sale H-document source012, not a real property",
+    "edition": "2026-10-30-before-new-outcomes",
+    "sha256": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+    "locator": "authored-source012.json / recommendation"
+  },
+  "post_steps_1_3_package_id": "H012-K1-K3-BASELINE",
+  "candidates": [
+    {
+      "id": "H012-PV-UPGRADE",
+      "family": "renewables",
+      "source_basis": {
+        "title": "Authored fictional existing-sale H-document source012, not a real property",
+        "edition": "2026-10-30-before-new-outcomes",
+        "sha256": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+        "locator": "authored-source012.json / PV_candidate"
+      },
+      "technical": {
+        "declaration": "proposed_feasible",
+        "finding": "The fictional author allows the rooftop free-rear PV array to increase from3.8 to5.0kWp on the assessed building. Inverter10kW, orientation180deg, slope35deg and method6 remain declared; no battery, thermal preheater, active source, export substitution or hidden other-load change is introduced.",
+        "source_refs": [
+          {
+            "fact_id": "H012-STUDY",
+            "target_path": "/penb/alternative_source_studies/H012-FOUR-FAMILY-STUDY",
+            "asset_sha256": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+            "locator": "PV_candidate explicit prospective source"
+          }
+        ]
+      },
+      "design": {
+        "provider_id": "renewables_pv_v1",
+        "source_ref": {
+          "fact_id": "H012-PV-DESIGN",
+          "target_path": "/penb/measures_source_packages/H012-PV-500",
+          "asset_sha256": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+          "locator": "Whole source-only PV5kWp Package"
+        }
+      },
+      "economics": {
+        "investment_czk": 100000.0,
+        "lifetime_years": 20.0,
+        "annual_fixed_om_delta_czk": 0.0,
+        "tariffs": [
+          {
+            "direction": "import",
+            "port_id": "gas",
+            "energy_basis": "fuel_LHV",
+            "czk_per_kwh": 2.5,
+            "source_basis": {
+              "title": "Authored fictional existing-sale H-document source012, not a real property",
+              "edition": "2026-10-30-before-new-outcomes",
+              "sha256": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+              "locator": "authored-source012.json / PV_candidate/tariffs"
+            }
+          },
+          {
+            "direction": "import",
+            "port_id": "grid",
+            "energy_basis": "electricity_AC",
+            "czk_per_kwh": 5.0,
+            "source_basis": {
+              "title": "Authored fictional existing-sale H-document source012, not a real property",
+              "edition": "2026-10-30-before-new-outcomes",
+              "sha256": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+              "locator": "authored-source012.json / PV_candidate/tariffs"
+            }
+          },
+          {
+            "direction": "actual_export",
+            "port_id": "pv",
+            "energy_basis": "electricity_AC",
+            "czk_per_kwh": 0.0,
+            "source_basis": {
+              "title": "Authored fictional existing-sale H-document source012, not a real property",
+              "edition": "2026-10-30-before-new-outcomes",
+              "sha256": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+              "locator": "authored-source012.json / PV_candidate/tariffs"
+            }
+          }
+        ],
+        "source_basis": {
+          "title": "Authored fictional existing-sale H-document source012, not a real property",
+          "edition": "2026-10-30-before-new-outcomes",
+          "sha256": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+          "locator": "authored-source012.json / PV_candidate"
+        }
+      }
+    },
+    {
+      "id": "H012-CHP-NE",
+      "family": "cogeneration",
+      "source_basis": {
+        "title": "Authored fictional existing-sale H-document source012, not a real property",
+        "edition": "2026-10-30-before-new-outcomes",
+        "sha256": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+        "locator": "authored-source012.json / provided_technical_assessments/cogeneration"
+      },
+      "technical": {
+        "declaration": "source_excluded",
+        "finding": "Provided fictional installation assessment: the defined parcel and service room have no permitted plant footprint or flue route for cogeneration after the full K1–3 retrofit. This is an explicit hypothetical physical condition, not an engine limitation or economic finding.",
+        "source_refs": [
+          {
+            "fact_id": "H012-ASSESS-COGENERATION",
+            "target_path": "/penb/H_document_source_inputs/H012-ASSESS-COGENERATION",
+            "asset_sha256": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+            "locator": "Whole supplied hypothetical installation/connection assessment"
+          }
+        ]
+      }
+    },
+    {
+      "id": "H012-DISTRICT-NE",
+      "family": "district_heat",
+      "source_basis": {
+        "title": "Authored fictional existing-sale H-document source012, not a real property",
+        "edition": "2026-10-30-before-new-outcomes",
+        "sha256": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+        "locator": "authored-source012.json / provided_technical_assessments/district_heat"
+      },
+      "technical": {
+        "declaration": "source_excluded",
+        "finding": "Provided fictional network assessment: no connectable district heating network exists within the defined hypothetical site boundary or connection route after K1–3. This is an explicit assumed network condition, not absence of a software method or a cost conclusion.",
+        "source_refs": [
+          {
+            "fact_id": "H012-ASSESS-DISTRICT_HEAT",
+            "target_path": "/penb/H_document_source_inputs/H012-ASSESS-DISTRICT_HEAT",
+            "asset_sha256": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+            "locator": "Whole supplied hypothetical installation/connection assessment"
+          }
+        ]
+      }
+    },
+    {
+      "id": "H012-HP-NE",
+      "family": "heat_pump",
+      "source_basis": {
+        "title": "Authored fictional existing-sale H-document source012, not a real property",
+        "edition": "2026-10-30-before-new-outcomes",
+        "sha256": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+        "locator": "authored-source012.json / provided_technical_assessments/heat_pump"
+      },
+      "technical": {
+        "declaration": "source_excluded",
+        "finding": "Provided fictional installation assessment: the declared hypothetical legal installation boundary prohibits outdoor units and ground collectors and provides no permitted alternative source position after K1–3. This is a given test constraint, not an inference from missing data or an uneconomic result.",
+        "source_refs": [
+          {
+            "fact_id": "H012-ASSESS-HEAT_PUMP",
+            "target_path": "/penb/H_document_source_inputs/H012-ASSESS-HEAT_PUMP",
+            "asset_sha256": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+            "locator": "Whole supplied hypothetical installation/connection assessment"
+          }
+        ]
+      }
+    }
+  ]
+}

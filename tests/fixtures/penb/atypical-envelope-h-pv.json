@@ -1,0 +1,18 @@
+{
+  "skylight-services": {
+    "before_kwh": 7777.0812055135575,
+    "after_kwh": 3026.596827736548,
+    "annual_saving_czk": 7476.913691299962,
+    "regulated_self_use_kwh": 805.6524493125714,
+    "unregulated_self_use_kwh": 197.75267112467552,
+    "export_kwh": 1456.4829686764804
+  },
+  "curtain-wall-door-active": {
+    "before_kwh": 5531.615088458858,
+    "after_kwh": 791.4094599949785,
+    "annual_saving_czk": 6552.3564076522325,
+    "regulated_self_use_kwh": 615.8463500529634,
+    "unregulated_self_use_kwh": 202.64731365473753,
+    "export_kwh": 1641.3944254060264
+  }
+}

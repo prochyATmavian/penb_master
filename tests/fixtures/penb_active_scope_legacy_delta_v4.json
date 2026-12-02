@@ -1,0 +1,14 @@
+{
+  "schema": "rebuild.PENB.legacy-active-scope-reviewed-delta/v4",
+  "prior_contract_path": "tests/fixtures/penb_active_scope_legacy_delta_v3.json",
+  "prior_contract_sha256": "30637fe1ceed9d9a7070e4755360ab20031002709316cc70acd0d6bc0d711b75",
+  "prior_reviewed_module_path": "artifacts/penb-independent-closures-2026-10-29/emission-warm-source002/backend/penb_active_scope.py",
+  "prior_reviewed_module_sha256": "a118cca7426b9f488adb195358434f1ad088bdab501461942780365ac615fe23",
+  "reviewed_current_module_sha256": "c8cc880a2c8d6ab3de46ce25b54124b6a6ee3603f92d9a440f5a0207b963b79c",
+  "gaps_loop_index": 11,
+  "before_loop": "for ident in changed:\n    item = components[ident]\n    if item['status'] not in ACCEPTED and ident not in existing:\n        result.append(dict(id=ident, status='unverified', scope='engine', reason=item['reason']))",
+  "after_loop": "for ident in sorted(changed):\n    item = components[ident]\n    if item['status'] not in ACCEPTED and ident not in existing:\n        result.append(dict(id=ident, status='unverified', scope='engine', reason=item['reason']))",
+  "reason": "Use stable lexical order only when appending newly uncovered gap identifiers. Existing rows, status, reason and method decisions are unchanged.",
+  "scope": "Deterministic gap ordering only; active/local/cold/PCM methods are not accepted by this contract.",
+  "production_edits_by_reviewer": 0
+}

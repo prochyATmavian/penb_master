@@ -1,0 +1,121 @@
+{
+  "id": "H012-K1-K3-BASELINE",
+  "source_basis": {
+    "title": "Authored fictional existing-sale H-document source012, not a real property",
+    "edition": "2026-10-30-before-new-outcomes",
+    "sha256": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+    "locator": "authored-source012.json / steps_1_3"
+  },
+  "changes": [
+    {
+      "id": "H012-WALL-020",
+      "title": "Explicit whole wall retrofit U2.0 to0.20",
+      "source_basis": {
+        "title": "Authored fictional existing-sale H-document source012, not a real property",
+        "edition": "2026-10-30-before-new-outcomes",
+        "sha256": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+        "locator": "authored-source012.json / steps_1_3/envelope"
+      },
+      "path": "constructions.wall.u_w_m2k",
+      "value": 0.2
+    },
+    {
+      "id": "H012-WALL-020",
+      "title": "Coherent buried wall material resistance4.87 at declared films",
+      "source_basis": {
+        "title": "Authored fictional existing-sale H-document source012, not a real property",
+        "edition": "2026-10-30-before-new-outcomes",
+        "sha256": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+        "locator": "authored-source012.json / steps_1_3/envelope/derivation"
+      },
+      "path": "ground_basements.Z1.wall_resistance_m2k_w",
+      "value": 4.87
+    },
+    {
+      "id": "H012-DISTRIBUTION-092",
+      "title": "Declared heating distribution repair efficiency0.89 to0.92",
+      "source_basis": {
+        "title": "Authored fictional existing-sale H-document source012, not a real property",
+        "edition": "2026-10-30-before-new-outcomes",
+        "sha256": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+        "locator": "authored-source012.json / steps_1_3/distribution"
+      },
+      "path": "heating.distribution_efficiency",
+      "value": 0.92
+    },
+    {
+      "id": "H012-DISTRIBUTION-092",
+      "title": "Whole paired source heating evidence for distribution repair",
+      "source_basis": {
+        "title": "Authored fictional existing-sale H-document source012, not a real property",
+        "edition": "2026-10-30-before-new-outcomes",
+        "sha256": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+        "locator": "authored-source012.json / steps_1_3/distribution"
+      },
+      "path": "shared_constant_gas_evidence.heating",
+      "value": {
+        "distribution_basis": {
+          "title": "Authored fictional existing-sale H-document source012, not a real property",
+          "edition": "2026-10-30-before-new-outcomes",
+          "sha256": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+          "locator": "authored-source012.json / steps_1_3/distribution"
+        },
+        "emission_basis": {
+          "title": "Authored fictional existing-sale H-document source012, not a real property",
+          "edition": "2026-10-30-before-new-outcomes",
+          "sha256": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+          "locator": "authored-source012.json / adopted_configuration Basis canonical SHA256 3b5cdce3788913b144f2dfb3bf4fb7f9d2f8ad4556a50140e487b494a985f170"
+        },
+        "distribution_efficiency": 0.92,
+        "emission_efficiency": 0.88,
+        "reference_distribution_boundary": "inside_system_boundary",
+        "reference_boundary_basis": {
+          "title": "Authored fictional existing-sale H-document source012, not a real property",
+          "edition": "2026-10-30-before-new-outcomes",
+          "sha256": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+          "locator": "authored-source012.json / adopted_configuration Basis canonical SHA256 88ab1870caa5152a4717622463936f0c350c01b1a5475cc455b8f59788eeee86"
+        }
+      }
+    }
+  ],
+  "measures": [
+    {
+      "id": "H012-WALL-020",
+      "description": "The fictional source grants a uniform external wall retrofit with full wall U0.20, including coherent buried-wall material resistance4.87 at the declared wall films. No undocumented layer thickness is inferred.",
+      "technical_feasibility_basis": {
+        "title": "Authored fictional existing-sale H-document source012, not a real property",
+        "edition": "2026-10-30-before-new-outcomes",
+        "sha256": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+        "locator": "authored-source012.json / steps_1_3/envelope"
+      },
+      "reporting_step": "envelope"
+    },
+    {
+      "id": "H012-DISTRIBUTION-092",
+      "description": "The fictional source grants repair and insulation of the gas heating distribution only, raising its declared seasonal distribution efficiency from0.89 to0.92. Emission0.88 and source H/TV efficiency0.95 remain independent and unchanged.",
+      "technical_feasibility_basis": {
+        "title": "Authored fictional existing-sale H-document source012, not a real property",
+        "edition": "2026-10-30-before-new-outcomes",
+        "sha256": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+        "locator": "authored-source012.json / steps_1_3/distribution"
+      },
+      "reporting_step": "systems"
+    }
+  ],
+  "included_alternative_ids": [],
+  "alternative_measure_ids": {},
+  "alternatives_evaluation_basis": {
+    "title": "Authored fictional existing-sale H-document source012, not a real property",
+    "edition": "2026-10-30-before-new-outcomes",
+    "sha256": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+    "locator": "authored-source012.json / steps_1_3"
+  },
+  "indoor_environment_and_cost_effectiveness_basis": {
+    "title": "Authored fictional existing-sale H-document source012, not a real property",
+    "edition": "2026-10-30-before-new-outcomes",
+    "sha256": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+    "locator": "authored-source012.json / steps_1_3/indoor_and_cost_scope"
+  },
+  "investment_czk": null,
+  "energy_prices_czk_kwh": {}
+}

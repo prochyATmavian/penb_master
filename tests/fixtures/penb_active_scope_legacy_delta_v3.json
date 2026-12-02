@@ -1,0 +1,13 @@
+{
+  "schema": "rebuild.PENB.legacy-active-scope-reviewed-delta/v3",
+  "prior_contract_path": "tests/fixtures/penb_active_scope_legacy_delta_v2.json",
+  "prior_contract_sha256": "2ea808672feb327df225278b1a7c6ab760e9506113068aab2b158a14c833a199",
+  "prior_reviewed_module_path": "artifacts/penb-emission-warm-2026-10-29/before/penb_active_scope.py",
+  "prior_reviewed_module_sha256": "264a2a404665903ff808fd439cd8b8365ae06f96b28a595f8ab50f72c4b170e2",
+  "reviewed_current_module_sha256": "a118cca7426b9f488adb195358434f1ad088bdab501461942780365ac615fe23",
+  "added_report_statement": "if any((raw.get(k) for k in ('local_generation', 'cold_storage'))):\n    from . import penb_local_cold_main\n    return penb_local_cold_main.scope_overlay(result, configuration, compiled, system_cases, source_document=source_document)",
+  "report_statement_index": 5,
+  "exact_previous_statement": "if raw is None:\n    from . import penb_legacy_scope_preservation\n    return penb_legacy_scope_preservation.report(configuration, view, system_cases=system_cases, reference_capacity_acceptance=reference_capacity_acceptance, source_document=source_document)",
+  "scope": "Inactive absence of local_generation/cold_storage only; the early-return target and its active algorithms are not method-accepted by this source-preservation contract.",
+  "production_edits": 0
+}

@@ -1,0 +1,8 @@
+{
+  "source_url": "https://deksoft.eu/cms-document/get?id=728&response=download",
+  "source_workbook_sha256": "fe75ed83691a7c6b80185e1032e637aa96043e86021cb38ca6df275708d6e001",
+  "workbook_version": "1.2",
+  "extraction": "Unmodified nonempty cached values from EXPORT columnA; no recalculation or macros executed.",
+  "xml_sha256": "10b0db817638186b5a45cb79f39c4882703678d6866e9b08bda09f51bac51736",
+  "xml_profile": "Official quantity-transfer example, not strict-XSD or real-vendor acceptance."
+}

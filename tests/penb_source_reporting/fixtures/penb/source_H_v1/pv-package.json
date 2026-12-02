@@ -1,0 +1,105 @@
+{
+  "id": "H012-PV-500",
+  "source_basis": {
+    "title": "Authored fictional existing-sale H-document source012, not a real property",
+    "edition": "2026-10-30-before-new-outcomes",
+    "sha256": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+    "locator": "authored-source012.json / PV_candidate"
+  },
+  "changes": [
+    {
+      "id": "H012-PV-UPGRADE",
+      "title": "Authored complete PV3.8 to5.0kWp design",
+      "source_basis": {
+        "title": "Authored fictional existing-sale H-document source012, not a real property",
+        "edition": "2026-10-30-before-new-outcomes",
+        "sha256": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+        "locator": "authored-source012.json / PV_candidate"
+      },
+      "path": "pv",
+      "value": {
+        "capacity_kwp": 5.0,
+        "inverter_kw": 10.0,
+        "azimuth_deg": 180.0,
+        "tilt_deg": 35.0,
+        "performance_ratio": 0.82,
+        "battery_kwh": 0.0,
+        "battery_power_kw": 3.0,
+        "charge_efficiency": 0.95,
+        "discharge_efficiency": 0.95,
+        "immersion_kw": 0.0,
+        "preheat_capacity_kwh": 8.0,
+        "preheat_standing_loss_kw": 0.03,
+        "preheat_operation": "continuous",
+        "export_credit": false,
+        "normative_production": {
+          "method": "EN15316-4-3:2019-method6",
+          "source_basis": {
+            "title": "Authored fictional existing-sale H-document source012, not a real property",
+            "edition": "2026-10-30-before-new-outcomes",
+            "sha256": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+            "locator": "authored-source012.json / PV_candidate"
+          },
+          "peak_power": {
+            "source_basis": {
+              "title": "Authored fictional existing-sale H-document source012, not a real property",
+              "edition": "2026-10-30-before-new-outcomes",
+              "sha256": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+              "locator": "authored-source012.json / PV_candidate/after_STC_kwp"
+            },
+            "peak_power_kw": 5.0,
+            "net_area_m2": null,
+            "peak_power_coefficient_kw_m2": null
+          },
+          "performance": {
+            "method": "hourly_free_rear",
+            "source_basis": {
+              "title": "Authored fictional existing-sale H-document source012, not a real property",
+              "edition": "2026-10-30-before-new-outcomes",
+              "sha256": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+              "locator": "authored-source012.json / PV_candidate"
+            },
+            "mounting": "free_rear",
+            "factor": null
+          },
+          "shading": "documented_absent"
+        },
+        "accounting_evidence": {
+          "method": "CZ264-2024-hourly-PV-no-export-benefit",
+          "source_basis": {
+            "title": "Authored fictional existing-sale H-document source012, not a real property",
+            "edition": "2026-10-30-before-new-outcomes",
+            "sha256": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+            "locator": "authored-source012.json / PV_candidate/accounting_scope"
+          },
+          "production_location": "on_assessed_building",
+          "producer_allocation": "only_assessed_building"
+        }
+      }
+    }
+  ],
+  "measures": [
+    {
+      "id": "H012-PV-UPGRADE",
+      "description": "The fictional author allows the rooftop free-rear PV array to increase from3.8 to5.0kWp on the assessed building. Inverter10kW, orientation180deg, slope35deg and method6 remain declared; no battery, thermal preheater, active source, export substitution or hidden other-load change is introduced.",
+      "technical_feasibility_basis": {
+        "title": "Authored fictional existing-sale H-document source012, not a real property",
+        "edition": "2026-10-30-before-new-outcomes",
+        "sha256": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+        "locator": "authored-source012.json / PV_candidate"
+      },
+      "reporting_step": "systems"
+    }
+  ],
+  "included_alternative_ids": [],
+  "alternative_measure_ids": {},
+  "alternatives_evaluation_basis": null,
+  "indoor_environment_and_cost_effectiveness_basis": {
+    "title": "Authored fictional existing-sale H-document source012, not a real property",
+    "edition": "2026-10-30-before-new-outcomes",
+    "sha256": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+    "locator": "authored-source012.json / PV_candidate"
+  },
+  "investment_czk": null,
+  "energy_prices_czk_kwh": {}
+}

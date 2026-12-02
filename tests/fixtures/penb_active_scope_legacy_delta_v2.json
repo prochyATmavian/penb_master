@@ -1,0 +1,47 @@
+{
+  "schema": "rebuild.PENB.legacy-active-scope-reviewed-delta/v2",
+  "baseline_archive": "artifacts/penb-active-systems-2026-10-28/runtime002/frozen-engine/engine.zip",
+  "baseline_archive_sha256": "a3809f03c27bc13f6f536a0bd2eae00defa8aa65ddce2f1b6dcc801d8e0b49b9",
+  "baseline_module_sha256": "b1596c77d66691daacf4263e1447603be3b197f99793709305d6e6bad8be3fe9",
+  "reviewed_current_module_sha256": "264a2a404665903ff808fd439cd8b8365ae06f96b28a595f8ab50f72c4b170e2",
+  "independent_peer_receipt": "artifacts/penb-active-systems-2026-10-28/root-H-glue-peer-review059/receipt.json",
+  "independent_peer_receipt_sha256": "086879c3e709c85cd377ef3ecc3519357fa2842508a5789c1373f07b7df35cb4",
+  "added_functions": {
+    "alternative_context": "def alternative_context(calculated, source_active_systems):\n    \"\"\"Ephemeral current-source anchor for the H gate, never a saved PASS.\n\n    The published result gets its complete evidence workflow from the fresh\n    pipeline preview. During computation/variant review the recorded source\n    design is supplied directly by the current compiler, before rebinding.\n    \"\"\"\n    if not calculated.get('chp_alternative_cases'):\n        return None\n    source = designs.ActiveSystems.model_validate(source_active_systems)\n    return dict(calculated, evidence_workflow=dict(active_systems_intake=dict(active_systems_sha256=designs.digest(source.model_dump(mode='json')))))",
+    "_alternative_method": "def _alternative_method(configuration, active, context):\n    from . import penb_chp_alternative as paired, penb_measures\n    rows = configuration.alternative_assessments\n    if len(rows) != 4 or len({r.id for r in rows}) != 4 or {r.system for r in rows} != {'renewables', 'cogeneration', 'district_heat', 'heat_pump'}:\n        raise ValueError('The H comparison must retain all four distinct alternative families.')\n    ids = {r.id for r in rows}\n    if set(active.alternative_chp) - ids:\n        raise ValueError('An H proposal has no source assessment.')\n    if context is None:\n        raise ValueError('The proposed CHP H upgrade has no current post-steps-1–3 pair context.')\n    reviews = {}\n    for item in rows:\n        if item.id in active.alternative_chp:\n            record = context.get('chp_alternative_cases', {}).get(item.id, {})\n            source = record.get('review_context', {}).get('source_active_systems')\n            if source is None or paired._active_operands(source) != paired._active_operands(active):\n                raise ValueError('The H pair does not retain the current sourced plant and candidate operands.')\n            review = paired.review_from_result(context, configuration, item.id)\n            if review.get('verified') is not True:\n                raise ValueError('Fresh post-steps-1–3 CHP H comparison failed: ' + '; '.join(review.get('reasons', [])))\n            reviews[item.id] = review\n        elif penb_measures.calculate(item)['status'] != 'technically_infeasible':\n            raise ValueError('Another technically feasible H family needs its own accepted energy/economic method.')\n    return reviews"
+  },
+  "changed_arguments": {
+    "report": {
+      "before": "arguments(posonlyargs=[], args=[arg(arg='configuration'), arg(arg='compiled'), arg(arg='system_cases'), arg(arg='reference_capacity_acceptance'), arg(arg='source_document')], kwonlyargs=[], kw_defaults=[], defaults=[Constant(value=None), Constant(value=None), Constant(value=None)])",
+      "after": "arguments(posonlyargs=[], args=[arg(arg='configuration'), arg(arg='compiled'), arg(arg='system_cases'), arg(arg='reference_capacity_acceptance'), arg(arg='source_document')], kwonlyargs=[arg(arg='chp_alternative_context')], kw_defaults=[Constant(value=None)], defaults=[Constant(value=None), Constant(value=None), Constant(value=None)])"
+    },
+    "gaps": {
+      "before": "arguments(posonlyargs=[], args=[arg(arg='configuration'), arg(arg='compiled'), arg(arg='system_cases'), arg(arg='reference_capacity_acceptance'), arg(arg='source_document')], kwonlyargs=[], kw_defaults=[], defaults=[Constant(value=None), Constant(value=None), Constant(value=None)])",
+      "after": "arguments(posonlyargs=[], args=[arg(arg='configuration'), arg(arg='compiled'), arg(arg='system_cases'), arg(arg='reference_capacity_acceptance'), arg(arg='source_document')], kwonlyargs=[arg(arg='chp_alternative_context')], kw_defaults=[Constant(value=None)], defaults=[Constant(value=None), Constant(value=None), Constant(value=None)])"
+    }
+  },
+  "statement_edits": [
+    {
+      "id": "report-inactive-source-preservation",
+      "before": "if raw is None:\n    return result",
+      "after": "if raw is None:\n    from . import penb_legacy_scope_preservation\n    return penb_legacy_scope_preservation.report(configuration, view, system_cases=system_cases, reference_capacity_acceptance=reference_capacity_acceptance, source_document=source_document)"
+    },
+    {
+      "id": "gaps-inactive-source-preservation",
+      "before": "if compiled.get('pipeline_active_systems') is None:\n    return old",
+      "after": "if compiled.get('pipeline_active_systems') is None:\n    from . import penb_legacy_scope_preservation\n    return penb_legacy_scope_preservation.gaps(configuration, compiled, system_cases=system_cases, reference_capacity_acceptance=reference_capacity_acceptance, source_document=source_document)"
+    },
+    {
+      "id": "CHP-H-opt-in-method-review",
+      "before": null,
+      "after": "if active.alternative_chp:\n    try:\n        alternatives = _alternative_method(configuration, active, chp_alternative_context)\n        put(_row('alternatives', 'A separate source-bound CHP upgrade has been recalculated against the current post-steps-1–3 building; physical cash flows and national primary energy are separately checked, and the other three families retain their source-backed technical exclusions.', accepted=True, scope='selected_post_steps_1_3_CHP_upgrade_physical_cashflow', evidence=['CHP H fresh pair ' + ident + ': ' + designs.digest(review['proof']) for (ident, review) in alternatives.items()]))\n        result['chp_alternative_method_review'] = alternatives\n    except (ValueError, KeyError, TypeError, AttributeError, ArithmeticError) as error:\n        put(_row('alternatives', str(error), scope='selected_post_steps_1_3_CHP_upgrade_physical_cashflow'))"
+    },
+    {
+      "id": "CHP-H-current-context-forwarding",
+      "before": "reviewed = report(configuration, compiled, system_cases=system_cases, reference_capacity_acceptance=reference_capacity_acceptance, source_document=source_document)",
+      "after": "reviewed = report(configuration, compiled, system_cases=system_cases, reference_capacity_acceptance=reference_capacity_acceptance, source_document=source_document, **dict(chp_alternative_context=chp_alternative_context) if chp_alternative_context is not None else {})"
+    }
+  ],
+  "whole_unrelated_module_restored_exactly": true,
+  "production_changes_by_this_test_update": 0
+}

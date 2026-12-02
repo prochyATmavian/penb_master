@@ -1,0 +1,24 @@
+{
+  "schema": "authored-synthetic-report-metadata-addendum/v1",
+  "project_id": "H-DOCUMENT-SYNTHETIC-012",
+  "origin_source_sha256": "bf76cb06e824e9c4291df4db5435fec381c46e8f5f114084f93008c50a891c28",
+  "origin_document_sha256": "81d97f38adf79cb3744f64f94d2521d1394ce7b2cf559821ee6fa8761af02254",
+  "fictional_not_real_property": true,
+  "source_semantics_certified": false,
+  "purpose": "Complete reporting-only fields of the existing fictional H012 source. No real address, property survey, specialist identity, performance claim or legally issued PENB is asserted.",
+  "declared_metadata": {
+    "postal_code": "00000",
+    "photovoltaic": {
+      "module_count": 10,
+      "effective_total_area_m2": 20.0,
+      "module_efficiency": 0.19
+    }
+  },
+  "postal_code_scope": "00000 is an expressly fictional syntactically shaped TEST token, not a valid confirmed postal address.",
+  "photovoltaic_scope": "Reporting metadata for the ACTUAL 3.8kWp PV array only: ten modules with total effective area20m2 and STC conversion efficiency0.19 at1kW/m2 imply3.8kWp. The separately unchanged prospective5.0kWp H candidate is NOT described as this ten-module array.",
+  "unchanged_inputs": "All thermal, physical, geometric, climate, operational, tariff, economic, method and prescribed-control inputs remain unchanged, including actual PV3.8kWp, H candidate5kWp, selected_candidate_ids=[], whole K1–3 investment300000CZK, J and three supplied hypothetical technical assessments.",
+  "no_results_used": true,
+  "no_targets_fitted": true,
+  "annual_runs_authorized": false,
+  "can_issue": false
+}

@@ -1,0 +1,106 @@
+{
+  "schema": "rebuild.PENB.legacy-source-preservation-reviewed-delta/v2",
+  "prior_contract_path": "tests/fixtures/penb_legacy_scope_preservation_delta_v1.json",
+  "prior_contract_sha256": "c0185166ae208c1c771f33243529b62e028c5a36c8423a1e7880613857b993a8",
+  "prior_reviewed_module_path": "artifacts/penb-full-chain-2026-10-29/source-gates-diagnostic001/proposed-legacy-scope-with-gas.py",
+  "prior_reviewed_module_sha256": "342d0f387729b2a62a1f67c906db05350b78007d3bc3222a3239340cb82acbaf",
+  "intermediate_module_path": "artifacts/penb-h1-implementation-2026-10-30/runtime031-PDF-context-fixed/backend/penb_legacy_scope_preservation.py",
+  "intermediate_module_sha256": "2269a9b83ac03ead1bc0655ad34b659ed6957aba8417055bdfcf26177560fce7",
+  "current_gas_helper_path": "backend/penb_seasonal_gas_preservation.py",
+  "current_gas_helper_sha256": "0c648740bef9394b14955da444cd7924d6564a903d487c1856cf5ad61512933c",
+  "intermediate_deltas": [
+    {
+      "reason": "Add exact closed solar and Building imports for the bounded two-zone C5 selector.",
+      "before_range": [
+        11,
+        11
+      ],
+      "after_range": [
+        11,
+        13
+      ],
+      "before_ast_sha256": "3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+      "after_ast_sha256": "17b297d6a613fb4c1129226a8f7f4f3c861032e21bf5c8ec9a3a744651b2da07"
+    },
+    {
+      "reason": "Add exact source fingerprint and method discriminator for the C5 adapter.",
+      "before_range": [
+        16,
+        16
+      ],
+      "after_range": [
+        18,
+        20
+      ],
+      "before_ast_sha256": "3543b4693a36a1098850b8bc928887694ed59a6deb7d3dfd0339de01f55a77b6",
+      "after_ast_sha256": "5780aac693a069814946f7718ad9a70a980ff3d6f89377405e3c8b2393d9c715"
+    },
+    {
+      "reason": "Add source-pinned lighting and thermal adapters, baseline case views, and exact local C5 import substitution and restoration.",
+      "before_range": [
+        18,
+        20
+      ],
+      "after_range": [
+        22,
+        32
+      ],
+      "before_ast_sha256": "4c2dabc0ccc1a247de58b98234b4919f3e74204b71c715cc0c9344c84338bd95",
+      "after_ast_sha256": "788f945655ea076e9c1abd3945ce23e433b62cb7e95263748a6c15612a2ed5bb"
+    },
+    {
+      "reason": "Gate all C5, thermal, lighting and case-view additions, retain unrelated components, and attach limited C5 provenance.",
+      "before_range": [
+        24,
+        25
+      ],
+      "after_range": [
+        36,
+        37
+      ],
+      "before_ast_sha256": "6c36c29508cc08b87a6307c065cb64af59470d8365d4d86a4ba66dedb6b81c4c",
+      "after_ast_sha256": "b8812c814f1ebbc66423678340f2886daa1fb722e37c1aeeb48f609046dc53e2"
+    }
+  ],
+  "current_deltas": [
+    {
+      "reason": "Update exact passive and gas preservation source fingerprints without bypassing the runtime guards.",
+      "before_range": [
+        16,
+        18
+      ],
+      "after_range": [
+        16,
+        18
+      ],
+      "before_ast_sha256": "3a2bc6ce6f58c860c65e3f925d4a5693126d0da041980e61c9b76cc3d9f03bd0",
+      "after_ast_sha256": "36930321c4fd72aa76854d3207c5bb582bb82323d4c8270ac58dab3f0ac99795"
+    },
+    {
+      "reason": "Update exact multizone thermal and existing-lighting source fingerprints without bypassing the runtime guards.",
+      "before_range": [
+        22,
+        24
+      ],
+      "after_range": [
+        22,
+        24
+      ],
+      "before_ast_sha256": "85079cb042207995ec4625ffe0c06aa2c9a780736fd765804396f8eec170a4db",
+      "after_ast_sha256": "c0702117b505e0bfa881442dcd4daa55d6686c9a95ce25c6d5259415ee1193f0"
+    },
+    {
+      "reason": "Restore the closed source only after five exact G extensions are reversed, then separately verify the pinned report AST before local substitution.",
+      "before_range": [
+        31,
+        32
+      ],
+      "after_range": [
+        31,
+        34
+      ],
+      "before_ast_sha256": "ebe30c8fbd23aa3e31a3de667b6cd974db317255dc69fcd41600fafbb3beb955",
+      "after_ast_sha256": "89099d6009326c174b8610455ab12e3485918feacbabf55f74c746d10b55f4a7"
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "schema": "rebuild.PENB.legacy-source-preservation-reviewed-delta/v1",
+  "baseline_path": "artifacts/penb-active-systems-2026-10-28/acceptance/legacy-preservation-audit001/legacy_scope_draft.py",
+  "baseline_source_sha256": "419d3f3e33bf52869aa46a40baca79316e40992adb6056d8f8691402ecdab219",
+  "reviewed_proposed_source_sha256": "342d0f387729b2a62a1f67c906db05350b78007d3bc3222a3239340cb82acbaf",
+  "reviewed_gas_helper_sha256": "b60351654c69750aabdb5576fbd882bf71bfa37d521b5aa3caef5df6d018a1cf",
+  "unchanged_old_function_names": [
+    "_preservation_source_verified",
+    "_unbound_active_ports",
+    "_block_unbound_ports",
+    "gaps",
+    "_merge_gaps"
+  ],
+  "added_functions": {
+    "_gas_preservation_source_verified": "def _gas_preservation_source_verified():\n    return hashlib.sha256(Path(gas_preservation.__file__).read_bytes()).hexdigest() == GAS_PRESERVATION_SOURCE_SHA"
+  },
+  "statement_edits": [
+    {
+      "id": "one_added_gas_counter",
+      "after": "gas_count = 0",
+      "before": null
+    },
+    {
+      "id": "one_exact_gas_import_replacement",
+      "after": "if node.module is None and node.level == 1 and ([(a.name, a.asname) for a in node.names] == [('penb_seasonal_gas', None)]):\n    self.gas_count += 1\n    return ast.copy_location(ast.Assign(targets=[ast.Name(id='penb_seasonal_gas', ctx=ast.Store())], value=ast.Call(func=ast.Name(id='_PRESERVED_GAS_LOCAL_ADAPTER', ctx=ast.Load()), args=[ast.Name(id='compiled', ctx=ast.Load())], keywords=[])), node)",
+      "before": null
+    },
+    {
+      "id": "both_local_dependency_counts_checked",
+      "after": "if transformer.count != 1 or transformer.gas_count != 1:\n    raise ValueError('unexpected_passive_dependency_substitution_inventory')",
+      "before": "if transformer.count != 1:\n    raise ValueError('unexpected_passive_dependency_substitution_inventory')"
+    },
+    {
+      "id": "one_exact_gas_import_reversal",
+      "after": "if len(node.targets) == 1 and isinstance(node.targets[0], ast.Name) and (node.targets[0].id == 'penb_seasonal_gas') and isinstance(node.value, ast.Call) and (ast.dump(node.value, include_attributes=False) == ast.dump(ast.parse('_PRESERVED_GAS_LOCAL_ADAPTER(compiled)', mode='eval').body, include_attributes=False)):\n    return ast.ImportFrom(module=None, names=[ast.alias(name='penb_seasonal_gas')], level=1)",
+      "before": null
+    },
+    {
+      "id": "separate_gas_adapter_and_fail_closed_raw_fallback",
+      "after": "namespace['_PRESERVED_GAS_LOCAL_ADAPTER'] = gas_preservation.bound_adapter if _gas_preservation_source_verified() else lambda _compiled: closed_gas",
+      "before": null
+    },
+    {
+      "id": "retain_two_zone_capacity_rows",
+      "after": "if len(getattr(compiled.get('actual'), 'zones', [])) > 1:\n    capacity = before_capacity\nelse:\n    capacity = {purpose: preservation.capacity_review(configuration, compiled, reference, source_document=source_document) for (purpose, reference) in references.items() if reference is not None}",
+      "before": "capacity = {purpose: preservation.capacity_review(configuration, compiled, reference, source_document=source_document) for (purpose, reference) in references.items() if reference is not None}"
+    },
+    {
+      "id": "exact_three_heating_rows_added",
+      "after": "allowed = {'mechanical_ventilation', 'actual_ventilation_port', 'passive_balanced_heat_recovery', 'thermal', 'systems', 'reference_internal_aggregate_classification', 'reference_internal_aggregate_requirement', 'systems_actual_heating', 'systems_reference_classification_heating', 'systems_reference_requirement_heating'}",
+      "before": "allowed = {'mechanical_ventilation', 'actual_ventilation_port', 'passive_balanced_heat_recovery', 'thermal', 'systems', 'reference_internal_aggregate_classification', 'reference_internal_aggregate_requirement'}"
+    },
+    {
+      "id": "explicit_separate_adapter_provenance",
+      "after": "result['inactive_legacy_core_preservation'] = dict(method=METHOD, verified=True, current_core=kernel, closed_scope_source_sha256=CLOSED_SOURCE_SHA, original_report_ast_sha256=REPORT_AST_SHA, preservation_source_sha256=PRESERVATION_SOURCE_SHA, exactly_one_local_passive_dependency_substitution=True, exactly_one_local_gas_dependency_substitution=True, source_preserved_gas_module_sha256=GAS_PRESERVATION_SOURCE_SHA, source_preserved_gas_adapter_selected=_gas_preservation_source_verified(), original_globals_modified=False, fresh_capacity_reviews=True, updated_component_ids=sorted(changed), result_numbers_or_kernel_hashes_relabelled=False, scope='original_selected_capacity_passive_and_prescribed_gas_composition_only', whole_PENB_accepted=False, can_issue=False)",
+      "before": "result['inactive_legacy_core_preservation'] = dict(method=METHOD, verified=True, current_core=kernel, closed_scope_source_sha256=CLOSED_SOURCE_SHA, original_report_ast_sha256=REPORT_AST_SHA, preservation_source_sha256=PRESERVATION_SOURCE_SHA, exactly_one_local_dependency_substitution=True, original_globals_modified=False, fresh_capacity_reviews=True, updated_component_ids=sorted(changed), result_numbers_or_kernel_hashes_relabelled=False, scope='original_selected_capacity_and_passive_composition_only', whole_PENB_accepted=False, can_issue=False)"
+    }
+  ],
+  "interpretation": "Reverse exact B7 capacity branch plus separate local gas adapter and provenance; all original methods/classes/signatures remain whole-AST-identical; not new physical-method acceptance."
+}
