@@ -1,0 +1,42 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "rebuild-assistant",
+  "version": "0.8.218",
+  "description": "Lokální rekonstrukce budovy z dokumentace, fotografií nebo scanu s evidencí odhadů a nejasností.",
+  "author": {
+    "name": "RE:BUILD local project"
+  },
+  "license": "UNLICENSED",
+  "keywords": [
+    "building",
+    "roomplan",
+    "ifc",
+    "energyplus",
+    "reconstruction",
+    "local"
+  ],
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "RE:BUILD Asistent",
+        "shortDescription": "Z podkladů k modelu budovy",
+        "longDescription": "Lokální modelace budovy z dokumentace, IFC, RoomPlan, fotografií a veřejných dat. Společný proces vede od cíle a pokrytí podkladů přes model, rozpory a připravenost výpočtu k ověřenému předání. Technické návody se čtou podle aktuální větve; zdroje, odhady a chybějící údaje zůstávají dohledatelné. Přepis výkresů řídí LLM pomocí funkcí a tří nezávislých subagentů; rozpory porovnává až do doloženého konsenzu. EnergyPlus slouží provozním simulacím; samostatná pracovní normová větev odděluje doložené vstupy od nezávislé přejímky. Pracovní export ENEX vychází z pozorované struktury Energie; ověření formátu zůstává aktivním úkolem a skutečné odeslání do ENEX je odložené TODO. Nepodepsaný PENB je připravený k odbornému převzetí pouze při přejímce skutečně použitých metod a částí A–J tohoto zadání; jinak zůstává pracovním návrhem. Univerzální pokrytí všech budov ani elektronický import ENEX nejsou deklarované.",
+        "developerName": "RE:BUILD",
+        "category": "Engineering",
+        "capabilities": [
+          "Read",
+          "Write"
+        ],
+        "logo": "./assets/icon.svg",
+        "composerIcon": "./assets/icon.svg",
+        "brandColor": "#283f39",
+        "defaultPrompt": [
+          "Z přiloženého scanu a fotografií sestav model mého domu.",
+          "Pokračuj v rozpracovaném modelu a ukaž konkrétní nejasnosti.",
+          "Zkontroluj připravenost modelu pro EnergyPlus.",
+          "Proveď citlivostní analýzu domu a řekni, co má smysl zpřesnit."
+        ]
+      }
+    }
+  }
+}

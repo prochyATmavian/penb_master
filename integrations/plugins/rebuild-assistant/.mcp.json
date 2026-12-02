@@ -1,0 +1,17 @@
+{
+  "mcpServers": {
+    "rebuild-assistant": {
+      "command": "python3",
+      "args": [
+        "./scripts/launch_mcp.py"
+      ],
+      "cwd": ".",
+      "env_vars": [
+        "REBUILD_WORKSPACE",
+        "REBUILD_PYTHON",
+        "REBUILD_API"
+      ],
+      "tool_timeout_sec": 120
+    }
+  }
+}

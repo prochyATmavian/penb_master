@@ -1,0 +1,6 @@
+interface:
+  display_name: "RE:BUILD – model z podkladů"
+  short_description: "Model z výkresů či scanu; označí odhady a nejasnosti."
+  default_prompt: "Z vybraných výkresů, PENB, fotografií, RoomPlan nebo IFC vytvoř pracovní model budovy v RE:BUILD, označ odhady a chybějící informace a připrav opakovatelné exporty."
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,31 @@
+{
+  "schema_version": "deksoft-bindings/v1",
+  "registry_version": "SYNTHETIC-REGISTRY-1",
+  "vendor_version": "SYNTHETIC-NOT-DEKSOFT",
+  "form_version": "SYNTHETIC-LOCAL-DOM-1",
+  "form_evidence_id": "Synthetic controls only; replace with separately observed vendor mappings before any native use.",
+  "bindings": [
+    {
+      "key": "zone.name", "section": "synthetic_zone", "object_id": "z1",
+      "selector": "#synthetic-zone-name", "label": "TESTOVACÍ název zóny",
+      "control": "text", "source_unit": "1", "target_unit": "1", "required": true
+    },
+    {
+      "key": "zone.external_area", "section": "synthetic_zone", "object_id": "z1",
+      "selector": "#synthetic-zone-area", "label": "TESTOVACÍ vnější plocha",
+      "control": "number", "source_unit": "m2", "target_unit": "m2", "required": true
+    },
+    {
+      "key": "zone.gross_volume", "section": "synthetic_zone", "object_id": "z1",
+      "selector": "#synthetic-zone-volume", "label": "TESTOVACÍ vnější objem",
+      "control": "number", "source_unit": "m3", "target_unit": "m3", "required": true
+    },
+    {
+      "key": "example.method_choice", "section": "synthetic_zone", "object_id": "z1",
+      "selector": "#synthetic-method", "label": "TESTOVACÍ volba",
+      "control": "select", "source_unit": "1", "target_unit": "1", "required": true,
+      "critical_method": true,
+      "options": [{"source_value": "synthetic_choice", "vendor_value": "SYNTHETIC_OPTION_A", "label": "TESTOVACÍ možnost A"}]
+    }
+  ]
+}

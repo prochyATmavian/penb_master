@@ -1,0 +1,50 @@
+{
+  "schema_version": "deksoft-prepared/v1",
+  "case_id": "SYNTHETIC-LOCAL-FORMAT-EXAMPLE",
+  "target_case_id": "SYNTHETIC-LOCAL-DOM-ONLY",
+  "assessed_state": "proposed",
+  "source_refs": [
+    {
+      "id": "synthetic",
+      "kind": "other",
+      "locator": "Synthetic local format example; no real building, native DEKSOFT map or specialist approval."
+    }
+  ],
+  "fields": [
+    {
+      "key": "zone.name",
+      "value": "TESTOVACÍ zóna — nejde o skutečný PENB",
+      "unit": "1",
+      "status": "assumed",
+      "source_ids": ["synthetic"],
+      "note": "Synthetic domain-format demonstration only."
+    },
+    {
+      "key": "zone.external_area",
+      "value": 80,
+      "unit": "m2",
+      "status": "assumed",
+      "source_ids": ["synthetic"],
+      "note": "Synthetic quantity, not a measured area."
+    },
+    {
+      "key": "zone.gross_volume",
+      "value": 216,
+      "unit": "m3",
+      "status": "assumed",
+      "source_ids": ["synthetic"],
+      "note": "Synthetic quantity, not a measured volume."
+    },
+    {
+      "key": "example.method_choice",
+      "value": "synthetic_choice",
+      "unit": "1",
+      "status": "assumed",
+      "source_ids": ["synthetic"],
+      "note": "Synthetic enum demonstrates explicit mapping only; it is not a PENB calculation method."
+    }
+  ],
+  "objects": [{"section": "synthetic_zone", "object_id": "z1"}],
+  "relations": [],
+  "required_methods": ["example.method_choice"]
+}

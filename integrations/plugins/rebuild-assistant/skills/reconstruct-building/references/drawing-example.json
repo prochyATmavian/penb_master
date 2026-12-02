@@ -1,0 +1,85 @@
+{
+  "address": "SYNTHETIC EXAMPLE – replace actual address",
+  "state_date": "SYNTHETIC EXAMPLE – replace source date and building state",
+  "scope": "SYNTHETIC FORMAT EXAMPLE ONLY. Not a real building or reusable default geometry.",
+  "sheets": [
+    {
+      "asset_id": "REPLACE_WITH_UPLOADED_ASSET_ID",
+      "page": 1,
+      "observation": "SYNTHETIC FORMAT EXAMPLE: 10 metre dimension is shown on the full drawing.",
+      "uncertainty": "Example only. Replace every observation and coordinate with this building evidence.",
+      "basis": "dimension",
+      "id": "sheet-1",
+      "image_size": [
+        1000,
+        1000
+      ],
+      "anchor": [
+        [
+          0.1,
+          0.8
+        ],
+        [
+          0.6,
+          0.8
+        ]
+      ],
+      "length_m": 10,
+      "origin": [
+        0.1,
+        0.8
+      ]
+    }
+  ],
+  "blocks": [
+    {
+      "id": "block-1",
+      "name": "SYNTHETIC EXAMPLE block",
+      "trace": {
+        "sheet_id": "sheet-1",
+        "points": [
+          [
+            0.1,
+            0.8
+          ],
+          [
+            0.6,
+            0.8
+          ],
+          [
+            0.6,
+            0.4
+          ],
+          [
+            0.1,
+            0.4
+          ]
+        ]
+      },
+      "elevation": 0,
+      "height": 3,
+      "story": 1,
+      "reference": {
+        "asset_id": "REPLACE_WITH_UPLOADED_ASSET_ID",
+        "page": 1,
+        "observation": "SYNTHETIC FORMAT EXAMPLE: 10 metre dimension is shown on the full drawing.",
+        "uncertainty": "Example only. Replace every observation and coordinate with this building evidence.",
+        "basis": "dimension"
+      },
+      "roof_kind": "flat",
+      "roof_reference": {
+        "asset_id": "REPLACE_WITH_UPLOADED_ASSET_ID",
+        "page": 1,
+        "observation": "SYNTHETIC FORMAT EXAMPLE: height 3 m and flat roof are working assumptions.",
+        "uncertainty": "No measured section in this example; do not copy 3 m or flat roof into another building.",
+        "basis": "assumed"
+      }
+    }
+  ],
+  "partitions": [],
+  "rooflights": [],
+  "warnings": [
+    "Synthetic example: all data must be replaced; heights and roof are unmeasured."
+  ],
+  "reviewed_by": "Codex"
+}
