@@ -641,3 +641,30 @@ dialog::backdrop { background: #10244366; backdrop-filter: blur(3px); }
 }
 
 .section-break { display:block; padding: 14px 11px 6px; margin: 8px 0 3px; border-top: 1px solid #dfe7f3; color: #536b8a; font-size: .73rem; font-weight: 650; }
+.manual-depth { display:flex; flex-wrap:wrap; gap:4px; padding:10px var(--inset); border-bottom:1px solid var(--line); }
+.manual-depth button { font-size:.84rem; padding:9px 13px; border-radius:8px; color:var(--muted); font-weight:550; }
+.manual-depth button[aria-pressed=true] { color:var(--deep); background:#e8f0ff; }
+.detailed .section-list input { font-size:.79rem; width:100%; min-width:0; margin-bottom:12px; }
+.detailed .edit-section { overflow-wrap:anywhere; }
+.detail-tree { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(230px,100%),1fr)); gap:15px 20px; margin:18px 0; align-items:start; }
+.detail-tree:empty { display:none; }
+.detail-tree .wide { grid-column:1/-1; }
+.detail-row { min-width:0; font-size:.84rem; }
+.detail-row.wide { border-top:1px solid var(--line); padding-top:6px; }
+.detail-row .detail-tree { border-left:2px solid #dfeaff; padding-left:clamp(7px,1vw,15px); margin:10px 0 5px; }
+.detail-key,.detail-tools,.wall-areas { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.detail-key { justify-content:space-between; flex-wrap:nowrap; min-height:28px; font-weight:550; }
+.detail-fold { text-align:left; font-weight:600; padding:6px 0; color:var(--deep); }
+.detail-fold span { display:inline-block; width:14px; }
+.detail-fold small { color:var(--muted); font-weight:450; }
+.detail-tree .mini-remove { font-size:1.05rem; padding:2px 6px; color:var(--muted); }
+.detail-tree .mini-remove:hover { color:#b82828; background:#fff1f1; }
+.detail-row>input,.detail-row>select,.detail-tools :is(input,select,textarea) { min-width:0; width:100%; font-size:.86rem; }
+.detail-tools { margin:12px 0; font-size:.86rem; }
+.detail-tools :is(input,select,textarea) { flex:1 1 155px; max-width:100%; }
+.detail-tools .m-field input,.detail-tools .m-field select { flex:auto; }
+.opening-detail { border-bottom:1px solid var(--line); margin:8px 0; }
+.opening-detail summary { padding:10px 0; cursor:pointer; font-size:.88rem; font-weight:550; }
+.wall-areas { margin:10px 0 24px; color:var(--muted); }
+.detailed .section-list button { padding:9px 11px; }
+@media(max-width:680px){.manual-depth {padding:9px 12px}.manual-depth button {font-size:.77rem;padding:8px}.detail-tree {grid-template-columns:1fr}.detail-row .detail-tree{padding-left:7px}.detail-tools .m-field{width:100%}}

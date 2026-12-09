@@ -6,11 +6,11 @@
     <meta name="theme-color" content="#174cac" />
     <title>PENB master</title>
     <link rel="icon" href="/assets/mark.svg?v=3" />
-    <link rel="stylesheet" href="/style.css?v=11" />
+    <link rel="stylesheet" href="/style.css?v=12" />
     <script type="importmap">
       { "imports": { "vue": "/engine-ui/vue.js" } }
     </script>
-    <script type="module" src="/main.js?v=12"></script>
+    <script type="module" src="/main.js?v=13"></script>
   </head>
   <body>
     <div id="app" v-cloak>
@@ -59,9 +59,9 @@
             </ol>
           </section>
           <div class="workspace">
-            <specialist v-if="editor&&!manualResult" :key="doc.id+editor.own" :model="editor" :busy="busy" :dirty="manualDirty" :error="manualError"
+            <specialist v-if="editor&&!manualResult" :key="doc.id+editor.own+editor.detailed" :model="editor" :busy="busy" :dirty="manualDirty" :error="manualError"
               :inspection="inspection" :inspecting="inspecting" @inspect="inspectInputs" @back="closeInspection"
-              @persist="manualWork(()=>saveEditor($event))" @variant="switchVariant" @result="manualResult=true" @clear-error="manualError=''"></specialist>
+              @persist="manualWork(()=>saveEditor($event))" @variant="switchVariant" @detail="switchVariant(editor.own,$event)" @result="manualResult=true" @clear-error="manualError=''"></specialist>
             <section v-else class="work-card panel" aria-labelledby="stage-title">
               <div class="stage-bar">
                 <div class="work-head" aria-live="polite" aria-atomic="true">

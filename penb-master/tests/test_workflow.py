@@ -213,6 +213,14 @@ def test_http_flow_produces_native_pdf(tmp_path, monkeypatch):
         assert original_inputs.is_success, original_inputs.text[:500]
         assert original_inputs.json()["compiled"]["services"]
         assert original_inputs.json()["configuration"]["address"] != "Specialista 12, Brno"
+        detail = c.get(base + "/manual?detailed=true").json()
+        assert detail["from_native"] and detail["draft"]["tree"]["rooms"]
+        changed = payload(detail)
+        changed["tree"]["inputs"]["identity"]["address"] = "Podrobná 2, Brno"
+        direct = c.post(base + "/manual?detailed=true&preview=true", json=changed)
+        assert direct.is_success, direct.text[:1100]
+        assert direct.json()["configuration"]["address"] == "Podrobná 2, Brno"
+        assert not c.get(base + "/manual").json()["saved"]
         inspection = c.post(base + "/manual?preview=true", json=manual_body)
         assert inspection.is_success, inspection.text[:500]
         assert inspection.json()["configuration"]["address"] == "Specialista 12, Brno"

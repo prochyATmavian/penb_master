@@ -34,6 +34,15 @@ V **Obálce budovy** vyplňte čisté plochy bez otvorů. Slučujte jen prvky se
 
 **Uložit** uchová i neúplnou práci. **Vstupy do výpočtu** ověří aktuální hodnoty včetně neuložených úprav a zobrazí připravená data bez uložení a bez spuštění AI. **Vypracovat PENB** spustí kontroly, hodinový výpočet a sestavení nepodepsaného návrhu pro odbornou kontrolu.
 
+## Podrobné zadání jádra
+
+V režimu **Ručně** otevřete **Podrobné zadání jádra**. Stejná volba je dostupná po přechodu z třetího kroku AI. Podrobná varianta se ukládá odděleně. Při prvním otevření přebírá připravený prostorový model, případně přenositelné hodnoty ze souhrnného zadání. Pozdější změny se mezi variantami nesynchronizují. Při ručním zpracování se Codex nespouští.
+
+1. V **Údajích o budově** rozbalte údaje pro průkaz. V **Účelu a požadavcích** zkontrolujte právní rozsah včetně skutečného data posouzení. Rozsah dat, který daná verze jádra přijímá, je uveden u formuláře.
+2. V **Geometrii a otvorech** zadejte vnější rozměry zón, výšky a umístění. Obdélníky lze upravit po jednotlivých bodech. Každý otvor má stěnu, polohu, rozměry a typ. Plochy stěn u formuláře jsou předběžné, sousední zóny zohledňuje až výpočet. Ze souhrnných ploch fasád nelze spolehlivě odvodit polohu otvorů. Zkontrolujte plochy zón i celkovou vztažnou plochu.
+3. Vyberte profily užívání, upravte konstrukce a systémy. Nabídka **Přidat parametr** zpřístupňuje další volitelné vstupy podle schématu jádra. Některé podrobné parametry mají technické názvy. Výchozí hodnoty jsou upravitelné pracovní předpoklady. Identifikátor budovy, otisky podkladů, kontrolní součty a vazby na běh spravuje server.
+4. **Vstupy do výpočtu** provede kontrolu a ukáže připravenou konfiguraci. **Vypracovat PENB** spustí nativní výpočet. Výsledky mohou zahrnovat nepodepsané PDF, přílohy a místní návrh XML pro ENEX. Aplikace průkaz nepodepisuje ani neodesílá.
+
 ## Katalogy a vlastní předvolby
 
 Tlačítko **Katalog** nabízí předvolby celého prvku nebo oddílu. Ikona knihy u čísla otevře nabídku dané vlastnosti. U okna lze vybrat typ přímo ve formuláři. Výběr doplní hodnotu Uw a solární faktor g. Stínění a podíl rámu mají vlastní nabídky. U stěn, střech a podlah vyberte způsob zadání U před otevřením katalogu. V režimu **Výpočet ze skladby** se vloží upravitelné vrstvy. Přímé zadání doplní pouze U. Předvolby nemění plochu ani orientaci prvku.

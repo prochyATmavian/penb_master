@@ -864,6 +864,10 @@ def compile_native(doc, ctx, draft, *, inspect=False):
             pipeline_json=json.dumps(tree["pipeline"]),
         ),
     )
+    return prepare_native(compiled, params, inspect=inspect)
+
+
+def prepare_native(compiled, params, *, inspect=False):
     request = penb_pipeline.Request.model_validate(
         dict(params, revision=compiled.revision)
     )

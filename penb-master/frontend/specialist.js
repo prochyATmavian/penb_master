@@ -1,3 +1,4 @@
+import { DetailedEditor } from "./detailed.js?v=1";
 import {Pick,visibleField,fieldSpec,groupSpec,surfaceSpec,nativeSpec,answerSpec} from "./catalogue.js?v=3";
 import { SurfaceEditor, ServiceRows, localized, numeric, kinds, directions, invalidElement, transmittance } from "./objects.js?v=5";
 import { Inspection } from "./inspection.js?v=6";
@@ -52,14 +53,14 @@ const OperandFields = {
 
 export const Specialist = {
   props:["model", "busy", "dirty", "error","inspection","inspecting"],
-  emits:["persist","variant","result","clear-error","inspect","back"],
-  components:{Pick,OperandFields, SurfaceEditor, ServiceRows, Inspection},
+  emits:["detail","persist","variant","result","clear-error","inspect","back"],
+  components:{DetailedEditor,Pick,OperandFields, SurfaceEditor, ServiceRows, Inspection},
   data:()=>({index:0, focusRow:-1, attempted:false, kinds, directions, feedback:""}),
   computed:{
     d(){return this.model.draft;},
     v(){return this.d.values;},
     groups(){
-      if(!this.model.native) return this.model.groups;
+      if(!this.model.native || this.model.detailed) return this.model.groups;
       const groups = this.model.groups.map(g=>({...g, tree:g.addition?null:this.d.tree.inputs[g.key]}));
       groups.push({key:"rooms", title:"Místnosti", fields:[], tree:this.d.tree.rooms},
                   {key:"pipeline", title:"Posouzení", fields:[], tree:this.d.tree.pipeline});
@@ -185,12 +186,17 @@ export const Specialist = {
       <inspection v-else-if="inspection" :data="inspection" :groups="model.groups" :has-edits="model.saved" @back="$emit('back')" @edit="editGroup"></inspection>
       <template v-else>
         <div v-if="error||(!dirty&&model.job?.error)" class="notice" role="alert">{{error||model.job.error}}</div>
+        <div class="manual-depth" role="group" aria-label="Rozsah ručního zadání">
+          <button :disabled="busy" :aria-pressed="!model.detailed" @click="model.detailed && $emit('detail',false)">{{(model.detailed?model.from_native:model.native)?'Převzaté zadání':'Souhrnné zadání'}}</button>
+          <button :disabled="busy" :aria-pressed="model.detailed" @click="!model.detailed && $emit('detail',true)">Podrobné zadání jádra</button>
+        </div>
         <div class="variant" v-if="model.has_ai && (model.has_own || model.own)">
           <label>Zadání <select :value="model.own?'own':'ai'" @change="$emit('variant',$event.target.value==='own')" :disabled="busy">
             <option value="ai">Převzaté z AI s vlastními úpravami</option><option value="own">Samostatné ruční zadání</option>
           </select></label>
         </div>
-        <fieldset class="edit-grid" :disabled="busy" @input="$emit('clear-error')">
+        <detailed-editor v-if="model.detailed" :model="model" :busy="busy" @input="$emit('clear-error')"></detailed-editor>
+        <fieldset v-else class="edit-grid" :disabled="busy" @input="$emit('clear-error')">
           <nav class="section-list" aria-label="Oddíly ručního zadání">
             <template v-for="(g,i) in groups" :key="g.key">
             <small class="section-break" v-if="!model.native&&['heating','physics'].includes(g.key)">{{g.key==='heating'?'Technické systémy (TZB)':'Další parametry'}}</small>

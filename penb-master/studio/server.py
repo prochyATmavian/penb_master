@@ -17,6 +17,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from . import agent, comparison, contract, evidence, facades, manual, mapping, records, room_areas, parts
 from .engine import DATA, ENGINE, ROOT, native, penb, penb_pipeline, source_data, store
 from .catalogue import catalogue
+from . import detailed as expert
 
 ACTIVE = {"running", "queued"}
 ANALYSIS = "studio-analysis"
@@ -345,8 +346,10 @@ def results(doc, job):
         reference_available=baseline,
         files=[
             n
-            for n in ("penb.pdf", "calculation-annex.pdf", "pipeline-readiness.json", "replay.zip")
-            if (folder / n).is_file()
+            for n in ("penb.pdf", "calculation-annex.pdf", "pipeline-readiness.json", "replay.zip",
+                      "enex-draft.xml", "enex-export-audit.json", "enex-local-package.zip")
+            if (folder / n).is_file() and (not n.startswith("enex-") or
+                hashlib.sha256((folder / n).read_bytes()).hexdigest() == manifest["files"].get(n))
         ],
     )
 
@@ -406,7 +409,7 @@ def projects():
                     (pid, info["job"]),
                 ).fetchone()
                 item.update(manual_status=status[0] if status else "draft",
-                            manual_saved_at=info["saved_at"], manual_own=info["own"])
+                            manual_saved_at=info["saved_at"], manual_own=info["own"], manual_detailed=info.get("detailed", False))
             items.append(item)
         return items
 
@@ -478,11 +481,17 @@ class ManualDraft(Revision):
     tree: dict | None = None
 
 
-def manual_context(doc, own):
+@app.get("/studio/manual-schema")
+def manual_schema():
+    return Response(to_json(expert.schema()), media_type="application/json")
+
+
+def manual_context(doc, own, detailed=False):
     job = latest(doc.id)
     if job and job["status"] in ACTIVE:
         raise HTTPException(409, "Nejdřív dokončete probíhající zpracování.")
-    return manual.context(doc, job, own=own)
+    base = manual.context(doc, job, own=own)
+    return expert.context(doc, base) if detailed else base
 
 
 def manual_result_job(job):
@@ -503,6 +512,8 @@ def manual_view(doc, ctx):
         draft["values"] = {**{k:manual.DEFAULTS[k] for k in (*manual.tzb.DEFAULTS,*parts.ZONE,"bridge_mode","dhw_carrier","dhw_auxiliary_w","pipe_loss_operation")}, **draft["values"]}
     return dict(revision=doc.revision, groups=ctx["groups"], draft=draft, light_fields=parts.LIGHT_FIELDS,
                 descriptions={} if ctx["native"] else manual.DESCRIPTIONS,
+                detailed=ctx.get("detailed", False), from_native=ctx.get("from_native", False),
+                zone_template=ctx.get("zone_template"),
                 initial=ctx["initial"], token=ctx["token"], native=ctx["native"], saved=bool(saved),
                 own=ctx["source"] == "own", has_ai=ctx["has_ai"], has_own=ctx["has_own"],
                 imported=ctx["imported"], output=output,
@@ -510,9 +521,9 @@ def manual_view(doc, ctx):
 
 
 @app.get("/studio/projects/{pid}/manual")
-def read_manual(pid: str, own: bool = False):
+def read_manual(pid: str, own: bool = False, detailed: bool = False):
     doc = store.get(pid)
-    return manual_view(doc, manual_context(doc, own))
+    return manual_view(doc, manual_context(doc, own, detailed))
 
 
 @app.get("/studio/projects/{pid}/manual/prepared")
@@ -523,9 +534,9 @@ def read_prepared(pid: str):
 
 
 @app.post("/studio/projects/{pid}/manual")
-def save_manual(pid: str, body: ManualDraft, calculate: bool = False, preview: bool = False):
+def save_manual(pid: str, body: ManualDraft, calculate: bool = False, preview: bool = False, detailed: bool = False):
     doc = current(pid, body.revision)
-    ctx = manual_context(doc, body.own)
+    ctx = manual_context(doc, body.own, detailed)
     if ctx["token"] != body.token:
         raise HTTPException(409, "Zadání bylo mezitím změněno. Obnovte projekt před další úpravou.")
     draft = dict(values=body.values)
@@ -538,7 +549,8 @@ def save_manual(pid: str, body: ManualDraft, calculate: bool = False, preview: b
         draft.update(elements=body.elements, bridges=body.bridges, lights=body.lights)
     if calculate or preview:
         try:
-            inputs = (manual.compile_native(doc, ctx, draft, inspect=preview) if ctx["native"] else
+            inputs = (expert.prepare(doc, draft, inspect=preview) if detailed else
+                      manual.compile_native(doc, ctx, draft, inspect=preview) if ctx["native"] else
                       manual.compile_facades(doc, ctx["groups"], draft, ctx["initial"]))
             if preview:
                 details = inputs if ctx["native"] else manual.inspect_facades(*inputs)
@@ -556,10 +568,10 @@ def save_manual(pid: str, body: ManualDraft, calculate: bool = False, preview: b
         saved["job"] = job["id"]
     records.write(ctx["path"], saved)
     records.write(records.directory(pid) / "specialist-index.json",
-                  dict(saved_at=store.now(), own=ctx["source"] == "own", job=saved.get("job")))
+                  dict(saved_at=store.now(), detailed=detailed, own=ctx["source"] == "own", job=saved.get("job")))
     if calculate:
         threading.Thread(target=manual.run, args=(job, doc, inputs), daemon=True).start()
-    return read_manual(pid, body.own)
+    return read_manual(pid, body.own, detailed)
 
 
 @app.post("/studio/projects/{pid}/files")
@@ -736,9 +748,9 @@ def download(pid: str, name: str):
 
 
 @app.get("/studio/projects/{pid}/manual/download/{name}")
-def download_manual(pid: str, name: str, own: bool = False, run: str = ""):
+def download_manual(pid: str, name: str, own: bool = False, run: str = "", detailed: bool = False):
     doc = store.get(pid)
-    job = manual.saved_job(doc, manual_context(doc, own))
+    job = manual.saved_job(doc, manual_context(doc, own, detailed))
     if not job or job["status"] != "complete" or run != job["id"]:
         raise HTTPException(409, "Výsledek nepatří k aktuálnímu ručnímu zadání.")
     return download_result(pid, name, manual_result_job(job))
