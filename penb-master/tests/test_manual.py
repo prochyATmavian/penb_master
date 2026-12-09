@@ -184,6 +184,53 @@ def test_manual_calculation_from_document_analysis_without_finishing_interview(p
     assert not (records.directory(doc.id) / "submission.json").exists()
 
 
+def test_legacy_analysis_prefills_partial_address_and_exposes_documented_areas(project):
+    c, doc, base = project
+    c.post(base + "/note", json={"revision": doc.revision, "text": "Dva podklady z rozboru."}).raise_for_status()
+    doc = store.get(doc.id)
+    asset = doc.evidence[0]
+    source = dict(filename=asset["filename"], page=1, asset_id=asset["id"])
+    where = dict(**source, locator="Tabulka")
+    extraction = dict(
+        source_sha=records.source_hash(doc), contract=contract.VERSION,
+        facts={
+            "identity.address": [
+                dict(**where, value="Borovany.", quality="partial"),
+                dict(**where, value="Borovany, č. 672. Budova je označena štítkem.", quality="partial"),
+            ],
+            "zones.flats": [dict(**where, value=35, quality="complete")],
+            "opaque.walls": [dict(**where, value="Zpráva 365 mm, výkres 375 mm.", quality="conflict")],
+        },
+        pages=[dict(**source, notes="Kóty dle výkresu.", uniform_clear_height_m=2.62,
+                    room_schedules=[dict(storey=1, rooms=[
+                        dict(label="101 Pokoj", area_m2=40, use="windowed"),
+                        dict(label="102 Výtah", area_m2=2, use="shaft"),
+                    ])])],
+    )
+    path = records.directory(doc.id) / "extraction.json"
+    records.write(path, extraction)
+    job = store.new_job(doc.id, server.ANALYSIS, doc.revision)
+    job.update(status="complete")
+    store.put_job(job)
+    url = base + "/manual?from_extraction=true"
+    editor = c.get(url).json()
+    assert editor["draft"]["values"]["identity.address"] == "Borovany, č. 672"
+    assert editor["draft"]["values"]["zones.flats"] == 35
+    assert editor["draft"]["values"]["clear_height_m"] == 2.62
+    address = next(f for g in editor["groups"] for f in g["fields"] if f["key"] == "identity.address")
+    assert address["from_partial_source"]
+    assert editor["floor_totals"] == [dict(storey=1, net_m2=40, sources=[source])]
+    assert "net_floor_area_m2" not in editor["draft"]["values"]
+    assert editor["draft"]["elements"][0]["u"] == ""
+    walls = next(f for f in editor["source_facts"] if f["key"] == "opaque.walls")
+    assert walls["observations"][0]["quality"] == "conflict"
+    assert c.get(base).json()["remaining"] > 0
+
+    extraction["facts"]["identity.address"].append(dict(**where, value="Borovany, č. 673", quality="partial"))
+    records.write(path, extraction)
+    assert "identity.address" not in c.get(url).json()["draft"]["values"]
+
+
 @requires_case
 def test_takeover_verified_schedule(project):
     c, doc, base = project

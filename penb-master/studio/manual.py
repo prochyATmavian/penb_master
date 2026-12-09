@@ -449,6 +449,7 @@ def new_form(resolved, params=None, *, extraction=None):
             resolved["heating.kind"]
         ]
     seeded = {}
+    partial_fields = set()
     if extraction is not None:
         seed, surfaces = manual_evidence.seed(extraction, resolved)
         seeded = {
@@ -457,6 +458,11 @@ def new_form(resolved, params=None, *, extraction=None):
             if f["key"] in seed
             and (f["choices"] is not None or f["min"] <= seed[f["key"]] <= f["max"])
         }
+        if "identity.address" not in resolved:
+            address = manual_evidence.partial_address(extraction["facts"])
+            if address:
+                seeded["identity.address"] = address
+                partial_fields.add("identity.address")
         values.update(seeded)
         values["illuminance_basis"] = cp.legacy_illuminance_basis(resolved)
         if cp.water_losses(seeded):
@@ -507,6 +513,9 @@ def new_form(resolved, params=None, *, extraction=None):
     for group in groups:
         for item in group["fields"]:
             item["assumed"] = item["key"] in assumed
+            if extraction is not None:
+                item["from_source"] = item["key"] in (seeded.keys() | resolved.keys())
+                item["from_partial_source"] = item["key"] in partial_fields
     return groups, dict(values=values, elements=elements, bridges=[], lights=[])
 
 

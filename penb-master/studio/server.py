@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from pydantic_core import to_json
 from starlette.middleware.trustedhost import TrustedHostMiddleware
-from . import agent, comparison, contract, evidence, facades, manual, mapping, records, room_areas, parts
+from . import agent, comparison, contract, evidence, facades, manual, manual_evidence, mapping, records, room_areas, parts
 from .engine import DATA, ENGINE, ROOT, native, penb, penb_pipeline, source_data, store
 from .catalogue import catalogue
 from . import detailed as expert
@@ -537,9 +537,10 @@ def manual_view(doc, ctx):
             allowed = {f["key"] for group in ctx["groups"] for f in group["fields"]}
             draft["values"] = {**ctx["initial"]["values"],
                                **{k: v for k, v in draft["values"].items() if k in allowed}}
+    extraction = ctx["extraction"]
     source_pages = [
         {k: p[k] for k in ("asset_id", "filename", "page", "notes")}
-        for p in (ctx["extraction"] or {}).get("pages", [])
+        for p in (extraction or {}).get("pages", [])
         if p.get("notes", "").strip()
     ]
     return dict(revision=doc.revision, groups=ctx["groups"], draft=draft, light_fields=parts.LIGHT_FIELDS,
@@ -549,6 +550,8 @@ def manual_view(doc, ctx):
                 initial=ctx["initial"], token=ctx["token"], native=ctx["native"], saved=bool(saved),
                 own=ctx["source"] == "own", has_ai=ctx["has_ai"], has_own=ctx["has_own"],
                 from_extraction=ctx["source"] == "extraction", sources=source_pages,
+                source_facts=manual_evidence.source_facts(extraction) if extraction else [],
+                floor_totals=manual_evidence.floor_totals(extraction["pages"]) if extraction else [],
                 has_extraction_draft=any(records.directory(doc.id).glob("manual-*extraction.json")),
                 requires_detailed=ctx["requires_detailed"],
                 imported=ctx["imported"], output=output,

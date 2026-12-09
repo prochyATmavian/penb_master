@@ -3,6 +3,25 @@ import {Pick,visibleField,fieldSpec,groupSpec,surfaceSpec,nativeSpec,answerSpec}
 import { SurfaceEditor, ServiceRows, localized, numeric, kinds, directions, invalidElement, transmittance } from "./objects.js?v=6";
 import { Inspection } from "./inspection.js?v=6";
 const clone = obj => JSON.parse(JSON.stringify(obj));
+const evidenceSections = {
+  identity:["identity","purpose"],
+  zone:["geometry","reference_area","zones","profiles"],
+  envelope:["boundaries.contacts"],
+  part_wall:["opaque.walls"],
+  part_roof:["opaque.top"],
+  part_ground:["opaque.base","boundaries.contacts"],
+  part_window:["openings.inventory","openings.types"],
+  part_door:["openings.inventory","openings.types"],
+  bridges:["bridges"],
+  windows:["openings.types","shading"],
+  heating:["heating"],
+  dhw:["dhw"],
+  ventilation:["ventilation"],
+  cooling:["cooling"],
+  pv:["renewables"],
+  lighting:["lighting"],
+  measures:["alternatives"],
+};
 const titles = {
   rooms:"Místnosti", pipeline:"Parametry posouzení", calculation:"Výpočtové hodnoty", document_data:"Údaje do průkazu",
   height:"Výška", elevation:"Výšková úroveň", openings:"Otvory", polygon:"Půdorys", name:"Název", kind:"Druh",
@@ -82,6 +101,17 @@ export const Specialist = {
       ].filter(([, , available]) => available);
     },
     requiresDetailed(){return this.model.requires_detailed && !this.model.detailed;},
+    sourceHighlights(){
+      const imported = this.model.groups.find(g=>g.key==="zone")?.fields || [];
+      const keys = ["zones.flats","clear_height_m","reference_area.area","geometry.volume"];
+      return imported.filter(f=>f.from_source&&keys.includes(f.key)).map(f=>({
+        ...f, value:this.model.initial.values[f.key],
+      }));
+    },
+    sectionSources(){
+      const keys = evidenceSections[this.group?.key] || [this.group?.key];
+      return (this.model.source_facts || []).filter(f=>keys.includes(f.group)||keys.includes(f.key));
+    },
     total(){return this.d.elements?.reduce((sum,e)=>sum+(numeric(e.area)||0),0) ?? 0;},
     mismatch(){return this.v.envelope_area && Math.abs(numeric(this.v.envelope_area)-this.total) > .05*(this.d.elements.length+1)+1e-7;},
     problems(){
@@ -230,6 +260,13 @@ export const Specialist = {
       <template v-else>
         <div v-if="error||(!dirty&&model.job?.error)" class="notice" role="alert">{{error||model.job.error}}</div>
         <p v-if="requiresDetailed" class="notice">Doložený rozsah vyžaduje podrobné ruční zadání.</p>
+        <p v-if="sourceHighlights.length" class="section-hint">
+          <strong>Převzaté výpočtové údaje</strong>
+          <template v-for="field in sourceHighlights" :key="field.key">
+            · <template v-if="field.key==='zones.flats'">{{localized(field.value)}} bytů</template>
+            <template v-else>{{field.label}} {{localized(field.value)}} {{field.unit}}</template>
+          </template>
+        </p>
         <div class="variant" v-if="inputVariants.length>1">
           <label>Zadání <select :value="inputVariant" @change="$emit('variant',$event.target.value)" :disabled="busy">
             <option v-for="([id,label]) in inputVariants" :key="id" :value="id">{{label}}</option>
@@ -264,11 +301,32 @@ export const Specialist = {
             <p class="section-hint" v-if="group.hint">{{group.hint}}</p>
             <p class="section-hint" v-if="group.key==='ventilation' && v.vent_mode==='mechanical'">Zadaná rekuperace snižuje tepelné ztráty větráním. Příkon se počítá pro oba ventilátory.</p>
             <p class="section-hint" v-if="!model.native && group.key==='heating' && v.source_mode!=='single'">Zadejte dostupné výkony pro vytápění po odečtení výkonu vyhrazeného pro teplou vodu. {{v.source_mode==='parallel'?'Potřeba se každou hodinu rozdělí v poměru výkonů.':'Druhý zdroj se zapne, až když první nestačí.'}}</p>
+            <details v-if="group.key==='zone' && model.floor_totals?.length" class="known">
+              <summary>Výměry z tabulek místností</summary>
+              <article v-for="floor in model.floor_totals" :key="floor.storey">
+                <strong>{{Math.abs(floor.storey)}}. {{floor.storey<0?'PP':'NP'}} · {{localized(floor.net_m2)}} m²</strong>
+                <p v-for="source in floor.sources" :key="source.asset_id+':'+source.page">
+                  <a :href="sourceLink(source)" target="_blank" rel="noopener">{{source.filename}}, str. {{source.page}}</a>
+                </p>
+              </article>
+              <p class="section-hint">Součty bez výtahových šachet. Čistou vytápěnou plochu určete podle rozsahu vytápění.</p>
+            </details>
+            <details v-if="sectionSources.length" class="known">
+              <summary>Doložené údaje k tomuto oddílu</summary>
+              <details v-for="field in sectionSources" :key="field.key">
+                <summary>{{field.label}}</summary>
+                <article v-for="(row,i) in field.observations" :key="i">
+                  <strong v-if="row.quality==='conflict'">Rozpor v podkladech</strong>
+                  <p>{{row.value}}</p>
+                  <a :href="sourceLink(row)" target="_blank" rel="noopener">{{row.filename}}, str. {{row.page}} · {{row.locator}}</a>
+                </article>
+              </details>
+            </details>
             <p role="alert" class="inline-error" v-if="attempted && problems[index].length">{{feedback}}</p>
             <surface-editor v-if="group.part" :draft="d" :group="group" :focus-row="focusRow" :attempted="attempted"></surface-editor>
             <div v-if="fields(group).length" class="m-fields">
               <div v-for="f in fields(group)" :key="f.key" class="m-field" :class="{span:f.kind==='text' && (group.key!=='identity'||f.key==='identity.address'),changed:changed(f)}">
-                <label :for="'value-'+f.key">{{f.label}}<small v-if="f.unit"> · {{f.unit}}</small><small v-if="!required(f)"> (volitelné)</small><small v-if="f.assumed&&String(v[f.key])===String(model.initial.values[f.key])"> · předpoklad</small></label>
+                <label :for="'value-'+f.key">{{f.label}}<small v-if="f.unit"> · {{f.unit}}</small><small v-if="!required(f)"> (volitelné)</small><small v-if="String(v[f.key])===String(model.initial.values[f.key]) && (f.from_source||f.assumed)"> · {{f.from_partial_source?'doplnit a ověřit':f.from_source?'převzato':'předpoklad'}}</small></label>
                 <select v-if="f.choices" :value="v[f.key]??''" @change="v[f.key]=$event.target.value" :id="'value-'+f.key" :required="required(f)" :aria-describedby="attempted&&invalid(f)?'error-'+f.key:null" :aria-invalid="attempted&&invalid(f)">
                   <option value="" :disabled="required(f)">Vyberte…</option><option v-for="(title,key) in f.choices" :value="key">{{title}}</option>
                 </select>

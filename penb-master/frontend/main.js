@@ -1,7 +1,7 @@
 import { createApp, markRaw } from "vue";
 import { DemoProject } from "./demo.js?v=1";
 import { ResultOverview } from "./results.js?v=1";
-import { Specialist } from "./specialist.js?v=13";
+import { Specialist } from "./specialist.js?v=14";
 import { Catalogue, Pick, loadPresets, answerSpec } from "./catalogue.js?v=3";
 
 const steps = ["Podklady", "Doplnění údajů", "Výpočet", "Výsledek"];
@@ -167,6 +167,7 @@ createApp({
         if (this.inspection?.original) return "Původní zadání z AI a dotazníku";
         if (this.manualDirty) return "Neuložené změny";
         if (this.editor.saved) return "Uloženo v projektu";
+        if (this.editor.from_extraction) return "Převzato z podkladů projektu";
         return this.editor.imported ? "Převzato z AI a dotazníku" : "Samostatné zadání";
       }
       if (this.cancelled) return this.phase === "analysis_failed" ? "Rozbor zastaven" : "Zpracování zastaveno";

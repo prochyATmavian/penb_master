@@ -1,6 +1,9 @@
 """Transfer documented operands into the editable calculation draft."""
 
-from . import comparison, facades, room_areas
+import re
+import unicodedata
+
+from . import comparison, contract, facades, room_areas
 from .engine import penb
 
 
@@ -48,6 +51,61 @@ def choice_values(resolved):
 def unanimous(items):
     distinct = {penb.digest(item): item for item in items}
     return next(iter(distinct.values())) if len(distinct) == 1 else None
+
+
+def partial_address(facts):
+    observations = facts.get("identity.address", [])
+    if not observations or any(item["quality"] == "conflict" for item in observations):
+        return None
+
+    addresses = {}
+    for item in observations:
+        value = re.split(r"[.!?]\s+(?=(?:Budova je označena|Objekt je označen)\b)",
+                         item["value"], maxsplit=1, flags=re.IGNORECASE)[0].strip().rstrip(".")
+        key = tuple(re.findall(r"\w+", unicodedata.normalize("NFC", value).casefold()))
+        if key:
+            addresses.setdefault(key, value)
+    if not addresses:
+        return None
+    longest = max(addresses, key=len)
+    if all(longest[:len(key)] == key for key in addresses):
+        return addresses[longest]
+    return None
+
+
+def source_facts(extraction):
+    facts = []
+    for key, entries in extraction["facts"].items():
+        field = contract.INDEX.get(key)
+        if not field or not entries:
+            continue
+        observations = {}
+        for item in entries:
+            value = (field["choices"] or {}).get(item["value"], item["value"])
+            identity = (value, item["quality"])
+            observations.setdefault(identity, dict(item, value=value))
+        facts.append(dict(key=key, group=field["group"], label=field["label"],
+                          observations=list(observations.values())))
+    return facts
+
+
+def floor_totals(pages):
+    """Report the documented room sums without assuming they are heated areas."""
+    by_storey = {}
+    for page in pages:
+        source = dict(filename=page["filename"], page=page["page"], asset_id=page["asset_id"])
+        for raw in page.get("room_schedules", []):
+            floor = room_areas.Floor.model_validate(raw)
+            rooms = [room.area_m2 for room in floor.rooms if room.use != "shaft"]
+            if rooms:
+                total = round(sum(rooms), 4)
+                by_storey.setdefault(floor.storey, {}).setdefault(total, []).append(source)
+    return [
+        dict(storey=storey, net_m2=area, sources=sources)
+        for storey, amounts in sorted(by_storey.items())
+        if len(amounts) == 1
+        for area, sources in amounts.items()
+    ]
 
 
 def seed(extraction, resolved):
