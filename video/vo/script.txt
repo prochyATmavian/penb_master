@@ -1,0 +1,48 @@
+# Voiceover for the PENB master product film (v2, app-first, target under 3:00).
+# Facts: video/facts.md. Changes against docs/video: video/BEATS.md.
+# Syntax:
+#   "## scene-NN"    starts a scene (one audio file per scene)
+#   " | "            subtitle break (one subtitle card per chunk)
+#   {shown|spoken}   the subtitle shows "shown", the voice reads "spoken"
+#   [[pause=s]]      silence between two spoken parts of a scene (time for a click in the picture)
+
+## scene-01
+Příprava průkazu energetické náročnosti dnes zabere specialistovi hodiny | přepisování výkresů, zpráv a fotek do softwaru. | {PENB|pé e en bé} master to zvládne za pár minut | a výsledek spočítá hodinovou metodou podle nové vyhlášky.
+
+## scene-02
+Petr dostal od majitele domu v Lysicích výkres, technickou zprávu a krátký popis. | Založí projekt a podklady jen přetáhne do aplikace.
+[[pause=1.2]]
+Každý originál dostane kryptografický otisk, | takže je vždy jasné, z čeho výpočet vychází. | Pak spustí rozbor.
+[[pause=1.4]]
+{AI|á í} tu má jediný úkol: | přečíst podklady a najít v nich údaje pro dotazník.
+[[pause=1.0]]
+Každou hodnotu přenese i s odkazem na stránku, odkud pochází. | Co v podkladech chybí, nechá dotazník k doplnění.
+
+## scene-03
+Převzaté hodnoty Petr zkontroluje v ručním editoru. | Stejně tak může celý dům zadat ručně, úplně bez {AI|á í}. | Geometrie, obálka a technické systémy mají vlastní sekce.
+[[pause=0.8]]
+U stěny vybere skladbu z katalogu.
+[[pause=1.0]]
+A editor sám dopočítá součinitel prostupu tepla.
+
+## scene-04
+Pak stačí kliknout na Přepočítat.
+[[pause=0.8]]
+Tady práce {AI|á í} končí. | Výpočet běží v deterministickém jádru v Pythonu, | takže stejné vstupy dají vždy stejný výsledek. | Jádro projde všech {8 760|osm tisíc sedm set šedesát} hodin roku | nad normovými klimatickými daty ministerstva průmyslu, | pro hodnocený dům i pro referenční budovu.
+[[pause=1.2]]
+Za pár sekund má Petr výsledek: | zateplená fasáda drží dodanou energii ve třídě C, | ale elektrokotel posílá primární energii až do třídy G.
+
+## scene-05
+K výsledku je připravený nepodepsaný návrh průkazu v {PDF|pé dé ef}.
+[[pause=1.0]]
+A ve Vstupech do výpočtu Petr vidí přesně ta čísla, která jádro dostalo, | i se staženým souborem {JSON|džejsn}.
+
+## scene-06
+Majitel se pak zeptá, co by udělalo tepelné čerpadlo. | Petr změní jen technické systémy: | tepelné čerpadlo, fotovoltaiku s baterií a rekuperaci.
+[[pause=0.6]]
+Přepočet trvá pár sekund.
+[[pause=1.0]]
+Dům se posune z třídy G do třídy B | a s rekuperací až do nejúspornější třídy A.
+
+## scene-07
+{PENB|pé e en bé} master připraví podklady i celý výpočet. | Podpis průkazu a odeslání do systému {ENEX|enex} zůstávají na specialistovi.
