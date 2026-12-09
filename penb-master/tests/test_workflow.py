@@ -177,6 +177,12 @@ def test_http_flow_produces_native_pdf(tmp_path, monkeypatch):
         r.raise_for_status()
         s = wait(c, base, "questions")
         assert s["remaining"] == 1
+        early_url = base + "/manual?from_extraction=true"
+        early = c.get(early_url).json()
+        assert early["from_extraction"] and early["draft"]["values"]["reference_area.area"] == 90
+        early_body = payload(early)
+        early_body["values"]["identity.address"] = "Dřívější ruční verze, Brno"
+        c.post(early_url, json=early_body).raise_for_status()
         token = s["form"]["token"]
         r = c.post(base + "/prepare", json={"revision": doc.revision, "token": token})
         assert r.status_code == 422, (r.status_code, r.text)
@@ -205,6 +211,8 @@ def test_http_flow_produces_native_pdf(tmp_path, monkeypatch):
         s = wait(c, base, "ready")
         # A specialist can take over the detailed pipeline without another mapping call.
         editor = c.get(base + "/manual").json()
+        assert not editor["from_extraction"]
+        assert c.get(early_url).json()["draft"]["values"]["identity.address"] == "Dřívější ruční verze, Brno"
         assert editor["native"] and editor["draft"]["tree"]["rooms"]
         manual_body = payload(editor)
         manual_body["values"]["identity.address"] = "Specialista 12, Brno"

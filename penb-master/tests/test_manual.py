@@ -7,7 +7,7 @@ import fitz
 import pytest
 from fastapi.testclient import TestClient
 from test_workflow import isolate, payload, wait_manual
-from studio import server, agent, records, manual, facades, contract
+from studio import server, agent, extract, records, manual, facades, contract
 from studio.engine import store, penb
 
 CASE = Path(__file__).resolve().parents[1] / "overeni" / "trebonska-672"
@@ -90,6 +90,98 @@ def test_empty_manual_draft_validation_and_pdf(project):
     c.post(url, json=edited).raise_for_status()
     assert c.get(link).status_code == 409
     assert c.get(url).json()["output"] is None
+
+
+def test_manual_calculation_from_document_analysis_without_finishing_interview(project, monkeypatch):
+    from test_workflow import wait
+
+    c, doc, base = project
+    c.post(base + "/note", json={"revision": doc.revision, "text": "Umělý podklad pro zkoušku zadání."}).raise_for_status()
+    doc = store.get(doc.id)
+    facts = {
+        "identity.address": "Dům 1, Brno",
+        "identity.parcel": "Brno, 100",
+        "identity.period": "2004",
+        "identity.heritage": "none",
+        "purpose.reason": "voluntary",
+        "zones.flats": "2",
+        "reference_area.area": "180.5",
+        "geometry.volume": "530",
+        "heating.kind": "gas",
+    }
+    values = {
+        "perimeter_m": 40, "bridge_delta_u": 0.04, "heating_generation_pct": 90,
+        "heating_distribution_pct": 94, "heating_emission_pct": 89, "dhw_generation_pct": 91,
+        "dhw_distribution_pct": 86, "lit_area": 160, "illuminance_lx": 50,
+        "light_type_factor": 1.4, "light_control_factor": 1,
+        "light_maintenance_factor": 1, "light_daylight_factor": 1,
+    }
+    loc = dict(state="existing", locator="Tabulka nákladů a konstrukcí")
+    response = {
+        "observations": [dict(field=k, value=v, quality="complete", locator="Identifikace")
+                         for k, v in facts.items()],
+        "calculation_values": [dict(key=k, value=v, **loc) for k, v in values.items()] + [
+            dict(key="heating_generation_pct", value=96, **(loc | {"state": "proposed"})),
+            dict(key="glazing_g", value=0.4, **loc), dict(key="glazing_g", value=0.5, **loc),
+        ],
+        "calculation_surfaces": [
+            dict(kind=kind, rows=[dict(name=kind, area=area, u=u, orientation=orient)], **loc)
+            for kind, area, u, orient in [
+                ("wall", 180, 0.26, "N"), ("window", 20, 1.1, "N"),
+                ("roof", 100, 0.2, "horizontal"), ("ground", 100, 0.3, "horizontal"),
+            ]
+        ],
+        "heated_storeys": dict(storeys=[1], **loc),
+        "room_schedules": [dict(storey=1, rooms=[
+            dict(label="101 Pokoj", area_m2=80, use="windowed"),
+            dict(label="102 Chodba", area_m2=80, use="other"),
+        ])],
+        "uniform_clear_height_m": 2.62,
+        "technical_notes": "Rozměry a provoz pro integrační test.",
+        "legible": True,
+    }
+
+    def transform(job, prompt, schema, images, sources):
+        assert schema == extract.SCHEMA
+        import jsonschema
+        jsonschema.validate(response, schema)
+        return response
+
+    monkeypatch.setattr(agent, "binary", lambda: "test-transform")
+    monkeypatch.setattr(agent, "transform", transform)
+    c.post(base + "/analyze", json={"revision": doc.revision}).raise_for_status()
+    before = wait(c, base, "questions")
+    monkeypatch.setattr(agent, "transform", lambda *args: pytest.fail("Ruční volba nesmí spouštět AI."))
+    assert before["remaining"] > 0
+    url = base + "/manual"
+    model = c.get(url).json()
+    assert model["from_extraction"] and not model["has_ai"]
+    assert model["sources"][0]["notes"] == response["technical_notes"]
+    draft = model["draft"]
+    assert draft["values"]["reference_area.area"] == 180.5
+    assert draft["values"]["carrier"] == "gas"
+    assert draft["values"]["heating_generation_pct"] == 90
+    assert draft["values"]["clear_height_m"] == 2.62
+    assert draft["values"]["net_floor_area_m2"] == 160
+    assert draft["values"]["windowed_floor_fraction"] == 0.5
+    assert draft["values"]["glazing_g"] == manual.DEFAULTS["glazing_g"]
+    assert draft["elements"][0]["area"] == 180
+    assert not c.get(url + "?own=true").json()["imported"]
+    assert c.get(url + "?detailed=true").json()["draft"]["tree"]["inputs"]["reference_area"]["energy_reference_area_m2"] == 180.5
+
+    body = payload(model)
+    assert c.post(url + "?calculate=true&from_extraction=true", json=body).status_code == 422
+    body["values"]["water_m3_year"] = 36
+    c.post(url + "?calculate=true&from_extraction=true", json=body).raise_for_status()
+    done = wait_manual(c, url + "?from_extraction=true")
+    assert done["output"]["energy_class"] in "ABCDEFG"
+    c.get(url + "/download/penb.pdf", params={
+        "from_extraction": True, "run": done["job"]["id"],
+    }).raise_for_status()
+    assert c.get("/studio/projects").json()[0]["manual_from_extraction"]
+    after = c.get(base).json()
+    assert after["phase"] == "questions" and after["form"] == before["form"]
+    assert not (records.directory(doc.id) / "submission.json").exists()
 
 
 @requires_case

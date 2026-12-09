@@ -6,7 +6,7 @@ import json
 import math
 from copy import deepcopy
 
-from . import comparison as cp, contract, facades, mapping, records, parts, tzb
+from . import comparison as cp, contract, facades, manual_evidence, mapping, records, parts, tzb
 from .engine import penb, penb_pipeline, store
 
 KIND = "studio-manual"
@@ -410,7 +410,7 @@ def sections():
     ]
 
 
-def new_form(resolved, params=None):
+def new_form(resolved, params=None, *, extraction=None):
     groups = sections()
     keys = {f["key"] for group in groups for f in group["fields"]}
     values = {
@@ -448,6 +448,29 @@ def new_form(resolved, params=None):
         values["carrier"] = {"gas": "gas", "electric": "electricity"}[
             resolved["heating.kind"]
         ]
+    seeded = {}
+    if extraction is not None:
+        seed, surfaces = manual_evidence.seed(extraction, resolved)
+        seeded = {
+            f["key"]: seed[f["key"]]
+            for group in groups for f in group["fields"]
+            if f["key"] in seed
+            and (f["choices"] is not None or f["min"] <= seed[f["key"]] <= f["max"])
+        }
+        values.update(seeded)
+        values["illuminance_basis"] = cp.legacy_illuminance_basis(resolved)
+        if cp.water_losses(seeded):
+            values["loss_mode"] = "physical"
+        if values.get("purpose.reason") not in {"sale", "rent", "voluntary"}:
+            values.pop("purpose.reason")
+        # A partial schedule can be edited directly, with absent operands left empty.
+        if sum(map(len, surfaces.values())) + len(elements) - len(surfaces) <= 65:
+            elements = [
+                dict(row, orientation=row["orientation"] or
+                     ("horizontal" if row["kind"] in {"roof", "ground"} else ""))
+                for el in elements + [dict(kind="door")]
+                for row in surfaces.get(el["kind"], [el] if el["kind"] != "door" else [])
+            ]
     notes = [
         field(k, contract.INDEX[k]["label"], optional=True)
         for k in resolved
@@ -480,6 +503,7 @@ def new_form(resolved, params=None):
             assumed.discard("clear_height_m")
         if values.get("recovery"):
             assumed.add("recovery")
+    assumed.difference_update(seeded)
     for group in groups:
         for item in group["fields"]:
             item["assumed"] = item["key"] in assumed
@@ -1023,13 +1047,14 @@ def inspect_facades(snap, params, *, original=False, working=False):
     )
 
 
-def context(doc, latest, *, own=False):
+def context(doc, latest, *, own=False, from_extraction=False):
     """Only import a verified preparation, including reviewed quantities used in a later run."""
     folder = records.directory(doc.id)
     snap = None
     prepared = params = None
     source = "own"
     native = False
+    extraction = None
     if (
         latest
         and latest["kind"]
@@ -1055,7 +1080,7 @@ def context(doc, latest, *, own=False):
             ),
             None,
         )
-        if prepared and not own:
+        if prepared and not own and not from_extraction:
             snap = records.read(folder / "submission.json")
             if not snap or snap["source_sha"] != records.source_hash(doc):
                 raise ValueError(
@@ -1091,11 +1116,17 @@ def context(doc, latest, *, own=False):
                     ):
                         raise ValueError("Soubor vstupů se změnil.")
                     params = records.read(path)
+    has_extraction = (folder / "extraction.json").is_file() and latest and (
+        latest["kind"] != "studio-analysis" or latest["status"] == "complete"
+    )
+    if not own and (from_extraction or (not prepared and has_extraction)):
+        extraction, _, interview = mapping.project_form(doc)
+        source = "extraction"
     if native:
         groups, initial = native_form(doc, snap, prepared["result"])
     else:
-        resolved = snap["resolved"] if snap else {}
-        groups, initial = new_form(resolved, params)
+        resolved = interview["resolved"] if extraction is not None else snap["resolved"] if snap else {}
+        groups, initial = new_form(resolved, params, extraction=extraction)
     path = folder / ("manual-" + source + ".json")
     saved = records.read(path, {})
     # The source version and draft revision are both covered, even while the draft is incomplete.
@@ -1105,7 +1136,7 @@ def context(doc, latest, *, own=False):
             doc.revision,
             source,
             saved.get("version"),
-            penb.digest(initial) if snap else None,
+            penb.digest(initial) if snap or extraction is not None else None,
         ]
     )
     return dict(
@@ -1122,6 +1153,9 @@ def context(doc, latest, *, own=False):
         has_ai=bool(prepared),
         has_own=(folder / "manual-own.json").exists(),
         imported=bool(resolved) if not native else True,
+        extraction=extraction,
+        extraction_resolved=resolved if extraction is not None else {},
+        requires_detailed=extraction is not None and manual_evidence.needs_detail(resolved),
     )
 
 

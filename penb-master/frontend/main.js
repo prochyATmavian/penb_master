@@ -1,10 +1,12 @@
 import { createApp, markRaw } from "vue";
 import { DemoProject } from "./demo.js?v=1";
 import { ResultOverview } from "./results.js?v=1";
-import { Specialist } from "./specialist.js?v=12";
+import { Specialist } from "./specialist.js?v=13";
 import { Catalogue, Pick, loadPresets, answerSpec } from "./catalogue.js?v=3";
 
-const steps = ["Podklady", "Dotazník", "Výpočet", "Výsledek"];
+const steps = ["Podklady", "Doplnění údajů", "Výpočet", "Výsledek"];
+const manualQuery = (own, detailed, fromExtraction) =>
+  "own=" + own + "&detailed=" + detailed + "&from_extraction=" + fromExtraction;
 const collections = {
   plans: ["Výkresy a skeny", "plan"],
   photos: ["Fotografie", "photo"],
@@ -24,9 +26,9 @@ const projectDate = new Intl.DateTimeFormat("cs-CZ", { dateStyle: "medium", time
 // When preparation fails, the server reopens the questionnaire for corrections.
 const stages = {
   upload: [1, "Dokumentace budovy"],
-  analyzing: [1, "Rozbor dokumentace", "Probíhá čtení podkladů a vyhledávání údajů pro dotazník."],
+  analyzing: [1, "Rozbor dokumentace", "Přebíráme doložené údaje pro zadání výpočtu a dotazník."],
   analysis_failed: [1, "Dokumentace budovy"],
-  questions: [2, "Doplnění dotazníku", "Zkontrolujte převzaté hodnoty a doplňte chybějící údaje."],
+  questions: [2, "Doplnění údajů", "Doplňte údaje ručně nebo pokračujte dotazníkem."],
   preparing: [3, "Příprava zadání výpočtu", "Odpovědi a doložené údaje se převádějí do zadání pro výpočet."],
   prepare_failed: [2, "Kontrola dotazníku", "Projděte hlášení z kontroly a upravte potřebné údaje."],
   ready: [3, "Připraveno k výpočtu", "Zadání bylo ověřeno. Můžete spustit výpočet PENB."],
@@ -450,7 +452,7 @@ createApp({
         this.manualTimer = setTimeout(async () => {
           if (id !== this.doc?.id || !this.manualRunning) return;
           try {
-            const next = await api(this.path("manual?own="+model.own+"&detailed="+model.detailed));
+            const next = await api(this.path("manual?" + manualQuery(model.own, model.detailed, model.from_extraction)));
             if (id === this.doc?.id && this.manualRunning) this.setEditor(next, true);
           } catch (e) {
             this.error = e.message;
@@ -458,15 +460,22 @@ createApp({
         }, 1600);
       }
     },
-    async loadEditor(own = false, result = false, detailed = false) {
+    async loadEditor(own = false, result = false, detailed = false, fromExtraction = false, preferDetailed = false) {
+      const read = () => api(this.path("manual?" + manualQuery(own, detailed, fromExtraction)));
+      let model = await read();
+      if (preferDetailed && !detailed && model.requires_detailed) {
+        detailed = true;
+        model = await read();
+      }
       if(detailed && !detailedSchema) detailedSchema=markRaw(await api("/studio/manual-schema"));
-      this.setEditor(await api(this.path("manual?own="+own+"&detailed="+detailed)), result);
+      this.setEditor(model, result);
       this.remember();
     },
     async saveEditor(calculate = false) {
       const m = this.editor;
       if (!m || this.manualRunning) return;
-      const next = await api(this.path("manual?calculate="+calculate+"&detailed="+m.detailed), {
+      const query = manualQuery(m.own, m.detailed, m.from_extraction);
+      const next = await api(this.path("manual?calculate="+calculate+"&"+query), {
         ...m.draft, revision:m.revision, token:m.token, own:m.own,
       });
       this.setEditor(next, calculate);
@@ -482,7 +491,7 @@ createApp({
         this.inspecting=true;
         try {
           this.inspection=markRaw(original?await api(this.path("manual/prepared")):
-            await api(this.path("manual?preview=true&detailed="+m.detailed),{
+            await api(this.path("manual?preview=true&"+manualQuery(m.own, m.detailed, m.from_extraction)),{
               ...m.draft, revision:m.revision,token:m.token,own:m.own,
             }));
           this.remember();
@@ -507,11 +516,14 @@ createApp({
         this.$nextTick(() => document.querySelector(".specialist .notice")?.scrollIntoView({block:"center"}));
       } finally { this.busy = false; }
     },
-    async switchVariant(own, detailed=this.editor.detailed) {
+    async switchVariant(variant, detailed=this.editor.detailed) {
       await this.manualWork(async () => {
         if (this.manualDirty) await this.saveEditor();
-        await this.loadEditor(own, false, detailed);
+        await this.loadEditor(variant==="own", false, detailed, variant==="extraction");
       });
+    },
+    getManualVariant() {
+      return this.editor.own ? "own" : this.editor.from_extraction ? "extraction" : "ai";
     },
     async switchMode(manual) {
       if (manual === !!this.editor || this.running || this.manualRunning) return;
@@ -524,8 +536,7 @@ createApp({
         if (manual) {
           if (this.pending) await this.persistAnswers();
           const previous=localStorage.getItem("penb-manual-layout-"+this.doc.id);
-          // Keep the prepared AI model as the source when entering from step 3.
-          await this.loadEditor(false, false, previous==="detailed");
+          await this.loadEditor(false, false, previous==="detailed", !!this.form, true);
         } else {
           if (this.manualDirty) await this.saveEditor();
           this.setEditor(null);
@@ -599,7 +610,7 @@ createApp({
     },
     async retryLoad() {
       this.error = "";
-      if (this.manualRunning) return this.loadEditor(this.editor.own, true, this.editor.detailed);
+      if (this.manualRunning) return this.loadEditor(this.editor.own, true, this.editor.detailed, this.editor.from_extraction);
       if (this.doc && this.catalog) await this.refresh();
       else await this.loadWorkspace();
     },
@@ -616,7 +627,10 @@ createApp({
       return "/api/projects/" + this.doc.id + "/assets/" + f.id;
     },
     download(name) {
-      if (this.editor) return this.path("manual/download/"+name+"?own="+this.editor.own+"&detailed="+this.editor.detailed+"&run="+this.editor.job.id);
+      if (this.editor) {
+        const m = this.editor;
+        return this.path("manual/download/"+name+"?"+manualQuery(m.own, m.detailed, m.from_extraction)+"&run="+m.job.id);
+      }
       return this.path("download/" + name);
     },
     async refresh() {
@@ -669,14 +683,15 @@ createApp({
       }
     },
     remember() {
-      const mode = this.editor ? (this.editor.detailed?"detail-":"")+(this.editor.own ? "vlastni" : "rucni") : "ai";
+      const m = this.editor;
+      const mode = m ? (m.detailed?"detail-":"")+(m.own ? "vlastni" : m.from_extraction ? "podklady" : "rucni") : "ai";
       if(this.editor)localStorage.setItem("penb-manual-layout-"+this.doc.id, this.editor.detailed?"detailed":"summary");
       localStorage.setItem("penb-mode-"+this.doc.id, mode);
       history.replaceState(null, "", "?projekt=" + this.doc.id + (this.editor ? "&rezim="+(this.inspection?.original?"vstupy":mode) : ""));
     },
     projectMode(id) {
       const p = this.projectList.find(p=>p.id===id);
-      return localStorage.getItem("penb-mode-"+id) || (p?.manual_status ? (p.manual_detailed?"detail-":"")+(p.manual_own ? "vlastni" : "rucni") : "ai");
+      return localStorage.getItem("penb-mode-"+id) || (p?.manual_status ? (p.manual_detailed?"detail-":"")+(p.manual_own ? "vlastni" : p.manual_from_extraction ? "podklady" : "rucni") : "ai");
     },
     async choose(id, mode = null) {
       this.demo = null;
@@ -720,8 +735,8 @@ createApp({
         await this.openInputs();
         return;
       }
-      if (!this.running && !this.error && ["rucni","vlastni","detail-rucni","detail-vlastni"].includes(wanted)) {
-        await this.loadEditor(wanted.endsWith("vlastni"), true, wanted.startsWith("detail-"));
+      if (!this.running && !this.error && /^(detail-)?(rucni|vlastni|podklady)$/.test(wanted)) {
+        await this.loadEditor(wanted.endsWith("vlastni"), true, wanted.startsWith("detail-"), wanted.endsWith("podklady"));
       }
     },
     async showDialog(name) {

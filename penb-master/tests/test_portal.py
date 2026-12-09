@@ -103,7 +103,8 @@ def test_rejection_and_pairing(client):
     assert d.post("/desktop/read", json={"id":task["id"]}).status_code == 403
     assert d.post("/desktop/read", json={"id":task["id"], "tool":"page_text","arguments":{"asset_id":"../../etc/passwd"}},
                   headers={"X-Penb-Desktop":task["reader"]}).status_code == 403
-    result = {"observations":[],"legible":True,"technical_notes":"2 byty","room_schedules":[], "uniform_clear_height_m":None}
+    result = {"observations":[],"legible":True,"technical_notes":"2 byty","room_schedules":[],
+              "uniform_clear_height_m":None, "calculation_values":[], "calculation_surfaces":[], "heated_storeys":None}
     payload = {"id":task["id"],"answer":result}
     assert d.post("/desktop/finish", json=payload).is_success
     assert d.post("/desktop/finish", json=payload).status_code == 409
@@ -211,7 +212,7 @@ def test_codex_from_project_returns_result_and_isolates_accounts(client, monkeyp
                          arguments={"asset_id": "../../etc/passwd"})["isError"]
         assert call_tool(unrelated, token, "submit_task", **ids, result={})["isError"]
         result = dict(observations=[], legible=True, technical_notes="Dva byty", room_schedules=[],
-                      uniform_clear_height_m=None)
+                      uniform_clear_height_m=None, calculation_values=[], calculation_surfaces=[], heated_storeys=None)
         assert not call_tool(unrelated, token, "submit_task", **ids, result=result)["isError"]
         finished = json.loads(call_tool(unrelated, token, "next_task", job_id=job_id)["content"][0]["text"])
         assert finished["status"] == "complete", finished

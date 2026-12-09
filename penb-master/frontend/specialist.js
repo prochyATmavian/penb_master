@@ -53,7 +53,7 @@ const OperandFields = {
 };
 
 export const Specialist = {
-  props:["model", "busy", "dirty", "error","inspection","inspecting"],
+  props:["model", "busy", "dirty", "error","inspection","inspecting","sourceLink"],
   emits:["detail","persist","variant","result","clear-error","inspect","back"],
   components:{DetailedEditor,Pick,OperandFields, SurfaceEditor, ServiceRows, Inspection},
   provide(){return {askRemove:this.askRemove};},
@@ -72,6 +72,16 @@ export const Specialist = {
       return groups;
     },
     group(){return this.groups[this.index] || this.groups[0];},
+    inputVariant(){return this.model.own?"own":this.model.from_extraction?"extraction":"ai";},
+    inputVariants(){
+      const m = this.model;
+      return [
+        ["ai", "Připravené po dotazníku", m.has_ai],
+        ["extraction", "Ruční doplnění z podkladů", m.from_extraction || m.has_extraction_draft],
+        ["own", "Samostatné ruční zadání", m.own || m.has_own],
+      ].filter(([, , available]) => available);
+    },
+    requiresDetailed(){return this.model.requires_detailed && !this.model.detailed;},
     total(){return this.d.elements?.reduce((sum,e)=>sum+(numeric(e.area)||0),0) ?? 0;},
     mismatch(){return this.v.envelope_area && Math.abs(numeric(this.v.envelope_area)-this.total) > .05*(this.d.elements.length+1)+1e-7;},
     problems(){
@@ -201,9 +211,9 @@ export const Specialist = {
           <button v-if="model.output&&!dirty" class="link" @click="$emit('result')">Výsledek</button>
           <button class="secondary save-draft" :disabled="busy || (model.saved&&!dirty)" @click="$emit('persist',false)">
             <ui-icon name="save"></ui-icon>Uložit</button>
-          <button class="secondary" :disabled="busy" @click="calculate(true)" aria-label="Vstupy do výpočtu">
+          <button class="secondary" :disabled="busy||requiresDetailed" @click="calculate(true)" aria-label="Vstupy do výpočtu">
             <ui-icon name="eye"></ui-icon><span>Vstupy<span class="action-long"> do výpočtu</span></span></button>
-          <button class="primary" :disabled="busy" @click="calculate">{{model.output?'Přepočítat PENB':'Vypracovat PENB'}}</button>
+          <button class="primary" :disabled="busy||requiresDetailed" @click="calculate">{{model.output?'Přepočítat PENB':'Vypracovat PENB'}}</button>
         </div>
       </div>
       <dialog ref="confirmRemoval" role="alertdialog" aria-labelledby="remove-title" aria-describedby="remove-info" @close="removal=null">
@@ -219,11 +229,19 @@ export const Specialist = {
       <inspection v-else-if="inspection" :data="inspection" :groups="model.groups" :has-edits="model.saved" @back="$emit('back')" @edit="editGroup"></inspection>
       <template v-else>
         <div v-if="error||(!dirty&&model.job?.error)" class="notice" role="alert">{{error||model.job.error}}</div>
-        <div class="variant" v-if="model.has_ai && (model.has_own || model.own)">
-          <label>Zadání <select :value="model.own?'own':'ai'" @change="$emit('variant',$event.target.value==='own')" :disabled="busy">
-            <option value="ai">Převzaté z AI s vlastními úpravami</option><option value="own">Samostatné ruční zadání</option>
+        <p v-if="requiresDetailed" class="notice">Doložený rozsah vyžaduje podrobné ruční zadání.</p>
+        <div class="variant" v-if="inputVariants.length>1">
+          <label>Zadání <select :value="inputVariant" @change="$emit('variant',$event.target.value)" :disabled="busy">
+            <option v-for="([id,label]) in inputVariants" :key="id" :value="id">{{label}}</option>
           </select></label>
         </div>
+        <details v-if="model.sources?.length" class="known">
+          <summary>Údaje z podkladů</summary>
+          <article v-for="page in model.sources" :key="page.asset_id+':'+page.page">
+            <a :href="sourceLink(page)" target="_blank" rel="noopener">{{page.filename}}, str. {{page.page}}</a>
+            <p>{{page.notes}}</p>
+          </article>
+        </details>
         <detailed-editor v-if="model.detailed" :model="model" :busy="busy" @input="$emit('clear-error')"></detailed-editor>
         <fieldset v-else class="edit-grid" :disabled="busy" @input="$emit('clear-error')">
           <nav class="section-list" aria-label="Oddíly ručního zadání">
@@ -300,7 +318,7 @@ export const Specialist = {
             <footer class="edit-next">
               <button v-if="index>0" class="link" @click="go(index-1)">← Zpět</button>
               <button v-if="index+1<groups.length" class="secondary" @click="go(index+1)">{{groups[index+1].title}} →</button>
-              <button v-else class="primary" @click="calculate">Vypracovat PENB</button>
+              <button v-else class="primary" :disabled="requiresDetailed" @click="calculate">Vypracovat PENB</button>
             </footer>
           </div>
         </fieldset>

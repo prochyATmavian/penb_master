@@ -78,7 +78,7 @@ def template(doc, values):
             cadastral_territory="",
             parcel_numbers=[""],
             predominant_use=values.get("zones.uses") or "Bydlení",
-            construction_period=values.get("identity.year") or "",
+            construction_period=values.get("identity.period") or "",
             building_heritage_protected=values.get("identity.heritage") in ("building", "both"),
             territory_heritage_protected=values.get("identity.heritage") in ("area", "both"),
             building_description="",
@@ -180,12 +180,23 @@ def template(doc, values):
         purpose=values.get("purpose.reason") or "sale",
         assessment_date=values.get("purpose.date") or date.today().isoformat(),
         variant_id="actual1",
-        building_state="existing_actual",
-        boundary_kind="whole_building",
-        public_authority_use=False,
-        intended_for_public_use=False,
+        building_state=values.get("purpose.state", "existing_actual"),
+        boundary_kind="self_contained_part" if values.get("purpose.scope") == "part" else "whole_building",
+        public_authority_use=values.get("purpose.public_authority") == "yes",
+        intended_for_public_use=values.get("purpose.public_access") == "yes",
         exemptions=[],
     )
+    if "purpose.decision_event" in values:
+        legal["decision_event"] = values["purpose.decision_event"]
+    if "purpose.decision_date" in values:
+        legal["decision_date"] = values["purpose.decision_date"]
+    change = {target: number(key) for key, target in mapping.CHANGE_OPERANDS.items() if key in values}
+    if change:
+        legal["change"] = dict(change, resulting_energy_reference_area_m2=number("reference_area.area"))
+    if values.get("heating.kind") == "none":
+        inputs["heating"]["heating"]["kind"] = "none"
+    if values.get("dhw.kind") == "none":
+        inputs["dhw"].pop("hot_water", None)
     return dict(
         inputs=inputs,
         rooms=[],
@@ -197,7 +208,7 @@ def template(doc, values):
             opening_inventory_verified=False,
             opening_inventory_method="",
             contacts=["outdoors", "ground"],
-            humidity=False,
+            humidity=values.get("humidity.present") == "yes",
             bridge_basis="Plošná přirážka k součiniteli prostupu tepla",
             boundary_basis="Vnější prostředí a zemina podle zadané geometrie",
             shading_basis="Pevný činitel stínění podle zadání",
@@ -208,10 +219,10 @@ def template(doc, values):
 
 def context(doc, base):
     origin = base["saved"].get("draft", base["initial"])
-    tree = template(doc, {} if base["native"] else origin["values"])
+    values = {} if base["native"] else {**base["extraction_resolved"], **origin["values"]}
+    tree = template(doc, values)
     zone_template = zone()
     if not base["native"]:
-        values = origin["values"]
         zone_template.update(
             cooling_enabled=values.get("cooling_mode") == "yes",
             mechanical_ventilation=values.get("vent_mode", "natural") != "natural",

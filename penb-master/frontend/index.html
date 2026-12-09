@@ -10,7 +10,7 @@
     <script type="importmap">
       { "imports": { "vue": "/engine-ui/vue.js" } }
     </script>
-    <script type="module" src="/main.js?v=22"></script>
+    <script type="module" src="/main.js?v=23"></script>
   </head>
   <body>
     <div id="app" v-cloak>
@@ -158,8 +158,8 @@
           </section>
           <div class="workspace">
             <specialist v-if="editor&&!manualResult" :key="doc.id+editor.own+editor.detailed" :model="editor" :busy="busy" :dirty="manualDirty" :error="manualError"
-              :inspection="inspection" :inspecting="inspecting" @inspect="inspectInputs" @back="closeInspection"
-              @persist="manualWork(()=>saveEditor($event))" @variant="switchVariant" @detail="switchVariant(editor.own,$event)" @result="manualResult=true" @clear-error="manualError=''"></specialist>
+              :inspection="inspection" :inspecting="inspecting" :source-link="sourceLink" @inspect="inspectInputs" @back="closeInspection"
+              @persist="manualWork(()=>saveEditor($event))" @variant="switchVariant" @detail="switchVariant(getManualVariant(),$event)" @result="manualResult=true" @clear-error="manualError=''"></specialist>
             <section v-else class="work-card panel" aria-labelledby="stage-title">
               <div class="stage-bar">
                 <div class="work-head" aria-live="polite" aria-atomic="true">
@@ -302,6 +302,12 @@
                 </button>
               </div>
               <div v-if="form" class="questionnaire">
+                <div class="connect-panel">
+                  <div><strong>Doplnit přímo v zadání výpočtu</strong>
+                    <small>Doložené hodnoty jsou připravené. Po ručním doplnění můžete rovnou spustit výpočet.</small>
+                  </div>
+                  <button class="secondary" :disabled="busy" @click="switchMode(true)">Doplnit ručně</button>
+                </div>
                 <details v-if="form.known.length" class="known">
                   <summary>Převzato z dokumentace ({{form.known.length}})</summary>
                   <article v-for="k in form.known" :key="k.key">

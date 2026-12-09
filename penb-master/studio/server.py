@@ -421,7 +421,9 @@ def projects(request: Request):
                     (pid, info["job"]),
                 ).fetchone()
                 item.update(manual_status=status[0] if status else "draft",
-                            manual_saved_at=info["saved_at"], manual_own=info["own"], manual_detailed=info.get("detailed", False))
+                            manual_saved_at=info["saved_at"], manual_own=info["own"],
+                            manual_detailed=info.get("detailed", False),
+                            manual_from_extraction=info.get("from_extraction", False))
             items.append(item)
         return items
 
@@ -507,11 +509,11 @@ def manual_schema():
     return Response(to_json(expert.schema()), media_type="application/json")
 
 
-def manual_context(doc, own, detailed=False):
+def manual_context(doc, own, detailed=False, from_extraction=False):
     job = latest(doc.id)
     if job and job["status"] in ACTIVE:
         raise HTTPException(409, "Nejdřív dokončete probíhající zpracování.")
-    base = manual.context(doc, job, own=own)
+    base = manual.context(doc, job, own=own, from_extraction=from_extraction)
     return expert.context(doc, base) if detailed else base
 
 
@@ -531,20 +533,32 @@ def manual_view(doc, ctx):
         # Older drafts predate the optional per-component controls.
         draft = dict(dict(bridges=[],lights=[]), **draft)
         draft["values"] = {**{k:manual.DEFAULTS[k] for k in (*manual.tzb.DEFAULTS,*parts.ZONE,"bridge_mode","dhw_carrier","dhw_auxiliary_w","pipe_loss_operation")}, **draft["values"]}
+        if ctx["extraction"] is not None:
+            allowed = {f["key"] for group in ctx["groups"] for f in group["fields"]}
+            draft["values"] = {**ctx["initial"]["values"],
+                               **{k: v for k, v in draft["values"].items() if k in allowed}}
+    source_pages = [
+        {k: p[k] for k in ("asset_id", "filename", "page", "notes")}
+        for p in (ctx["extraction"] or {}).get("pages", [])
+        if p.get("notes", "").strip()
+    ]
     return dict(revision=doc.revision, groups=ctx["groups"], draft=draft, light_fields=parts.LIGHT_FIELDS,
                 descriptions={} if ctx["native"] else manual.DESCRIPTIONS,
                 detailed=ctx.get("detailed", False), from_native=ctx.get("from_native", False),
                 zone_template=ctx.get("zone_template"),
                 initial=ctx["initial"], token=ctx["token"], native=ctx["native"], saved=bool(saved),
                 own=ctx["source"] == "own", has_ai=ctx["has_ai"], has_own=ctx["has_own"],
+                from_extraction=ctx["source"] == "extraction", sources=source_pages,
+                has_extraction_draft=any(records.directory(doc.id).glob("manual-*extraction.json")),
+                requires_detailed=ctx["requires_detailed"],
                 imported=ctx["imported"], output=output,
                 job={k: job.get(k) for k in ("id", "status", "progress", "error")} if job else None)
 
 
 @app.get("/studio/projects/{pid}/manual")
-def read_manual(pid: str, own: bool = False, detailed: bool = False):
+def read_manual(pid: str, own: bool = False, detailed: bool = False, from_extraction: bool = False):
     doc = store.get(pid)
-    return manual_view(doc, manual_context(doc, own, detailed))
+    return manual_view(doc, manual_context(doc, own, detailed, from_extraction))
 
 
 @app.get("/studio/projects/{pid}/manual/prepared")
@@ -555,9 +569,10 @@ def read_prepared(pid: str):
 
 
 @app.post("/studio/projects/{pid}/manual")
-def save_manual(pid: str, body: ManualDraft, calculate: bool = False, preview: bool = False, detailed: bool = False):
+def save_manual(pid: str, body: ManualDraft, calculate: bool = False, preview: bool = False,
+                detailed: bool = False, from_extraction: bool = False):
     doc = current(pid, body.revision)
-    ctx = manual_context(doc, body.own, detailed)
+    ctx = manual_context(doc, body.own, detailed, from_extraction)
     if ctx["token"] != body.token:
         raise HTTPException(409, "Zadání bylo mezitím změněno. Obnovte projekt před další úpravou.")
     draft = dict(values=body.values)
@@ -569,6 +584,8 @@ def save_manual(pid: str, body: ManualDraft, calculate: bool = False, preview: b
     else:
         draft.update(elements=body.elements, bridges=body.bridges, lights=body.lights)
     if calculate or preview:
+        if ctx["requires_detailed"] and not detailed:
+            raise ValueError("Doložený rozsah vyžaduje podrobné ruční zadání.")
         try:
             inputs = (expert.prepare(doc, draft, inspect=preview) if detailed else
                       manual.compile_native(doc, ctx, draft, inspect=preview) if ctx["native"] else
@@ -589,10 +606,11 @@ def save_manual(pid: str, body: ManualDraft, calculate: bool = False, preview: b
         saved["job"] = job["id"]
     records.write(ctx["path"], saved)
     records.write(records.directory(pid) / "specialist-index.json",
-                  dict(saved_at=store.now(), detailed=detailed, own=ctx["source"] == "own", job=saved.get("job")))
+                  dict(saved_at=store.now(), detailed=detailed, own=ctx["source"] == "own",
+                       from_extraction=ctx["source"] == "extraction", job=saved.get("job")))
     if calculate:
         threading.Thread(target=manual.run, args=(job, doc, inputs), daemon=True).start()
-    return read_manual(pid, body.own, detailed)
+    return read_manual(pid, body.own, detailed, from_extraction)
 
 
 @app.post("/studio/projects/{pid}/files")
@@ -785,9 +803,10 @@ def download(pid: str, name: str):
 
 
 @app.get("/studio/projects/{pid}/manual/download/{name}")
-def download_manual(pid: str, name: str, own: bool = False, run: str = "", detailed: bool = False):
+def download_manual(pid: str, name: str, own: bool = False, run: str = "", detailed: bool = False,
+                    from_extraction: bool = False):
     doc = store.get(pid)
-    job = manual.saved_job(doc, manual_context(doc, own, detailed))
+    job = manual.saved_job(doc, manual_context(doc, own, detailed, from_extraction))
     if not job or job["status"] != "complete" or run != job["id"]:
         raise HTTPException(409, "Výsledek nepatří k aktuálnímu ručnímu zadání.")
     return download_result(pid, name, manual_result_job(job))

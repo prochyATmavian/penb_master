@@ -8,7 +8,7 @@ from threading import Lock
 import json
 import zipfile
 from PIL import Image, ImageOps
-from . import contract, records, room_areas
+from . import contract, manual_evidence, records, room_areas
 from .engine import DATA, native, penb, source_data
 
 
@@ -35,6 +35,35 @@ SCHEMA = obj(
 _floor_schema = room_areas.Floor.model_json_schema()
 SCHEMA["$defs"] = _floor_schema.pop("$defs")
 SCHEMA["$defs"]["Floor"] = _floor_schema
+STATE = {"type": "string", "enum": ["existing", "proposed", "unspecified"]}
+SCHEMA["properties"].update(
+    calculation_values={
+        "type": "array", "maxItems": 80,
+        "items": obj(dict(key={"type": "string", "enum": manual_evidence.VALUE_KEYS},
+                          value={"type": "number"}, state=STATE, locator=STR)),
+    },
+    calculation_surfaces={
+        "type": "array", "maxItems": 5,
+        "items": obj(dict(
+            kind={"type": "string", "enum": manual_evidence.SURFACE_KINDS},
+            state=STATE,
+            locator=STR,
+            rows={"type": "array", "minItems": 1, "maxItems": 65, "items": obj(dict(
+                name={"type": "string", "minLength": 1, "maxLength": 100},
+                orientation={"enum": [*manual_evidence.ORIENTATIONS, None]},
+                area={"type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 100000},
+                u={"type": ["number", "null"], "exclusiveMinimum": 0, "maximum": 10},
+            ))},
+        )),
+    },
+    heated_storeys={
+        "anyOf": [obj(dict(state=STATE, locator=STR, storeys={
+            "type": "array", "minItems": 1, "maxItems": 220,
+            "items": {"type": "integer", "minimum": -20, "maximum": 200},
+        })), {"type": "null"}],
+    },
+)
+SCHEMA["required"] = list(SCHEMA["properties"])
 
 
 def inventory(doc):
@@ -83,6 +112,8 @@ def blocks(doc, page):
 
 
 def run(doc, job, call, progress):
+    from .manual import sections
+
     progress(job, "Připravuji seznam stran k rozboru.")
     rows = inventory(doc)
     owners = {a["id"]: a.get("sketch_original_id") or a["id"] for a in doc.evidence}
@@ -99,6 +130,11 @@ def run(doc, job, call, progress):
         {k: f[k] for k in ("key", "label", "kind", "choices", "unit", "hint", "multiple")}
         for f in contract.FIELDS
     ]
+    calculation_fields = [
+        {k: f[k] for k in ("key", "label", "unit", "min", "max")}
+        for group in sections() for f in group["fields"]
+        if f["key"] in manual_evidence.VALUE_KEYS
+    ]
 
     # Render originals on the coordinator thread. Calls on unrelated pages may overlap,
     # while aggregation and citations always follow the source inventory.
@@ -110,10 +146,13 @@ def run(doc, job, call, progress):
         notes = []
         room_schedules = []
         clear_heights = set()
+        calculation_values = []
+        calculation_surfaces = []
+        heated_storeys = []
         legible = False
         for index, (text, images) in enumerate(batches):
             signature = penb.digest(
-                ["extract-v4-room-tables", contract.VERSION, p["sha256"], p["page"], index, job.get("model")]
+                ["extract-v5-calculation", contract.VERSION, p["sha256"], p["page"], index, job.get("model")]
             )
             target = cache / (signature + ".json")
             response = records.read(target)
@@ -126,9 +165,19 @@ def run(doc, job, call, progress):
                     "Storey je číslo NP, u PP záporné. Label je tištěné číslo řádku a název místnosti. "
                     "Windowed jen pro místnosti s doloženým běžným fasádním oknem, shaft pro výtahovou šachtu, jiné other. "
                     "Uniform_clear_height_m vyplň jen z řezu s kótou světlé výšky shodné pro všechna posuzovaná podlaží; jinak null. "
+                    "Do calculation_values přepiš jen výslovně doložené hodnoty použitelné pro celou posuzovanou část "
+                    "v jednotce katalogu výpočtu. Činitele bez jednotky zapisuj od 0 do 1, účinnosti v % zapisuj v procentech. "
+                    "Nepřebírej výměnu vzduchu n50 jako provozní infiltraci. "
+                    "Do calculation_surfaces uveď jen ucelený rozpis daného druhu konstrukce pro celou posuzovanou část. "
+                    "Uveď čisté plochy stěn bez výplní a plochu v m², U ve W/(m²·K), orientaci dle severky. "
+                    "Chybějící vlastnost označ null. Každý očíslovaný prvek započítej jednou. "
+                    "Heated_storeys uveď jen při přesně doloženém počtu a označení všech vytápěných podlaží jediné zóny. "
+                    "U všech výpočtových údajů uveď locator a stav. 'Unspecified' použij jen u údajů, které nejsou rozlišené podle stavu. "
                     + str({"asset_id": p["asset_id"], "page": p["page"], "filename": p["filename"]})
                     + "\nKatalog polí: "
                     + json.dumps(fields, ensure_ascii=False)
+                    + "\nKatalog číselných vstupů: "
+                    + json.dumps(calculation_fields, ensure_ascii=False)
                     + "\nText podkladu:\n"
                     + text
                 )
@@ -142,6 +191,13 @@ def run(doc, job, call, progress):
                 room_schedules.extend(response.get("room_schedules", []))
                 if response.get("uniform_clear_height_m") is not None:
                     clear_heights.add(response["uniform_clear_height_m"])
+                calculation_values.extend(row for row in response.get("calculation_values", [])
+                                          if row["locator"].strip())
+                calculation_surfaces.extend(row for row in response.get("calculation_surfaces", [])
+                                            if row["locator"].strip())
+                heated = response.get("heated_storeys")
+                if heated and heated["locator"].strip():
+                    heated_storeys.append(heated)
             notes.append(response["technical_notes"])
             for ob in response["observations"]:
                 key = ob["field"]
@@ -164,6 +220,9 @@ def run(doc, job, call, progress):
                 page_facts.setdefault(key, []).append(entry)
                 observations.append(key)
         page = dict(
+            calculation_values=calculation_values,
+            calculation_surfaces=calculation_surfaces,
+            heated_storeys=heated_storeys,
             room_schedules=room_schedules,
             uniform_clear_height_m=next(iter(clear_heights)) if len(clear_heights) == 1 else None,
             asset_id=p["asset_id"],
