@@ -205,6 +205,8 @@ def test_http_flow_produces_native_pdf(tmp_path, monkeypatch):
         r.raise_for_status()
         s = r.json()
         assert s["remaining"] == 0
+        assert not s["form"]["questions"]
+        assert any(k["key"] == "purpose.date" and k["value"] == "2026-10-28" for k in s["form"]["known"])
         assert c.post(base + "/prepare", json={"revision": doc.revision, "token": token}).status_code == 409
         r = c.post(base + "/prepare", json={"revision": doc.revision, "token": s["form"]["token"]})
         r.raise_for_status()

@@ -413,29 +413,34 @@ def form(extraction, answers):
             continue
         observations = extraction.get(key, [])
         candidates = list(dict.fromkeys(o["value"] for o in observations))
-        uncertain = any(o["quality"] != "complete" for o in observations)
-        if len(candidates) == 1 and not uncertain:
-            resolved[key] = normalize(f, answers[key]) if key in answers else candidates[0]
+        documented = (
+            len(candidates) == 1
+            and any(o["quality"] == "complete" for o in observations)
+            and not any(o["quality"] == "conflict" for o in observations)
+        )
+        answered = key in answers
+        if documented or answered:
+            original = candidates[0] if documented else None
+            value = normalize(f, answers[key]) if answered else original
+            resolved[key] = value
             known.append(
                 dict(
                     **f,
-                    value=resolved[key],
-                    original=candidates[0],
-                    corrected=key in answers,
-                    answer=resolved[key],
+                    value=value,
+                    original=original,
+                    corrected=documented and answered,
+                    answer=value,
                     sources=observations,
                 )
             )
         else:
-            if key in answers:
-                resolved[key] = normalize(f, answers[key])
             questions.append(
-                dict(**f, group_label=LABELS[f["group"]], observations=observations, answer=resolved.get(key))
+                dict(**f, group_label=LABELS[f["group"]], observations=observations, answer=None)
             )
     return dict(
         resolved=resolved,
         questions=questions,
         known=known,
-        remaining=sum(q["answer"] is None for q in questions),
+        remaining=len(questions),
         version=VERSION,
     )

@@ -28,7 +28,7 @@ const stages = {
   upload: [1, "Dokumentace budovy"],
   analyzing: [1, "Rozbor dokumentace", "Přebíráme doložené údaje pro zadání výpočtu a dotazník."],
   analysis_failed: [1, "Dokumentace budovy"],
-  questions: [2, "Doplnění údajů", "Doplňte údaje ručně nebo pokračujte dotazníkem."],
+  questions: [2, "Doplnění údajů", "Vyplňte zbývající otázky nebo otevřete ruční zadání."],
   preparing: [3, "Příprava zadání výpočtu", "Odpovědi a doložené údaje se převádějí do zadání pro výpočet."],
   prepare_failed: [2, "Kontrola dotazníku", "Projděte hlášení z kontroly a upravte potřebné údaje."],
   ready: [3, "Připraveno k výpočtu", "Zadání bylo ověřeno. Můžete spustit výpočet PENB."],
@@ -562,9 +562,6 @@ createApp({
     },
     fileCount(n) {
       return n + (n === 1 ? " soubor" : n >= 2 && n <= 4 ? " soubory" : " souborů");
-    },
-    answered(qs) {
-      return qs.filter(q => String(this.value(q)).trim() !== "").length;
     },
     nextQuestion() {
       const missing = this.form.questions.find(q => !String(this.value(q)).trim());

@@ -24,13 +24,27 @@ def test_missing_partial_conflict_and_branches():
     answers = {"identity.address": "Město 2", "cooling.details": "Stará skrytá odpověď"}
     f = contract.form(facts, answers)
     unknown = {q["key"] for q in f["questions"]}
-    assert {"identity.address", "opaque.walls", "geometry.volume"} <= unknown
+    assert {"opaque.walls", "geometry.volume"} <= unknown
+    assert "identity.address" not in unknown
     assert "zones.flats" not in unknown
     assert "cooling.details" not in f["resolved"]
     assert f["resolved"]["identity.address"] == "Město 2"
+    address = next(k for k in f["known"] if k["key"] == "identity.address")
+    assert address["value"] == "Město 2" and len(address["sources"]) == 2
+    assert f["remaining"] == len(f["questions"])
     assert contract.form(facts, answers) == f
     changed = contract.form(facts, {"cooling.present": "yes"})
     assert "cooling.details" in {q["key"] for q in changed["questions"]}
+
+
+def test_partial_duplicate_does_not_hide_complete_evidence():
+    facts = {
+        "zones.flats": [observation(35, "partial"), observation(35)],
+        "geometry.volume": [observation(200), observation(200, "conflict")],
+    }
+    form = contract.form(facts, {})
+    assert form["resolved"]["zones.flats"] == 35
+    assert "geometry.volume" in {q["key"] for q in form["questions"]}
 
 
 @pytest.mark.parametrize(

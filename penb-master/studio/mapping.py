@@ -211,7 +211,8 @@ def compile_mapping(doc, snapshot, response):
         if key in answers:
             source, locator = asset, key
         else:
-            observation = snapshot["facts"][key][0]
+            observations = snapshot["facts"][key]
+            observation = next((o for o in observations if o["quality"] == "complete"), observations[0])
             source = originals[observation["asset_id"]]
             locator = f"Strana {observation['page']}, {observation['locator']}"
         return dict(
