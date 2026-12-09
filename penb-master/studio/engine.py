@@ -3,6 +3,7 @@
 import os
 import sys
 from pathlib import Path
+from .pdf_fonts import register_report_fonts
 
 ROOT = Path(__file__).resolve().parents[1]
 # In a checkout the shared engine lives one level above the application.
@@ -22,6 +23,7 @@ sys.path.insert(0, str(ENGINE))
 from backend import store
 
 store.DATA = DATA
+register_report_fonts()
 
 from backend import app as native
 from backend import penb, penb_pipeline, source_data

@@ -28,6 +28,7 @@ export function invalidElement(e,g,v){
 }
 export const SurfaceEditor = {
   components:{Pick},
+  inject:["askRemove"],
   props:["draft","group","focusRow","attempted"],
   data:()=>({selected:0, directions,kinds}),
   computed:{
@@ -95,7 +96,7 @@ export const SurfaceEditor = {
         <pick v-if="e" :spec="preset" label="Katalog"></pick>
         <button class="secondary" :disabled="!canAdd" @click="add()">+ Přidat</button>
         <button class="link" v-if="e&&group.part!=='ground'" :disabled="!canAdd" @click="add(true)">Duplikovat</button>
-        <button class="link remove" v-if="e" @click="remove">Odebrat</button>
+        <button class="link remove" v-if="e" @click="askRemove(e.name||'vybraný prvek',remove)">Odebrat</button>
       </div>
       <p class="section-hint" v-if="!e">V této skupině zatím není žádná konstrukce.</p>
       <template v-else>
@@ -133,7 +134,7 @@ export const SurfaceEditor = {
             <label class="m-field">Materiál<span class="cat-input"><input v-model="layer.name" :placeholder="'Vrstva '+(i+1)" maxlength="100"><pick :spec="materialSpec(layer)"></pick></span></label>
             <label class="m-field">Tloušťka · mm<span class="cat-input"><input v-model="layer.mm" inputmode="decimal"><pick :spec="fieldSpec({key:'mm',label:'Tloušťka vrstvy',unit:'mm'},layer)"></pick></span></label>
             <label class="m-field">λ · W/(m·K)<span class="cat-input"><input v-model="layer.lambda" inputmode="decimal"><pick :spec="materialSpec(layer)"></pick></span></label>
-            <button class="link" @click="e.layers.splice(i,1)" :aria-label="'Odebrat vrstvu '+(i+1)">×</button>
+            <button class="link" @click="askRemove('vrstva '+(i+1),()=>e.layers.splice(i,1))" :aria-label="'Odebrat vrstvu '+(i+1)">×</button>
           </div>
           <button class="link" @click="addLayer" :disabled="e.layers.length>=40">+ Další vrstva</button>
           <p class="section-hint">U zahrnuje odpory vrstev a přestupy na površích. Tepelnou kapacitu zadávejte zvlášť.</p>
@@ -168,6 +169,7 @@ export const SurfaceEditor = {
 
 export const ServiceRows = {
   components:{Pick},
+  inject:["askRemove"],
   props:["draft","group","lightFields"],
   computed:{
     v(){return this.draft.values;},
@@ -192,7 +194,7 @@ export const ServiceRows = {
         <label class="m-field">{{b.kind==='linear'?'Délka · m':'Počet'}}<input inputmode="decimal" v-model="b.quantity"></label>
         <label class="m-field">{{b.kind==='linear'?'Ψ · W/(m·K)':'χ · W/K'}}<span class="cat-input"><input inputmode="decimal" v-model="b.factor"><pick :spec="bridgeSpec(b)"></pick></span></label>
       </div>
-      <button class="link remove" @click="draft.bridges.splice(i,1)">Odebrat vazbu</button>
+      <button class="link remove" @click="askRemove('tepelná vazba '+(i+1),()=>draft.bridges.splice(i,1))">Odebrat vazbu</button>
     </div>
     <button class="secondary" @click="draft.bridges.push({kind:'linear',quantity:'',factor:''})">+ Přidat vazbu</button>
   </div>
@@ -205,7 +207,7 @@ export const ServiceRows = {
         <label class="m-field">Označení<input v-model="l.name" maxlength="100" :placeholder="'Osvětlení '+(i+2)"></label>
         <label class="m-field" v-for="[key,title,min,max] in lightFields">{{title}}<span class="cat-input"><input inputmode="decimal" :value="localized(l[key])" @input="l[key]=$event.target.value"><pick :spec="fieldSpec({key,label:title,min,max},l)"></pick></span></label>
       </div>
-      <button class="link remove" @click="draft.lights.splice(i,1)">Odebrat část</button>
+      <button class="link remove" @click="askRemove('část osvětlení '+(i+1),()=>draft.lights.splice(i,1))">Odebrat část</button>
     </div>
     <button class="secondary" @click="addLight" :disabled="draft.lights.length>=50">+ Přidat část</button>
   </div>`,

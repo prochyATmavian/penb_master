@@ -1,0 +1,875 @@
+{
+  "heated_storeys": [
+    1,
+    2,
+    3
+  ],
+  "pages": [
+    {
+      "filename": "P_20250604_091258.jpg",
+      "sha256": "52d80fe7c082c58ffcd41f39e66e54827752fb9da550dc71897593973ead4708",
+      "page": 1,
+      "room_schedules": [
+        {
+          "storey": 1,
+          "rooms": [
+            {
+              "label": "101",
+              "area_m2": 22.4,
+              "use": "windowed"
+            },
+            {
+              "label": "102",
+              "area_m2": 4.41,
+              "use": "other"
+            },
+            {
+              "label": "103",
+              "area_m2": 3.92,
+              "use": "other"
+            },
+            {
+              "label": "104",
+              "area_m2": 20.93,
+              "use": "windowed"
+            },
+            {
+              "label": "105",
+              "area_m2": 4.41,
+              "use": "other"
+            },
+            {
+              "label": "106",
+              "area_m2": 4.97,
+              "use": "other"
+            },
+            {
+              "label": "107",
+              "area_m2": 20.93,
+              "use": "windowed"
+            },
+            {
+              "label": "108",
+              "area_m2": 4.41,
+              "use": "other"
+            },
+            {
+              "label": "109",
+              "area_m2": 4.97,
+              "use": "other"
+            },
+            {
+              "label": "110",
+              "area_m2": 20.93,
+              "use": "windowed"
+            },
+            {
+              "label": "111",
+              "area_m2": 4.41,
+              "use": "other"
+            },
+            {
+              "label": "112",
+              "area_m2": 4.97,
+              "use": "other"
+            },
+            {
+              "label": "113",
+              "area_m2": 20.93,
+              "use": "windowed"
+            },
+            {
+              "label": "114",
+              "area_m2": 4.41,
+              "use": "other"
+            },
+            {
+              "label": "115",
+              "area_m2": 4.97,
+              "use": "other"
+            },
+            {
+              "label": "116",
+              "area_m2": 22.4,
+              "use": "windowed"
+            },
+            {
+              "label": "117",
+              "area_m2": 4.41,
+              "use": "other"
+            },
+            {
+              "label": "118",
+              "area_m2": 3.76,
+              "use": "other"
+            },
+            {
+              "label": "119",
+              "area_m2": 12.33,
+              "use": "windowed"
+            },
+            {
+              "label": "120",
+              "area_m2": 3.29,
+              "use": "other"
+            },
+            {
+              "label": "121",
+              "area_m2": 3.92,
+              "use": "other"
+            },
+            {
+              "label": "122",
+              "area_m2": 17.96,
+              "use": "windowed"
+            },
+            {
+              "label": "123",
+              "area_m2": 2.39,
+              "use": "other"
+            },
+            {
+              "label": "124",
+              "area_m2": 1.69,
+              "use": "other"
+            },
+            {
+              "label": "125",
+              "area_m2": 1.6,
+              "use": "other"
+            },
+            {
+              "label": "126",
+              "area_m2": 1.53,
+              "use": "other"
+            },
+            {
+              "label": "127",
+              "area_m2": 18.77,
+              "use": "other"
+            },
+            {
+              "label": "128",
+              "area_m2": 1.61,
+              "use": "other"
+            },
+            {
+              "label": "129",
+              "area_m2": 12.67,
+              "use": "other"
+            },
+            {
+              "label": "130",
+              "area_m2": 22.4,
+              "use": "windowed"
+            },
+            {
+              "label": "131",
+              "area_m2": 4.41,
+              "use": "other"
+            },
+            {
+              "label": "132",
+              "area_m2": 3.76,
+              "use": "other"
+            },
+            {
+              "label": "133",
+              "area_m2": 22.4,
+              "use": "windowed"
+            },
+            {
+              "label": "134",
+              "area_m2": 4.41,
+              "use": "other"
+            },
+            {
+              "label": "135",
+              "area_m2": 3.76,
+              "use": "other"
+            },
+            {
+              "label": "136",
+              "area_m2": 22.4,
+              "use": "windowed"
+            },
+            {
+              "label": "137",
+              "area_m2": 4.41,
+              "use": "other"
+            },
+            {
+              "label": "138",
+              "area_m2": 3.76,
+              "use": "other"
+            },
+            {
+              "label": "139",
+              "area_m2": 12.32,
+              "use": "windowed"
+            },
+            {
+              "label": "140",
+              "area_m2": 3.69,
+              "use": "other"
+            },
+            {
+              "label": "141",
+              "area_m2": 3.76,
+              "use": "other"
+            },
+            {
+              "label": "142",
+              "area_m2": 18.29,
+              "use": "windowed"
+            },
+            {
+              "label": "143",
+              "area_m2": 3.14,
+              "use": "other"
+            },
+            {
+              "label": "144",
+              "area_m2": 1.69,
+              "use": "other"
+            },
+            {
+              "label": "145",
+              "area_m2": 1.6,
+              "use": "other"
+            },
+            {
+              "label": "146",
+              "area_m2": 1.6,
+              "use": "other"
+            },
+            {
+              "label": "147",
+              "area_m2": 1.58,
+              "use": "other"
+            },
+            {
+              "label": "148",
+              "area_m2": 74.58,
+              "use": "other"
+            },
+            {
+              "label": "149",
+              "area_m2": 2.4,
+              "use": "shaft"
+            },
+            {
+              "label": "150",
+              "area_m2": 4.15,
+              "use": "other"
+            },
+            {
+              "label": "151",
+              "area_m2": 1.77,
+              "use": "other"
+            },
+            {
+              "label": "152",
+              "area_m2": 1.72,
+              "use": "other"
+            },
+            {
+              "label": "153",
+              "area_m2": 1.72,
+              "use": "other"
+            },
+            {
+              "label": "154",
+              "area_m2": 1.7,
+              "use": "other"
+            }
+          ]
+        }
+      ],
+      "uniform_clear_height_m": null
+    },
+    {
+      "filename": "P_20250604_091348.jpg",
+      "sha256": "4064593efc920d130aa4e8c295bb51092cb4ec1bc7bcf400b4487a79e616c56b",
+      "page": 1,
+      "room_schedules": [
+        {
+          "storey": 2,
+          "rooms": [
+            {
+              "label": "201",
+              "area_m2": 22.4,
+              "use": "windowed"
+            },
+            {
+              "label": "202",
+              "area_m2": 4.41,
+              "use": "other"
+            },
+            {
+              "label": "203",
+              "area_m2": 3.92,
+              "use": "other"
+            },
+            {
+              "label": "204",
+              "area_m2": 22.4,
+              "use": "windowed"
+            },
+            {
+              "label": "205",
+              "area_m2": 4.41,
+              "use": "other"
+            },
+            {
+              "label": "206",
+              "area_m2": 3.76,
+              "use": "other"
+            },
+            {
+              "label": "207",
+              "area_m2": 22.4,
+              "use": "windowed"
+            },
+            {
+              "label": "208",
+              "area_m2": 4.41,
+              "use": "other"
+            },
+            {
+              "label": "209",
+              "area_m2": 3.76,
+              "use": "other"
+            },
+            {
+              "label": "210",
+              "area_m2": 22.4,
+              "use": "windowed"
+            },
+            {
+              "label": "211",
+              "area_m2": 4.41,
+              "use": "other"
+            },
+            {
+              "label": "212",
+              "area_m2": 3.76,
+              "use": "other"
+            },
+            {
+              "label": "213",
+              "area_m2": 22.4,
+              "use": "windowed"
+            },
+            {
+              "label": "214",
+              "area_m2": 4.41,
+              "use": "other"
+            },
+            {
+              "label": "215",
+              "area_m2": 3.76,
+              "use": "other"
+            },
+            {
+              "label": "216",
+              "area_m2": 22.4,
+              "use": "windowed"
+            },
+            {
+              "label": "217",
+              "area_m2": 4.41,
+              "use": "other"
+            },
+            {
+              "label": "218",
+              "area_m2": 3.76,
+              "use": "other"
+            },
+            {
+              "label": "219",
+              "area_m2": 12.33,
+              "use": "windowed"
+            },
+            {
+              "label": "220",
+              "area_m2": 3.29,
+              "use": "other"
+            },
+            {
+              "label": "221",
+              "area_m2": 3.92,
+              "use": "other"
+            },
+            {
+              "label": "222",
+              "area_m2": 17.96,
+              "use": "windowed"
+            },
+            {
+              "label": "223",
+              "area_m2": 2.39,
+              "use": "other"
+            },
+            {
+              "label": "224",
+              "area_m2": 1.69,
+              "use": "other"
+            },
+            {
+              "label": "225",
+              "area_m2": 1.6,
+              "use": "other"
+            },
+            {
+              "label": "226",
+              "area_m2": 1.53,
+              "use": "other"
+            },
+            {
+              "label": "227",
+              "area_m2": 3.92,
+              "use": "other"
+            },
+            {
+              "label": "228",
+              "area_m2": 3.76,
+              "use": "other"
+            },
+            {
+              "label": "229",
+              "area_m2": 1.5,
+              "use": "other"
+            },
+            {
+              "label": "230",
+              "area_m2": 24.4,
+              "use": "windowed"
+            },
+            {
+              "label": "231",
+              "area_m2": 22.4,
+              "use": "windowed"
+            },
+            {
+              "label": "232",
+              "area_m2": 4.41,
+              "use": "other"
+            },
+            {
+              "label": "233",
+              "area_m2": 3.76,
+              "use": "other"
+            },
+            {
+              "label": "234",
+              "area_m2": 22.4,
+              "use": "windowed"
+            },
+            {
+              "label": "235",
+              "area_m2": 4.41,
+              "use": "other"
+            },
+            {
+              "label": "236",
+              "area_m2": 3.76,
+              "use": "other"
+            },
+            {
+              "label": "237",
+              "area_m2": 22.4,
+              "use": "windowed"
+            },
+            {
+              "label": "238",
+              "area_m2": 4.41,
+              "use": "other"
+            },
+            {
+              "label": "239",
+              "area_m2": 3.76,
+              "use": "other"
+            },
+            {
+              "label": "240",
+              "area_m2": 12.32,
+              "use": "windowed"
+            },
+            {
+              "label": "241",
+              "area_m2": 3.69,
+              "use": "other"
+            },
+            {
+              "label": "242",
+              "area_m2": 3.76,
+              "use": "other"
+            },
+            {
+              "label": "243",
+              "area_m2": 18.29,
+              "use": "windowed"
+            },
+            {
+              "label": "244",
+              "area_m2": 3.14,
+              "use": "other"
+            },
+            {
+              "label": "245",
+              "area_m2": 1.69,
+              "use": "other"
+            },
+            {
+              "label": "246",
+              "area_m2": 1.6,
+              "use": "other"
+            },
+            {
+              "label": "247",
+              "area_m2": 1.6,
+              "use": "other"
+            },
+            {
+              "label": "248",
+              "area_m2": 1.58,
+              "use": "other"
+            },
+            {
+              "label": "249",
+              "area_m2": 6.59,
+              "use": "other"
+            },
+            {
+              "label": "250",
+              "area_m2": 66.2,
+              "use": "other"
+            },
+            {
+              "label": "251",
+              "area_m2": 2.4,
+              "use": "shaft"
+            },
+            {
+              "label": "252",
+              "area_m2": 1.77,
+              "use": "other"
+            },
+            {
+              "label": "253",
+              "area_m2": 1.72,
+              "use": "other"
+            },
+            {
+              "label": "254",
+              "area_m2": 1.72,
+              "use": "other"
+            },
+            {
+              "label": "255",
+              "area_m2": 1.7,
+              "use": "other"
+            }
+          ]
+        }
+      ],
+      "uniform_clear_height_m": null
+    },
+    {
+      "filename": "P_20250604_091432.jpg",
+      "sha256": "b90477151b62ad4a7c2007004e940806eeb6bd0cb3e826d40debcc4987e072e3",
+      "page": 1,
+      "room_schedules": [
+        {
+          "storey": 3,
+          "rooms": [
+            {
+              "label": "301",
+              "area_m2": 22.4,
+              "use": "windowed"
+            },
+            {
+              "label": "302",
+              "area_m2": 4.41,
+              "use": "other"
+            },
+            {
+              "label": "303",
+              "area_m2": 3.92,
+              "use": "other"
+            },
+            {
+              "label": "304",
+              "area_m2": 22.4,
+              "use": "windowed"
+            },
+            {
+              "label": "305",
+              "area_m2": 4.41,
+              "use": "other"
+            },
+            {
+              "label": "306",
+              "area_m2": 3.76,
+              "use": "other"
+            },
+            {
+              "label": "307",
+              "area_m2": 22.4,
+              "use": "windowed"
+            },
+            {
+              "label": "308",
+              "area_m2": 4.41,
+              "use": "other"
+            },
+            {
+              "label": "309",
+              "area_m2": 3.76,
+              "use": "other"
+            },
+            {
+              "label": "310",
+              "area_m2": 22.4,
+              "use": "windowed"
+            },
+            {
+              "label": "311",
+              "area_m2": 4.41,
+              "use": "other"
+            },
+            {
+              "label": "312",
+              "area_m2": 3.76,
+              "use": "other"
+            },
+            {
+              "label": "313",
+              "area_m2": 22.4,
+              "use": "windowed"
+            },
+            {
+              "label": "314",
+              "area_m2": 4.41,
+              "use": "other"
+            },
+            {
+              "label": "315",
+              "area_m2": 3.76,
+              "use": "other"
+            },
+            {
+              "label": "316",
+              "area_m2": 22.4,
+              "use": "windowed"
+            },
+            {
+              "label": "317",
+              "area_m2": 4.41,
+              "use": "other"
+            },
+            {
+              "label": "318",
+              "area_m2": 3.76,
+              "use": "other"
+            },
+            {
+              "label": "319",
+              "area_m2": 12.33,
+              "use": "windowed"
+            },
+            {
+              "label": "320",
+              "area_m2": 3.29,
+              "use": "other"
+            },
+            {
+              "label": "321",
+              "area_m2": 3.92,
+              "use": "other"
+            },
+            {
+              "label": "322",
+              "area_m2": 17.96,
+              "use": "windowed"
+            },
+            {
+              "label": "323",
+              "area_m2": 2.39,
+              "use": "other"
+            },
+            {
+              "label": "324",
+              "area_m2": 1.69,
+              "use": "other"
+            },
+            {
+              "label": "325",
+              "area_m2": 1.6,
+              "use": "other"
+            },
+            {
+              "label": "326",
+              "area_m2": 1.53,
+              "use": "other"
+            },
+            {
+              "label": "327",
+              "area_m2": 3.92,
+              "use": "other"
+            },
+            {
+              "label": "328",
+              "area_m2": 3.76,
+              "use": "other"
+            },
+            {
+              "label": "329",
+              "area_m2": 1.5,
+              "use": "other"
+            },
+            {
+              "label": "330",
+              "area_m2": 24.4,
+              "use": "windowed"
+            },
+            {
+              "label": "331",
+              "area_m2": 22.4,
+              "use": "windowed"
+            },
+            {
+              "label": "332",
+              "area_m2": 4.41,
+              "use": "other"
+            },
+            {
+              "label": "333",
+              "area_m2": 3.76,
+              "use": "other"
+            },
+            {
+              "label": "334",
+              "area_m2": 22.4,
+              "use": "windowed"
+            },
+            {
+              "label": "335",
+              "area_m2": 4.41,
+              "use": "other"
+            },
+            {
+              "label": "336",
+              "area_m2": 3.76,
+              "use": "other"
+            },
+            {
+              "label": "337",
+              "area_m2": 22.4,
+              "use": "windowed"
+            },
+            {
+              "label": "338",
+              "area_m2": 4.41,
+              "use": "other"
+            },
+            {
+              "label": "339",
+              "area_m2": 3.76,
+              "use": "other"
+            },
+            {
+              "label": "340",
+              "area_m2": 12.32,
+              "use": "windowed"
+            },
+            {
+              "label": "341",
+              "area_m2": 3.69,
+              "use": "other"
+            },
+            {
+              "label": "342",
+              "area_m2": 3.76,
+              "use": "other"
+            },
+            {
+              "label": "344 – obytná kuchyně",
+              "area_m2": 18.29,
+              "use": "windowed"
+            },
+            {
+              "label": "244 – předsíň",
+              "area_m2": 3.14,
+              "use": "other"
+            },
+            {
+              "label": "345",
+              "area_m2": 1.69,
+              "use": "other"
+            },
+            {
+              "label": "346",
+              "area_m2": 1.6,
+              "use": "other"
+            },
+            {
+              "label": "347",
+              "area_m2": 1.6,
+              "use": "other"
+            },
+            {
+              "label": "348",
+              "area_m2": 1.58,
+              "use": "other"
+            },
+            {
+              "label": "349",
+              "area_m2": 6.59,
+              "use": "other"
+            },
+            {
+              "label": "350",
+              "area_m2": 66.2,
+              "use": "other"
+            },
+            {
+              "label": "351",
+              "area_m2": 2.4,
+              "use": "shaft"
+            },
+            {
+              "label": "352",
+              "area_m2": 1.77,
+              "use": "other"
+            },
+            {
+              "label": "353",
+              "area_m2": 1.72,
+              "use": "other"
+            },
+            {
+              "label": "354",
+              "area_m2": 1.72,
+              "use": "other"
+            },
+            {
+              "label": "355",
+              "area_m2": 1.7,
+              "use": "other"
+            }
+          ]
+        }
+      ],
+      "uniform_clear_height_m": null
+    },
+    {
+      "filename": "P_20250604_091503.jpg",
+      "sha256": "e781e206f0e5073992bcd2fb2d3a0cea647dbca8c7a5f64afbe0d672de1a4ac7",
+      "page": 1,
+      "room_schedules": [],
+      "uniform_clear_height_m": 2.62
+    }
+  ]
+}

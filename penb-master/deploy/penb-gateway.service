@@ -1,0 +1,45 @@
+[Unit]
+Description=PENB master HTTPS gateway
+Wants=network-online.target
+After=network-online.target penb-master.service
+
+[Service]
+Type=notify
+User=penb-gateway
+Group=penb-gateway
+StateDirectory=penb-gateway
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/penb-gateway
+Environment=HOME=/var/lib/penb-gateway XDG_DATA_HOME=/var/lib/penb-gateway XDG_CONFIG_HOME=/var/lib/penb-gateway
+ExecStart=/usr/local/bin/penb-caddy run --config /etc/penb-gateway/Caddyfile --adapter caddyfile
+Restart=on-failure
+RestartSec=5s
+UMask=0077
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectHome=true
+ProtectSystem=strict
+ProtectClock=true
+ProtectHostname=true
+ProtectKernelLogs=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+LockPersonality=true
+MemoryDenyWriteExecute=true
+SystemCallArchitectures=native
+InaccessiblePaths=/var/lib/penb /opt/penb
+LimitCORE=0
+MemoryMax=512M
+TasksMax=96
+CPUQuota=100%
+
+[Install]
+WantedBy=multi-user.target

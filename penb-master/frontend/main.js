@@ -1,5 +1,7 @@
 import { createApp, markRaw } from "vue";
-import { Specialist } from "./specialist.js?v=9";
+import { DemoProject } from "./demo.js?v=1";
+import { ResultOverview } from "./results.js?v=1";
+import { Specialist } from "./specialist.js?v=12";
 import { Catalogue, Pick, loadPresets, answerSpec } from "./catalogue.js?v=3";
 
 const steps = ["Podklady", "Dotazník", "Výpočet", "Výsledek"];
@@ -35,6 +37,12 @@ const stages = {
   result: [4, "Výsledek výpočtu"],
 };
 let detailedSchema;
+const sessionChanges = typeof BroadcastChannel === "function" ? new BroadcastChannel("penb-session") : null;
+async function catalogueScope(login) {
+  // Avoid putting an e-mail in a storage key on a shared browser.
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(login));
+  return Array.from(new Uint8Array(hash), x => x.toString(16).padStart(2, "0")).join("");
+}
 const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
 const formatter = new Intl.NumberFormat("cs-CZ", { maximumFractionDigits: 2 });
 async function api(path, body) {
@@ -50,6 +58,10 @@ async function api(path, body) {
   }
   const r = await fetch(path, options);
   if (!r.ok) {
+    if (r.status===401 && path!=="/auth/login") {
+      location.replace("/");
+      throw Error("Přihlášení vypršelo.");
+    }
     const d = await r.json().catch(() => ({}));
     throw Error(
       typeof d.detail === "string" ? d.detail : "Požadavek se nepodařilo dokončit (" + r.status + ").",
@@ -60,12 +72,8 @@ async function api(path, body) {
 createApp({
   provide(){return {openCatalogue:spec=>this.$refs.catalogue.show(spec)};},
   components: {
-    Pick, Catalogue,
+    Pick, Catalogue, DemoProject, ResultOverview,
     Specialist,
-    UiIcon: {
-      props: ["name"],
-      template: `<svg class="icon" aria-hidden="true" focusable="false"><use :href="'/assets/icons.svg?v=3#' + name"></use></svg>`,
-    },
   },
   data: () => ({
     steps,
@@ -78,7 +86,7 @@ createApp({
     analyzedPages: {},
     now: Date.now(),
     clock: null,
-    doc: null,
+    doc: null, demo: null, demoStart: 1,
     phase: "upload",
     remaining: null,
     workingAvailable: false,
@@ -92,7 +100,9 @@ createApp({
     manualSaved: false,
     manualError: "",
     manualTimer: null,
-    newMode: "ai",
+    hosted:false, sessionReady:false, user:null, accessPage:"login", person:"", loginName:"", pass:"",
+    authError:"", reveal:false, notices:[], inboxTimer:null, panelError:"", picking:false,
+    codexPlugin:false, connected:false, pairCode:"", desktopTimer:null, copied:false,
     catalog: null,
     modal: "",
     error: "",
@@ -123,6 +133,10 @@ createApp({
     },
   }),
   computed: {
+    registering(){return this.accessPage==="register";},
+    waiting(){return this.notices.filter(n=>n.status==="pending");},
+    decided(){return this.notices.filter(n=>n.status!=="pending");},
+    aiReady(){return this.hosted?(this.codexPlugin||this.connected):!!this.catalog?.codex;},
     output() {
       return this.editor ? (this.manualResult ? this.editor.output : null) : this.aiOutput;
     },
@@ -148,7 +162,10 @@ createApp({
       if (this.editor) {
         if (this.manualRunning) return "Probíhá výpočet";
         if (this.manualResult) return "Výsledek ručního výpočtu";
-        return this.editor.native ? "Podrobné zadání specialisty" : "Souhrnný výpočet podle fasád";
+        if (this.inspection?.original) return "Původní zadání z AI a dotazníku";
+        if (this.manualDirty) return "Neuložené změny";
+        if (this.editor.saved) return "Uloženo v projektu";
+        return this.editor.imported ? "Převzato z AI a dotazníku" : "Samostatné zadání";
       }
       if (this.cancelled) return this.phase === "analysis_failed" ? "Rozbor zastaven" : "Zpracování zastaveno";
       if (this.failed) return "Vyžaduje pozornost";
@@ -244,7 +261,7 @@ createApp({
       return this.layout === "grid" && !this.collection && !this.fileSearch.trim() && this.fileCollections.length > 1;
     },
     uploadEnabled() {
-      return !this.busy && !this.dictating && (!!this.originals.length || !!this.description.trim());
+      return this.aiReady && !this.busy && !this.dictating && (!!this.originals.length || !!this.description.trim());
     },
     emptyQuestions() {
       return this.form?.questions.filter((q) => String(this.value(q)).trim() === "").length ?? 0;
@@ -286,9 +303,14 @@ createApp({
   },
   async mounted() {
     window.addEventListener("beforeunload", this.protectDraft);
-    await this.loadWorkspace();
+    if (sessionChanges) sessionChanges.onmessage = () => {
+      if (this.hosted && this.user) location.replace("/");
+    };
+    await this.startSession();
   },
   beforeUnmount() {
+    sessionChanges?.close();
+    clearInterval(this.inboxTimer); clearInterval(this.desktopTimer);
     clearInterval(this.clock);
     clearTimeout(this.timer);
     clearTimeout(this.manualTimer);
@@ -296,6 +318,118 @@ createApp({
     this.recognition?.stop();
   },
   methods: {
+    async startSession() {
+      this.error = "";
+      try {
+        const session = await api("/auth/session");
+        this.hosted = session.hosted;
+        this.codexPlugin = !!session.codex_plugin;
+        this.user = session.user;
+        this.sessionReady = true;
+        if (this.user) await this.enter();
+        else this.loading = false;
+      } catch (e) { this.error = e.message; }
+    },
+    async enter() {
+      await this.loadWorkspace();
+      await this.checkInbox();
+      clearInterval(this.inboxTimer);
+      if (this.user.admin) this.inboxTimer = setInterval(this.checkInbox,30000);
+    },
+    authPage(page) {
+      this.authError=""; this.accessPage=page; this.reveal=false; this.pass="";
+      if(page==="register") this.loginName="";
+      this.$nextTick(()=>document.getElementById(page==="register"?"full-name":"account")?.focus());
+    },
+    async authenticate() {
+      if(this.busy) return;
+      this.busy=true; this.authError="";
+      try {
+        const body={login:this.loginName,password:this.pass};
+        if(this.registering) body.name=this.person;
+        const result=await api(this.registering?"/auth/register":"/auth/login",body);
+        this.pass=""; this.reveal=false;
+        if(this.registering){this.authPage("sent");return;}
+        sessionChanges?.postMessage("login");
+        await this.startSession();
+      } catch(e) { this.authError=e.message; }
+      finally { this.busy=false; }
+    },
+    async signOut() {
+      if (this.pending || this.description.trim() || this.manualDirty) {
+        if(!confirm("Opravdu se odhlásit? Neuložené změny se ztratí."))return;
+      }
+      try {
+        await api("/auth/logout",{});
+        sessionChanges?.postMessage("logout");
+        this.setEditor(null);
+        location.replace("/");
+      } catch(e) { this.error=e.message; }
+    },
+    async checkInbox() {
+      if (!this.user?.admin) return;
+      try { this.notices=await api("/auth/notifications"); }
+      catch(e) { this.panelError=e.message; }
+    },
+    async openInbox() {
+      this.panelError="";
+      await this.checkInbox();
+      this.showDialog("inbox");
+    },
+    async decideAccount(n,action) {
+      this.busy=true; this.panelError="";
+      try { await api("/auth/notifications/"+n.id+"/"+action,{}); }
+      catch(e){ this.panelError=e.message; }
+      finally { await this.checkInbox(); this.busy=false; }
+    },
+    formatDate(v) { return projectDate.format(new Date(v)); },
+    async goHome() {
+      if(this.projectLocked)return;
+      if(this.manualDirty) {
+        await this.work(()=>this.saveEditor());
+        if(this.manualDirty)return;
+      }
+      this.sequence++; clearTimeout(this.timer); clearInterval(this.desktopTimer);
+      this.demo=null; this.setEditor(null); this.doc=null; this.form=null; this.drafts={};
+      this.aiOutput=null; this.phase="upload"; this.picking=false; this.pairCode="";
+      history.replaceState(null,"","/");
+      await this.loadWorkspace();
+    },
+    async pickMode(mode) {
+      if(mode==="manual"){
+        await this.work(()=>this.loadEditor(true,true,false));
+        if(!this.editor)return;
+      }
+      this.picking=false;
+      this.remember();
+      await this.checkDesktop();
+    },
+    async desktopAction(action) {
+      this.panelError=""; this.busy=true;
+      try {
+        const result=await api(this.path("desktop/"+action),{});
+        this.pairCode=result.code||""; this.copied=false;
+        await this.checkDesktop();
+      } catch(e) { if(this.modal)this.panelError=e.message;else this.error=e.message; }
+      finally { this.busy=false; }
+    },
+    async copyCode(){
+      try {await navigator.clipboard.writeText(this.pairCode);this.copied=true;}
+      catch {this.panelError="Označte a zkopírujte kód ručně.";}
+    },
+    async checkDesktop() {
+      if(!this.hosted||this.codexPlugin||!this.doc||this.editor||this.picking)return;
+      const id=this.doc.id;
+      try {
+        const result=await api(this.path("desktop"));
+        if(this.doc?.id!==id)return;
+        this.connected=result.connected;
+        if(this.connected) {
+          this.pairCode="";
+          if(this.modal==="desktop") this.$refs.dialog.close();
+        }
+      } catch { if(this.doc?.id===id)this.connected=false; }
+    },
     answerCatalogue(q){
       const heat=[...this.form.known,...this.form.questions].find(f=>f.key==="heating.kind");
       return answerSpec(q,{"heating.kind":heat&&this.value(heat)},this.value(q),x=>{this.drafts[q.key]=String(x);});
@@ -383,13 +517,15 @@ createApp({
       if (manual === !!this.editor || this.running || this.manualRunning) return;
       if (!this.doc) {
         this.showDialog("new");
-        this.newMode = "manual";
+        this.picking=true;
         return;
       }
       await this.work(async () => {
         if (manual) {
           if (this.pending) await this.persistAnswers();
-          await this.loadEditor();
+          const previous=localStorage.getItem("penb-manual-layout-"+this.doc.id);
+          // Keep the prepared AI model as the source when entering from step 3.
+          await this.loadEditor(false, false, previous==="detailed");
         } else {
           if (this.manualDirty) await this.saveEditor();
           this.setEditor(null);
@@ -403,6 +539,7 @@ createApp({
       this.collection = id;
     },
     projectInfo(project) {
+      if (!project.manual_status && !project.processed_at && project.phase==="upload") return "Rozpracováno";
       if (project.manual_status && this.projectMode(project.id)!=="ai") {
         const status = {draft:"Rozpracováno", complete:"Výsledek výpočtu", queued:"Čeká na výpočet", running:"Probíhá výpočet"};
         return ["Ručně",status[project.manual_status] || "Výpočet přerušen",projectDate.format(new Date(project.manual_saved_at))].join(" · ");
@@ -425,14 +562,32 @@ createApp({
       field.focus({preventScroll: true});
       field.scrollIntoView({block: "center"});
     },
+    async openDemo(step) {
+      this.loading = true;
+      this.error = "";
+      try {
+        this.demoStart = step;
+        this.demo = markRaw(await api("/studio/demo/project.json"));
+        history.replaceState(null, "", "?ukazka=" + step);
+        window.scrollTo(0, 0);
+      } catch (e) {
+        this.error = e.message;
+      } finally {
+        this.loading = false;
+      }
+    },
     async loadWorkspace() {
       this.loading = true;
       try {
         this.catalog = await api("/studio/catalog");
-        loadPresets(this.catalog.presets);
+        loadPresets(this.catalog.presets, this.hosted ? await catalogueScope(this.user.login) : "");
         this.projectList = await api("/studio/projects");
-        const wanted =
-          new URL(location.href).searchParams.get("projekt") || localStorage.getItem("penb-studio-project");
+        const params = new URL(location.href).searchParams;
+        if (params.has("ukazka")) {
+          const step = Number(params.get("ukazka"));
+          return await this.openDemo([1, 2, 3, 4].includes(step) ? step : 1);
+        }
+        const wanted = params.get("projekt");
         if (this.projectList.some((p) => p.id === wanted)) {
           await this.choose(wanted, new URL(location.href).searchParams.get("rezim"));
         }
@@ -514,8 +669,8 @@ createApp({
       }
     },
     remember() {
-      localStorage.setItem("penb-studio-project", this.doc.id);
       const mode = this.editor ? (this.editor.detailed?"detail-":"")+(this.editor.own ? "vlastni" : "rucni") : "ai";
+      if(this.editor)localStorage.setItem("penb-manual-layout-"+this.doc.id, this.editor.detailed?"detailed":"summary");
       localStorage.setItem("penb-mode-"+this.doc.id, mode);
       history.replaceState(null, "", "?projekt=" + this.doc.id + (this.editor ? "&rezim="+(this.inspection?.original?"vstupy":mode) : ""));
     },
@@ -524,7 +679,11 @@ createApp({
       return localStorage.getItem("penb-mode-"+id) || (p?.manual_status ? (p.manual_detailed?"detail-":"")+(p.manual_own ? "vlastni" : "rucni") : "ai");
     },
     async choose(id, mode = null) {
+      this.demo = null;
       const wanted = mode || this.projectMode(id);
+      this.picking=wanted==="pick";
+      this.connected=false; this.pairCode=""; this.panelError="";
+      clearInterval(this.desktopTimer);
       this.loading = true;
       this.recognition?.stop();
       clearTimeout(this.timer);
@@ -545,10 +704,18 @@ createApp({
       this.doc = { id };
       this.phase = "upload";
 
-      this.remember();
       this.$refs.dialog?.close();
       await this.refresh();
       this.loading = false;
+      if(this.hosted&&!this.codexPlugin)this.desktopTimer=setInterval(this.checkDesktop,4000);
+      if (this.error)return;
+      if(this.picking||(!mode&&!localStorage.getItem("penb-mode-"+id)&&!this.originals.length&&this.phase==="upload"&&!this.projectList.find(p=>p.id===id)?.manual_status)){
+        this.picking=true;
+        history.replaceState(null,"","?projekt="+id+"&rezim=pick");
+        return;
+      }
+      this.remember();
+      await this.checkDesktop();
       if (!this.running && !this.error && wanted==="vstupy" && (this.stage.number===3||this.aiOutput)) {
         await this.openInputs();
         return;
@@ -559,12 +726,13 @@ createApp({
     },
     async showDialog(name) {
       if (name === "new") {
-        this.newMode = this.editor ? "manual" : "ai";
+        this.newName = "";
         if (this.manualDirty) {
           await this.work(() => this.saveEditor());
           if (this.manualDirty) return;
         }
       }
+      this.panelError="";
       this.modal = name;
       if (!this.$refs.dialog.open) this.$refs.dialog.showModal();
       if (name === "new") this.$nextTick(() => this.$refs.newNameInput?.focus());
@@ -589,7 +757,7 @@ createApp({
       await this.work(async () => {
         const p = await api("/studio/projects", { name: this.newName.trim() });
         this.newName = "";
-        await this.choose(p.id, this.newMode === "manual" ? "vlastni" : "ai");
+        await this.choose(p.id, "pick");
       });
     },
     async useSample() {
@@ -668,7 +836,8 @@ createApp({
           await this.persistAnswers();
           if (this.remaining || this.pending) return;
         }
-        await api(this.path(action), { revision: this.doc.revision, token: this.form?.token });
+        const result = await api(this.path(action), { revision: this.doc.revision, token: this.form?.token });
+        if (result.codex_url?.startsWith("codex://new?prompt=")) location.assign(result.codex_url);
         await this.refresh();
       });
     },
@@ -707,4 +876,7 @@ createApp({
       await this.work(() => this.persistAnswers(q));
     },
   },
+}).component("UiIcon", {
+  props: ["name"],
+  template: '<svg class="icon" aria-hidden="true" focusable="false"><use :href="\'/assets/icons.svg?v=4#\' + name"></use></svg>',
 }).mount("#app");

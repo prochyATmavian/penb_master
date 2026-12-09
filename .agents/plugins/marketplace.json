@@ -1,0 +1,20 @@
+{
+  "name": "penbmaster-beta",
+  "interface": {
+    "displayName": "PENBMaster Beta"
+  },
+  "plugins": [
+    {
+      "name": "penbmaster",
+      "source": {
+        "source": "local",
+        "path": "./penb-master/plugins/penbmaster"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

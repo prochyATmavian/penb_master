@@ -5,24 +5,79 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#174cac" />
     <title>PENB master</title>
-    <link rel="icon" href="/assets/mark.svg?v=3" />
-    <link rel="stylesheet" href="/style.css?v=12" />
+    <link rel="icon" href="/assets/favicon.svg" />
+    <link rel="stylesheet" href="/style.css?v=17" />
     <script type="importmap">
       { "imports": { "vue": "/engine-ui/vue.js" } }
     </script>
-    <script type="module" src="/main.js?v=13"></script>
+    <script type="module" src="/main.js?v=22"></script>
   </head>
   <body>
     <div id="app" v-cloak>
+      <div v-if="!sessionReady" class="entry-wait" role="status">
+        <p v-if="error">{{error}} <button class="link" @click="startSession">Zkusit znovu</button></p>
+        <span v-else>Načítám PENB master…</span>
+      </div>
+      <main v-else-if="!user" class="entry">
+        <div class="entry-book">
+          <div class="entry-print">
+            <div class="brand"><span>PENB <b>master</b></span></div>
+            <p>Průkaz energetické<br>náročnosti budovy</p>
+            <div class="entry-drawing" aria-hidden="true"></div>
+          </div>
+          <div class="entry-side">
+            <section v-if="accessPage==='sent'" class="entry-form" role="status">
+              <h1>Žádost odeslána</h1>
+              <p>Jakmile správce PENB schválí registraci, můžete se přihlásit svým e-mailem a heslem.</p>
+              <button class="primary" @click="authPage('login')">Zpět k přihlášení</button>
+            </section>
+            <form v-else class="entry-form" :key="accessPage" @submit.prevent="authenticate">
+              <h1>{{registering?'Vytvořit účet':'Přihlášení'}}</h1>
+              <p v-if="registering">Přístup k projektům vám schválí správce PENB.</p>
+              <div v-if="registering" class="entry-field">
+                <label for="full-name">Jméno a příjmení</label>
+                <input id="full-name" autocomplete="name" name="name" v-model.trim="person" required minlength="2" maxlength="90">
+              </div>
+              <div class="entry-field">
+                <label for="account">{{registering?'E-mail':'E-mail nebo uživatelské jméno'}}</label>
+                <input id="account" :type="registering?'email':'text'" autocomplete="username" name="username" autocapitalize="off" spellcheck="false" v-model.trim="loginName" maxlength="254" required>
+              </div>
+              <div class="entry-field">
+                <label for="password">Heslo</label>
+                <div class="entry-password">
+                  <input id="password" :type="reveal?'text':'password'" name="password" :autocomplete="registering?'new-password':'current-password'" :minlength="registering?12:1" maxlength="256" v-model="pass" required>
+                  <button type="button" :aria-label="reveal?'Skrýt heslo':'Zobrazit heslo'" :aria-pressed="reveal" @click="reveal=!reveal"><ui-icon name="eye"></ui-icon></button>
+                </div>
+                <small v-if="registering">Alespoň 12 znaků</small>
+              </div>
+              <p class="entry-error" role="alert" v-if="authError">{{authError}}</p>
+              <button type="submit" class="primary" :disabled="busy">{{busy?'Ověřuji…':registering?'Odeslat žádost':'Přihlásit se'}}<ui-icon name="arrow"></ui-icon></button>
+              <div class="entry-bottom">{{registering?'Už máte účet?':'Nemáte účet?'}}
+                <button class="link" type="button" :disabled="busy" @click="authPage(registering?'login':'register')">{{registering?'Přihlásit se':'Zaregistrovat se'}}</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </main>
+      <template v-else>
+      <a class="skip-main" href="#project-title">Přejít k projektu</a>
       <header class="topbar">
         <div class="topbar-inner">
-          <div class="brand"><img src="/assets/mark.svg?v=3" alt="" width="36" height="36" /><span>PENB <b>master</b></span></div>
+          <button class="brand" @click="goHome" :disabled="projectLocked" aria-label="Moje projekty"><span>PENB <b>master</b></span></button>
           <nav class="project-tools" aria-label="Správa projektů">
-            <button class="select-project" @click="openProjects" :disabled="loading||projectLocked" aria-label="Vybrat projekt">
-              <ui-icon name="folder"></ui-icon><span class="wide">Vybrat projekt</span><span class="narrow">Projekty</span><ui-icon name="chevron"></ui-icon>
+            <button v-if="doc" class="select-project" @click="openProjects" :disabled="loading||projectLocked" aria-label="Vybrat projekt">
+              <span class="wide">Vybrat projekt</span><span class="narrow">Projekty</span><ui-icon name="chevron"></ui-icon>
             </button>
-            <button class="add-project" @click="showDialog('new')" :disabled="loading||projectLocked" aria-label="Nový projekt">
+            <button v-if="doc || demo" class="add-project" @click="showDialog('new')" :disabled="loading||projectLocked" aria-label="Nový projekt">
               <ui-icon name="plus"></ui-icon><span>Nový<span class="wide"> projekt</span></span>
+            </button>
+            <button v-if="user.admin" class="inbox-button" aria-label="Notifikační centrum" title="Notifikační centrum" @click="openInbox">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7Zm4.8 10a2.5 2.5 0 0 0 4.4 0"/></svg>
+              <b v-if="waiting.length">{{waiting.length}}</b>
+            </button>
+            <button v-if="hosted" class="account-exit" :disabled="busy" @click="signOut" title="Odhlásit se">
+              <span>{{user.name}}</span>
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></svg><span class="sr">Odhlásit se</span>
             </button>
           </nav>
         </div>
@@ -32,14 +87,57 @@
           {{error}}
           <button class="link" @click="retryLoad">Obnovit</button>
         </div>
-        <p v-if="loading" class="loading" role="status">Načítání projektu…</p>
+        <div v-if="loading" class="loading-shell" role="status">
+          <span class="sr">Načítání projektu…</span><div></div><div></div>
+        </div>
         <template v-else-if="!doc || doc.name">
-          <section class="project-panel panel" :class="{'specialist-banner':editor}" aria-labelledby="project-title">
+          <demo-project v-if="demo" :sample="demo" :steps="steps" :start="demoStart" @home="goHome"></demo-project>
+          <section v-else-if="!doc" class="project-home" aria-labelledby="project-title">
+            <div class="home-top">
+              <h1 id="project-title">Moje projekty</h1>
+              <button class="primary" @click="showDialog('new')"><ui-icon name="plus"></ui-icon>Založit projekt</button>
+            </div>
+            <button type="button" class="demo-link panel" @click="openDemo(1)">
+              <span class="demo-art" aria-hidden="true"></span>
+              <span class="demo-link-copy">
+                <small>Ukázkový projekt</small>
+                <strong>Bytový dům A</strong>
+                <span>Projděte si hotový projekt od podkladů po průkaz. Bez nahrávání souborů a bez spuštění AI.</span>
+              </span>
+              <span class="demo-link-action">Projít ukázku <ui-icon name="arrow"></ui-icon></span>
+            </button>
+            <div v-if="projectList.length" class="project-table panel">
+              <button class="project-row" v-for="p in projectList" :key="p.id" @click="choose(p.id)">
+                <ui-icon name="folder"></ui-icon><span>{{p.name}}<small>{{projectInfo(p)}}</small></span><ui-icon name="right"></ui-icon>
+              </button>
+            </div>
+            <p v-else class="demo-first">Své projekty tu najdete, jakmile založíte první.</p>
+          </section>
+          <section v-else-if="picking" class="project-home">
+            <button class="link return-projects" @click="goHome"><ui-icon name="back"></ui-icon>Moje projekty</button>
+            <h1 id="project-title">{{doc.name}}</h1>
+            <p class="pick-intro">Jak chcete zadat budovu?</p>
+            <div class="pick-grid">
+              <button class="panel choose-mode" :disabled="busy" @click="pickMode('ai')">
+                <ui-icon name="layers"></ui-icon><strong>Zpracovat s AI</strong>
+                <span>Nahrajte výkresy, technické zprávy nebo fotografie. Codex vyhledá údaje a připraví dotazník.</span>
+                <b>Vložit podklady <ui-icon name="arrow"></ui-icon></b>
+              </button>
+              <button class="panel choose-mode" :disabled="busy" @click="pickMode('manual')">
+                <ui-icon name="plan"></ui-icon><strong>Zadat ručně</strong>
+                <span>Vyplňte konstrukce, plochy a technické systémy přímo ve výpočtovém formuláři.</span>
+                <b>Otevřít formulář <ui-icon name="arrow"></ui-icon></b>
+              </button>
+            </div>
+            <p class="pick-hint">Mezi oběma způsoby můžete v projektu přepínat.</p>
+          </section>
+          <template v-else>
+          <section class="project-panel panel" aria-labelledby="project-title">
             <div class="project-banner">
               <div class="project-identity">
-                <h1 id="project-title">{{doc?.name || 'Nová budova'}}</h1>
-                <span class="project-status" :class="{attention:!editor&&failed, active:running||manualRunning, finished:output}">
-                  <i v-if="doc"></i>{{statusLabel}}
+                <h1 id="project-title" tabindex="-1">{{doc?.name || 'Nová budova'}}</h1>
+                <span role="status" class="project-status" :class="{attention:!editor&&failed, active:running||manualRunning, finished:output}">
+                  <ui-icon v-if="editor?.saved&&!manualDirty&&!manualRunning&&!manualResult" name="check"></ui-icon>{{statusLabel}}
                 </span>
               </div>
               <div class="mode-switch" role="group" aria-label="Způsob zpracování">
@@ -68,11 +166,11 @@
                   <h2 id="stage-title">{{heading}}</h2>
                   <p v-if="editor">Výpočet z ručního zadání specialisty.</p>
                   <p v-else-if="stage.description">{{stage.description}}</p>
-                  <p v-else-if="editable && !originals.length">Přidejte výkresy, technické zprávy nebo fotografie budovy.</p>
+                  <p v-else-if="editable && !originals.length">Začněte výkresy, technickou zprávou nebo fotografiemi.</p>
                   <p v-else-if="editable && originals.length">{{fileCount(originals.length)}} · {{size(totalBytes)}}</p>
                 </div>
                 <button v-if="!editor && editable && originals.length" class="primary" :disabled="!uploadEnabled" @click="act('analyze')">
-                  <ui-icon v-if="failed" name="repeat"></ui-icon>{{failed?'Zopakovat rozbor':'Zpracovat podklady'}}<ui-icon v-if="!failed" name="arrow"></ui-icon>
+                  <ui-icon v-if="failed" name="repeat"></ui-icon>{{codexPlugin?'Zpracovat v Codexu':failed?'Zopakovat rozbor':'Zpracovat podklady'}}<ui-icon v-if="!failed" name="arrow"></ui-icon>
                 </button>
                 <a v-if="output" class="primary" :href="download('penb.pdf')">
                   <ui-icon name="download"></ui-icon>{{output.classified_draft?'Stáhnout návrh PENB':output.complete?'Stáhnout nepodepsaný PENB':'Stáhnout pracovní PDF'}}
@@ -84,23 +182,30 @@
                 <ul v-if="job?.issues?.length"><li v-for="issue in job.issues">{{issue}}</li></ul>
                 <button v-if="['calculate_failed','working_calculate_failed'].includes(phase)" class="secondary" @click="act('calculate')" :disabled="busy">Opakovat výpočet</button>
               </div>
+              <div v-if="hosted && !codexPlugin && !editor && (editable || phase==='questions' || phase==='prepare_failed')" class="connect-panel">
+                <div><strong>{{connected?'Codex je připojený':'Codex na vašem počítači'}}</strong>
+                  <small>{{connected?'Během zpracování ponechte konektor spuštěný.':'Pro rozbor připojte svůj přihlášený Codex. Podklady můžete nahrát už teď.'}}</small>
+                </div>
+                <button class="secondary" :disabled="busy" @click="connected?desktopAction('disconnect'):showDialog('desktop')">{{connected?'Odpojit':'Připojit Codex'}}</button>
+              </div>
+              <p v-else-if="!hosted && catalog?.codex===false && (editable || phase==='questions')" class="notice">Pro rozbor podkladů se přihlaste v Codex CLI a obnovte stránku.</p>
               <template v-if="editable">
                 <div class="intake" :class="{'has-files':originals.length}">
                   <label class="picker" :class="{over}" @dragover.prevent="over=true" @dragleave.prevent="over=false" @drop.prevent="drop">
-                    <span class="upload-mark"><ui-icon name="cloud"></ui-icon></span>
                     <span class="upload-copy">
                       <strong v-if="over">Pusťte soubory zde</strong>
-                      <strong v-else>Přetáhněte soubory sem <span>nebo</span> <u>vyberte ze zařízení</u></strong>
-                      <small>PDF, DOCX, fotografie, IFC, SketchUp a text · max. 100 MB na soubor</small>
+                      <strong v-else>Přetáhněte sem podklady k budově</strong>
+                      <small>PDF, DOCX, fotografie, IFC, SketchUp a text · až 100 MB na soubor</small>
+                      <span class="primary upload-action" aria-hidden="true"><ui-icon name="upload"></ui-icon>Vybrat soubory</span>
                     </span>
-                    <input ref="picker" type="file" multiple :accept="accept" :disabled="busy" @change="selectFiles" aria-label="Přidat dokumenty" />
+                    <input ref="picker" type="file" multiple :accept="accept" :disabled="busy" @change="selectFiles" aria-label="Vybrat soubory" />
                   </label>
                   <button class="note-toggle" @click="noteOpen=!noteOpen" :aria-expanded="noteOpen" aria-controls="note-body">
                     <ui-icon name="note"></ui-icon>{{description.trim()?'Upravit popis':'Přidat popis'}}<ui-icon class="expand-icon" name="chevron"></ui-icon>
                   </button>
                   <button v-if="catalog?.sample && phase==='upload' && !originals.length" class="sample-button"
-                    @click="useSample" :disabled="busy||dictating" aria-label="Načíst vzorek Třeboňská 672">
-                    <ui-icon name="layers"></ui-icon>Načíst vzorek Třeboňská 672
+                    @click="useSample" :disabled="busy||dictating" aria-label="Načíst místní vzorek">
+                    <ui-icon name="layers"></ui-icon>Načíst místní vzorek
                   </button>
                 </div>
                 <div id="note-body" v-show="noteOpen" class="note-body">
@@ -180,8 +285,14 @@
               <div v-if="editable" class="intake-actions" :class="{actions:!originals.length}">
                 <small><ui-icon name="info"></ui-icon>Rozbor podkladů využívá Codex přes OpenAI.</small>
                 <button v-if="!originals.length" class="primary" :disabled="!uploadEnabled" @click="act('analyze')">
-                  Zpracovat podklady<ui-icon name="arrow"></ui-icon>
+                  {{codexPlugin?'Zpracovat v Codexu':'Zpracovat podklady'}}<ui-icon name="arrow"></ui-icon>
                 </button>
+              </div>
+              <div v-if="job?.codex_url" class="connect-panel">
+                <div><strong>Pokračujte v Codexu</strong>
+                  <small>Odešlete připravené zadání. Výsledek se zobrazí v tomto projektu.</small>
+                </div>
+                <a class="secondary" :href="job.codex_url">Otevřít Codex</a>
               </div>
               <div v-if="running && !showAnalysis" role="status" class="job">
                 <p>{{job?.progress || heading}}</p>
@@ -300,8 +411,8 @@
               <div v-if="form" class="actions form-actions">
                 <button v-if="emptyQuestions" class="link" @click="nextQuestion">Další otázka · zbývá {{emptyQuestions}}</button>
                 <small v-else>Všechny otázky jsou vyplněné.</small>
-                <button class="primary" :disabled="busy||emptyQuestions>0" @click="act('prepare')">
-                  Pokračovat ve zpracování
+                <button class="primary" :disabled="busy||emptyQuestions>0||!aiReady" @click="act('prepare')">
+                  {{codexPlugin?'Pokračovat v Codexu':'Pokračovat ve zpracování'}}
                 </button>
               </div>
               <details v-if="workingAvailable">
@@ -311,7 +422,7 @@
                   účinnosti. Nedoložené parametry zasklení, stínění, infiltrace, zeminy a soustav budou uvedeny jako
                   technické předpoklady.
                 </p>
-                <button class="secondary" :disabled="busy||pending" @click="act('working-prepare')">
+                <button class="secondary" :disabled="busy||pending||!aiReady" @click="act('working-prepare')">
                   Připravit srovnání
                 </button>
               </details>
@@ -331,41 +442,7 @@
                 <button v-if="editor" class="secondary" @click="manualResult=false">Upravit vstupy</button>
                 <button v-else-if="output.update_available" class="secondary" @click="act('calculate')" :disabled="busy">Přepočítat aktuální verzí</button>
                 <button v-if="output.working_comparison" class="primary" @click="act('facade-prepare')" :disabled="busy">Připravit PENB s energetickou třídou</button>
-                <div class="grade-overview" v-if="output.energy_class">
-                  <div>
-                    <h3>Energetická třída {{output.energy_class}}</h3>
-                    <p v-if="output.specialist_class">Průkaz specialisty · {{output.specialist_class}}</p>
-                  </div>
-                  <div class="grade-scale" aria-hidden="true">
-                    <span v-for="grade in 'ABCDEFG'" :key="grade" :class="['grade-'+grade, {selected:grade===output.energy_class}]">{{grade}}</span>
-                  </div>
-                </div>
-                <h3 class="results-heading">{{output.reference_available?'Porovnání s průkazem specialisty':'Výsledky výpočtu'}}</h3>
-                <div class="table-wrap">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>Ukazatel</th>
-                        <th>Výpočet</th>
-                        <th v-if="output.reference_available">Specialista</th>
-                        <th v-if="output.reference_available">Rozdíl</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr v-for="r in output.rows" :key="r.label">
-                        <th>
-                          {{r.label}}
-                          <small>{{r.unit}}</small>
-                        </th>
-                        <td data-title="Výpočet">{{fmt(r.value)}}<template v-if="r.grade"> · {{r.grade}}</template></td>
-                        <template v-if="output.reference_available">
-                          <td data-title="Specialista">{{fmt(r.reference)}}<template v-if="r.specialist_grade"> · {{r.specialist_grade}}</template></td>
-                          <td data-title="Rozdíl">{{r.value==null||r.reference==null?'—':fmt(r.value-r.reference)}}</td>
-                        </template>
-                      </tr>
-                    </tbody>
-                  </table>
-                </div>
+                <result-overview :output="output"></result-overview>
                 <a v-if="output.reference_available" class="reference-link" :href="download('reference.pdf')"><ui-icon name="download"></ui-icon>Průkaz specialisty (PDF)</a>
                 <details>
                   <summary>Výpočtové podklady</summary>
@@ -384,24 +461,50 @@
               </template>
             </section>
           </div>
+          </template>
         </template>
       </main>
       <dialog aria-labelledby="dialog-title" ref="dialog" @close="modal=''" @click="onBackdrop">
         <div class="dialog-head">
-          <h2 id="dialog-title">{{modal==='new'?'Nový projekt':'Vybrat projekt'}}</h2>
+          <h2 id="dialog-title">{{modal==='new'?'Nový projekt':modal==='inbox'?'Notifikační centrum':modal==='desktop'?'Připojit Codex':'Vybrat projekt'}}</h2>
           <button class="close" aria-label="Zavřít" @click="$refs.dialog.close()"><ui-icon name="close"></ui-icon></button>
         </div>
         <form v-if="modal==='new'" class="new-project" @submit.prevent="createNamed">
-          <div class="mode-switch new-mode" role="group" aria-label="Způsob zpracování nového projektu">
-            <button type="button" :aria-pressed="newMode==='ai'" @click="newMode='ai'">S AI</button>
-            <button type="button" :aria-pressed="newMode==='manual'" @click="newMode='manual'">Ručně</button>
-          </div>
           <label for="new-name">Název projektu</label>
           <div class="button-row">
             <input id="new-name" ref="newNameInput" v-model="newName" required maxlength="160" placeholder="Název budovy" />
             <button class="primary" :disabled="busy||!newName.trim()">Vytvořit</button>
           </div>
         </form>
+        <div v-else-if="modal==='inbox'" class="inbox-list">
+          <h3>Žádosti o registraci <span>{{waiting.length}}</span></h3>
+          <p v-if="!waiting.length">Žádné žádosti nečekají na schválení.</p>
+          <div v-for="n in waiting" :key="n.id" class="request-row">
+            <strong>{{n.name}}</strong><span>{{n.email}}</span><small>{{formatDate(n.created)}}</small>
+            <div class="button-row">
+              <button class="primary" :disabled="busy" @click="decideAccount(n,'approve')">Schválit</button>
+              <button class="secondary" :disabled="busy" @click="decideAccount(n,'reject')">Zamítnout</button>
+            </div>
+          </div>
+          <div class="entry-error" v-if="panelError" role="alert">{{panelError}}</div>
+          <details v-if="decided.length"><summary>Vyřízené žádosti</summary>
+            <div v-for="n in decided" :key="n.id" class="request-row"><strong>{{n.name}}</strong><span>{{n.email}}</span><small>{{n.status==='active'?'Schváleno':'Zamítnuto'}} · {{formatDate(n.decided)}}</small></div>
+          </details>
+        </div>
+        <div v-else-if="modal==='desktop'" class="pairing">
+          <p>Konektor spouští Codex na vašem počítači jen pro tento projekt. Přihlášení k OpenAI zůstává u vás.</p>
+          <ol>
+            <li>Na počítači s přihlášeným Codex CLI <a download href="/auth/desktop">stáhněte konektor</a>.</li>
+            <li>Spusťte ho v terminálu s Pythonem 3.10 nebo novějším.<code>python3 ~/Downloads/penb_codex.py</code></li>
+            <li>Zadejte jednorázový kód do okna konektoru.</li>
+          </ol>
+          <div v-if="pairCode" class="pair-code"><strong>{{pairCode}}</strong>
+            <button class="link" @click="copyCode">{{copied?'Zkopírováno':'Kopírovat'}}</button>
+          </div>
+          <small v-if="pairCode">Platí 5 minut. Kód nikomu neposílejte.</small>
+          <button class="secondary" :disabled="busy" @click="desktopAction('connect')">{{pairCode?'Vygenerovat nový kód':'Získat kód'}}</button>
+          <div v-if="panelError" class="entry-error" role="alert">{{panelError}}</div>
+        </div>
         <div v-else class="project-options">
           <button class="project-row" v-for="p in projectList" :key="p.id" @click="choose(p.id)">
             <ui-icon name="folder"></ui-icon><span>{{p.name}}<small>{{projectInfo(p)}}</small></span><small v-if="p.id===doc?.id">Otevřeno</small><ui-icon v-else name="arrow"></ui-icon>
@@ -411,6 +514,7 @@
         </div>
       </dialog>
       <catalogue ref="catalogue"></catalogue>
+      </template>
     </div>
     <noscript>Pro zpracování zapněte JavaScript.</noscript>
   </body>

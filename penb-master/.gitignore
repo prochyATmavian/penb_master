@@ -3,12 +3,26 @@ __pycache__/
 .pytest_cache/
 .DS_Store
 .ruff_cache/
-/testovac* vzorek/
+/testovací vzorek/*
+!/testovací vzorek/BD - Třeboňská 672/
+!/testovací vzorek/PENB pro výsledné srovnání pro BD - Třeboňská 672/
+/testovací vzorek/PENB pro výsledné srovnání pro BD - Třeboňská 672/*
+!/testovací vzorek/PENB pro výsledné srovnání pro BD - Třeboňská 672/PENB - BD - Třeboňská 672.pdf
 /overeni/*
 !/overeni/deksoft/
 !/overeni/trebonska-672/
 /overeni/*/*
 !/overeni/*/*.py
+!/overeni/trebonska-672/02-zdroje-odpovedi.json
+!/overeni/trebonska-672/03-vstupy-jadra.json
+!/overeni/trebonska-672/05-PENB-master.pdf
+!/overeni/trebonska-672/05-overeni-pruchodu.json
+!/overeni/trebonska-672/05-vstupy.json
+!/overeni/trebonska-672/05-vypocet.json
+!/overeni/trebonska-672/07-PENB-master.pdf
+!/overeni/trebonska-672/07-vypocet.json
+!/overeni/trebonska-672/08-soupis-mistnosti.json
+!/overeni/trebonska-672/08-vstupy.json
 .env
 .env.*
 .venv/

@@ -1,0 +1,45 @@
+[Unit]
+Description=PENB master (account portal)
+After=network.target
+
+[Service]
+Type=simple
+User=penb
+Group=penb
+WorkingDirectory=/opt/penb/current
+StateDirectory=penb
+StateDirectoryMode=0700
+Environment=PENB_DESKTOP=1
+LoadCredential=penb-login:/etc/penb-gateway/users
+Environment=PENB_DATA=/var/lib/penb REBUILD_ROOT=/opt/penb/current
+Environment=PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1
+ExecStart=/opt/penb/venv/bin/python -m uvicorn studio.portal:app --ws none --limit-concurrency 32 --timeout-keep-alive 5 --host 127.0.0.1 --port 8788 --no-proxy-headers --no-access-log
+Restart=on-failure
+RestartSec=5
+UMask=0077
+NoNewPrivileges=true
+RestrictNamespaces=true
+LockPersonality=true
+ProtectKernelLogs=true
+ProtectClock=true
+ProtectHostname=true
+RestrictRealtime=true
+SystemCallArchitectures=native
+TasksMax=96
+MemoryMax=5G
+LimitCORE=0
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+
+[Install]
+WantedBy=multi-user.target

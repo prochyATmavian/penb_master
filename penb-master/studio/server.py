@@ -8,7 +8,7 @@ import json
 import threading
 import os
 from contextlib import asynccontextmanager
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import Request, FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -40,6 +40,10 @@ async def lifespan(app):
         store.init()
         with store.connect() as db:
             db.execute("CREATE TABLE IF NOT EXISTS studio_samples(project_id TEXT PRIMARY KEY)")
+        if os.environ.get("PENB_CODEX_PLUGIN_ID"):
+            from . import codex_mcp
+
+            codex_mcp.recover()
         app.state.locks = {}
         yield
         for doc in store.list_projects():
@@ -354,8 +358,13 @@ def results(doc, job):
     )
 
 
+@app.get("/auth/session")
+def local_session():
+    return {"hosted": False, "user": {"name": "Místní účet", "admin": False}}
+
+
 @app.get("/studio/catalog")
-def catalog():
+def catalog(request: Request = None):
     return dict(
         groups=[
             dict(
@@ -370,13 +379,15 @@ def catalog():
         presets=catalogue(),
         contract_sha256=contract.VERSION,
         sample=evidence.SAMPLE.is_dir(),
-        codex=bool(agent.binary()),
+        codex=bool(agent.binary()) and not getattr(getattr(request, "state", None), "hosted", False),
     )
 
 
 @app.get("/studio/projects")
-def projects():
+def projects(request: Request):
     # Projects can share a name. Read only the fields needed to identify each run.
+    account = getattr(request.state, "account", None)
+    owned = "WHERE p.id IN (SELECT pid FROM owners WHERE uid=?)" if account else ""
     placeholders = ",".join("?" for _ in JOB_KINDS)
     with store.connect() as db:
         rows = db.execute(
@@ -393,9 +404,10 @@ def projects():
                 GROUP BY project_id
             ) chosen ON chosen.project_id = p.id
             LEFT JOIN jobs j ON j.rowid = chosen.last_job
+            {owned}
             ORDER BY p.rowid DESC
             """,
-            JOB_KINDS,
+            (*JOB_KINDS, account["id"]) if account else JOB_KINDS,
         )
         items = []
         for row in rows:
@@ -415,8 +427,12 @@ def projects():
 
 
 @app.post("/studio/projects")
-def create(body: NewProject):
-    return project_view(native.create(native.Create(name=body.name.strip() or "Nová budova")))
+def create(body: NewProject, request: Request):
+    doc = native.create(native.Create(name=body.name.strip() or "Nová budova"))
+    if getattr(request.state, "hosted", False):
+        with store.connect() as db:
+            db.execute("INSERT INTO owners VALUES (?,?)", (doc.id, request.state.account["id"]))
+    return project_view(doc)
 
 
 @app.get("/studio/projects/{pid}")
@@ -448,6 +464,11 @@ def state(pid: str):
         if job
         else None,
     )
+    if job and job.get("runner") == "codex" and job["status"] in ACTIVE:
+        from . import codex_mcp
+
+        if codex_mcp.plugin_id():
+            out["job"]["codex_url"] = codex_mcp.launch_url(job["id"])
     if stage not in ("upload", "analyzing", "analysis_failed"):
         # Existing finished projects have the page ledger even if the job predates live tracking.
         owners = {a["id"]: a.get("sketch_original_id") or a["id"] for a in doc.evidence}
@@ -605,46 +626,62 @@ def sample(pid: str, body: Revision):
 
 
 @app.post("/studio/projects/{pid}/analyze", status_code=202)
-def analyze(pid: str, body: Revision):
+def analyze(pid: str, body: Revision, request: Request = None):
     require_phase(pid, "upload", "analysis_failed")
     doc = current(pid, body.revision)
     if not any(a["kind"] != "sketchup" for a in doc.evidence):
         raise ValueError("Nahrajte čitelný podklad nebo uložte popis budovy.")
-    return start_agent(doc, ANALYSIS)
+    return start_agent(doc, ANALYSIS, request)
 
 
-def start_agent(doc, kind):
-    if not agent.binary():
+def start_agent(doc, kind, request=None):
+    codex = False
+    if request is not None and getattr(request.state, "hosted", False):
+        from . import codex_mcp
+
+        codex = codex_mcp.enabled_for(request.state.account)
+    desktop = not codex and os.environ.get("PENB_DESKTOP") == "1"
+    if desktop:
+        from . import bridge
+        if not bridge.online(doc.id):
+            raise HTTPException(409, "Nejprve připojte Codex na svém počítači.")
+    elif not codex and not agent.binary():
         raise ValueError("Codex CLI není k dispozici. Zkontrolujte jeho instalaci.")
     job = store.new_job(doc.id, kind, doc.revision)
-    job["model"] = os.getenv("PENB_CODEX_MODEL")
+    job["desktop"] = desktop
+    job["model"] = "codex-plugin" if codex else os.getenv("PENB_CODEX_MODEL")
+    if codex:
+        job["runner"] = "codex"
     store.put_job(job)
     threading.Thread(target=agent.worker, args=(job,), daemon=True).start()
-    return {"id": job["id"]}
+    result = {"id": job["id"]}
+    if codex:
+        result["codex_url"] = codex_mcp.launch_url(job["id"])
+    return result
 
 
 @app.post("/studio/projects/{pid}/prepare", status_code=202)
-def prepare(pid: str, body: Submit):
-    return prepare_input(pid, body, PREPARE)
+def prepare(pid: str, body: Submit, request: Request = None):
+    return prepare_input(pid, body, PREPARE, request)
 
 
 @app.post("/studio/projects/{pid}/facade-prepare", status_code=202)
-def prepare_previous(pid: str, body: Revision):
+def prepare_previous(pid: str, body: Revision, request: Request = None):
     previous = require_phase(pid, "result", "working_ready", "working_calculate_failed")
     doc = current(pid, body.revision)
     snap = records.read(records.directory(pid) / "submission.json")
     if previous["kind"] not in (WORK_CALC, WORK_MAP) or not snap or not facades.supported(snap["resolved"]):
         raise ValueError("Tento projekt nemá uzavřený souhrnný výkaz k přepočtu.")
-    return start_agent(doc, PREPARE)
+    return start_agent(doc, PREPARE, request)
 
 
 @app.post("/studio/projects/{pid}/working-prepare", status_code=202)
-def prepare_working(pid: str, body: Submit):
+def prepare_working(pid: str, body: Submit, request: Request = None):
     require_phase(pid, "prepare_failed")
-    return prepare_input(pid, body, WORK_MAP)
+    return prepare_input(pid, body, WORK_MAP, request)
 
 
-def prepare_input(pid, body, kind):
+def prepare_input(pid, body, kind, request=None):
     require_phase(pid, "questions", "prepare_failed")
     doc = current(pid, body.revision)
     if body.token != form_token(doc):
@@ -659,7 +696,7 @@ def prepare_input(pid, body, kind):
         **ex, resolved=form["resolved"], answers={k: v for k, v in answers.items() if k in active}
     )
     records.write(records.directory(pid) / "submission.json", snapshot)
-    return start_agent(doc, kind)
+    return start_agent(doc, kind, request)
 
 
 @app.post("/studio/projects/{pid}/calculate", status_code=202)
@@ -848,6 +885,21 @@ def thumbnail(pid: str, asset_id: str):
     # Decoding several full-resolution scans simultaneously can exhaust memory.
     with preview_slots:
         return native.preview_evidence(pid, asset_id, page=1, max_dimension=512, region=None)
+
+
+# Deliberately separate from projects. The sample never gets an owner, a job
+# or an evidence directory. Only the four offline-built public artifacts exist.
+DEMO_FILES = {name: ROOT / "studio" / "demo_data" / name
+              for name in ("project.json", "vstupy.json", "vypocet.json", "penb.pdf")}
+
+
+@app.get("/studio/demo/{name}")
+def demo_file(name: str):
+    file = DEMO_FILES.get(name)
+    if not file or not file.is_file() or file.is_symlink():
+        raise HTTPException(404, "Ukázka není dostupná.")
+    return FileResponse(file, filename=None if name == "project.json" else "ukazka-" + name,
+                        media_type="application/pdf" if name.endswith(".pdf") else "application/json")
 
 
 @app.get("/engine-ui/vue.js")

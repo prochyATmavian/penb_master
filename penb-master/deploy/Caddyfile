@@ -1,0 +1,86 @@
+{
+	admin off
+	persist_config off
+	auto_https disable_redirects
+	servers {
+		protocols h1 h2
+		strict_sni_host on
+		max_header_size 32KB
+		timeouts {
+			read_header 10s
+			read_body 60s
+			idle 90s
+		}
+	}
+}
+
+(secure_headers) {
+	header {
+		-Server
+		Strict-Transport-Security "max-age=86400"
+		X-Robots-Tag "noindex, nofollow, noarchive"
+		Referrer-Policy no-referrer
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Cache-Control "private, no-store"
+	}
+}
+
+https://penb.sunio.cz {
+	tls {
+		issuer acme {
+			dir https://acme-v02.api.letsencrypt.org/directory
+			disable_http_challenge
+		}
+	}
+
+	import secure_headers
+	handle_errors {
+		import secure_headers
+		respond "{err.status_code}" {err.status_code}
+	}
+
+	route {
+		@upgrade header Upgrade *
+		respond @upgrade 403
+		@unsupported not method GET HEAD POST
+		respond @unsupported 405
+		@foreign {
+			header Origin *
+			not header Origin https://penb.sunio.cz
+		}
+		respond @foreign 403
+		@unsafe {
+			method POST
+			not path /desktop/* /mcp /register /token /revoke
+			not header Origin https://penb.sunio.cz
+		}
+		respond @unsafe 403
+		@strip_auth not path /mcp /token /revoke
+		request_header @strip_auth -Authorization
+		@machine path /mcp /register /token /revoke
+		request_header @machine -Cookie
+		request_body {
+			max_size 230686720
+		}
+
+		# Permit a top-level link to the shell. Preserve fetch metadata on every API request.
+		@landing {
+			method GET HEAD
+			path / /index.html
+			header Sec-Fetch-Mode navigate
+			header Sec-Fetch-Dest document
+		}
+		request_header @landing -Sec-Fetch-Site
+
+		reverse_proxy 127.0.0.1:8788 {
+			header_up Host 127.0.0.1:8788
+			header_up Origin "^https://penb[.]sunio[.]cz$" http://127.0.0.1:8788
+			header_up -Proxy-Authorization
+			header_up X-Penb-Client {remote_host}
+			header_up -Forwarded
+			header_up -X-Forwarded-*
+			header_down -Server
+		}
+	}
+}

@@ -24,6 +24,10 @@ se v původní pracovní složce nemažou.
 přímo používá, proto jsou přiložené spolu s původními URL a kontrolními součty.
 Nejde o přiložená plná znění ČSN.
 
+Po importu do soukromého repozitáře přibyla také
+[testovací sada BD Třeboňská 672](penb-master/README.md#třeboňská-672-a-ověření)
+pro beta test PENBMasteru.
+
 ## Spuštění a ověření
 
 Návod ke spuštění a vymezení výpočtů obsahuje [README](README.md). EnergyPlus,

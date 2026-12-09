@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Propojit PENBMaster s Codexem</title>
+  <link rel="icon" href="/assets/favicon.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/codex-consent.js"></script>
+</head>
+<body>
+  <main class="panel stack" style="max-width: 32rem; margin: 8vh auto; padding: 2rem">
+    <h1>Propojit PENBMaster s Codexem</h1>
+    <p>Codex bude mít přístup k podkladům úloh, které spustíte ze svých projektů, a uloží do nich výsledek zpracování.</p>
+    <form id="login" class="stack" hidden>
+      <label class="m-field">E-mail nebo uživatelské jméno
+        <input name="login" autocomplete="username" required>
+      </label>
+      <label class="m-field">Heslo
+        <input type="password" name="password" autocomplete="current-password" required>
+      </label>
+      <button class="primary">Přihlásit se do PENBMasteru</button>
+    </form>
+    <section id="consent" hidden>
+      <p>Přihlášený účet <strong id="account"></strong></p>
+      <div class="actions">
+        <button id="deny" class="secondary">Zrušit</button>
+        <button id="allow" class="primary">Propojit účet</button>
+      </div>
+    </section>
+    <p id="error" role="alert" hidden></p>
+  </main>
+</body>
+</html>

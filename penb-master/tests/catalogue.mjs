@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
+  Catalogue,
   loadPresets,
   items,
   surfaceSpec,
@@ -97,3 +98,17 @@ assert(show("ventilation",systemsDraft).includes("vent_recovery"));
 assert(show("pv",systemsDraft).includes("battery_kwh"));
 systemsDraft.pv_mode="no";
 assert(!show("pv",systemsDraft).includes("battery_kwh"));
+
+// Two logins in the same browser must not offer each other's custom presets.
+const storedRows = new Map();
+globalThis.localStorage = {getItem: key => storedRows.get(key) ?? null, setItem: (key, value) => storedRows.set(key, value)};
+const spec = {id: "part_window", accept: () => true};
+const panel = {spec, $refs: {dialog: {showModal() {}}}, $nextTick() {}};
+loadPresets(presets, "account-a");
+const sample = [{label: "Moje okno", values: {u: 0.75}}];
+assert.ok(Catalogue.methods.persist.call(panel, sample));
+for (const [account, expected] of [["account-b", []], ["", []], ["account-a", sample]]) {
+  loadPresets(presets, account);
+  Catalogue.methods.show.call(panel, spec);
+  assert.deepEqual(panel.own, expected);
+}

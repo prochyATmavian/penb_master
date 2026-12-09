@@ -1,0 +1,1396 @@
+{
+  "method": "PENB master 2.0",
+  "model_sha256": "e4fbd379fcf835552587ba015a6b6577da97707ac1eb01250d39c1757e14a036",
+  "status": "classified_unsigned_draft",
+  "legal_basis": "https://www.e-sbirka.cz/sb/2020/264",
+  "issued": false,
+  "area": 1783.7,
+  "perimeter_m": 143.68749393543408,
+  "assumptions": {
+    "glazing_g": 0.6,
+    "glazed_fraction": 0.7,
+    "incidence_factor": 0.9,
+    "fixed_shading": 0.85,
+    "infiltration_ach": 0.1,
+    "clear_height_m": 2.62,
+    "soil_lambda": 2.0,
+    "soil_capacity": 2000000.0,
+    "heating_auxiliary_w": 50.0,
+    "hot_water_c": 55.0,
+    "cold_water_c": 10.0,
+    "lighting_w_m2_lx": 0.032,
+    "wall_capacity_j_m2k": 160000.0,
+    "roof_capacity_j_m2k": 160000.0,
+    "floor_capacity_j_m2k": 200000.0,
+    "wall_solar_absorptance": 0.6,
+    "roof_solar_absorptance": 0.7,
+    "wall_thickness_m": 0.425,
+    "air_furniture_capacity_j_m2k": 10000.0,
+    "lighting_gain_fraction": 1.0,
+    "albedo": 0.2
+  },
+  "options": {
+    "design_outdoor_c": -15.0,
+    "fan_sfp_each": 600.0,
+    "pv_tilt_deg": 30.0,
+    "pv_azimuth_deg": 180.0,
+    "pv_performance_ratio": 0.82,
+    "pv_kwp": 15,
+    "recovery": 0.75,
+    "illuminance_basis": "zone_average",
+    "reference_storage_l": 0.0,
+    "reference_pipe_length_m": 52.611123110151276,
+    "reference_dhw_basis": "Ekvivalentní délka podle souhrnné ztráty distribuce TV po odečtu modelované ztráty zásobníku.",
+    "room_takeoff": {
+      "floors": [
+        {
+          "storey": 1,
+          "rooms": 54,
+          "net_m2": 485.32,
+          "windowed_m2": 256.62,
+          "sources": [
+            "Půdorys 1. NP"
+          ]
+        },
+        {
+          "storey": 2,
+          "rooms": 55,
+          "net_m2": 480.95,
+          "windowed_m2": 286.9,
+          "sources": [
+            "Půdorys 2. NP"
+          ]
+        },
+        {
+          "storey": 3,
+          "rooms": 55,
+          "net_m2": 480.95,
+          "windowed_m2": 286.9,
+          "sources": [
+            "Půdorys 3. NP"
+          ]
+        }
+      ],
+      "net_floor_area_m2": 1447.22,
+      "windowed_floor_fraction": 0.5738035682204502,
+      "clear_height_m": 2.62,
+      "height_sources": [
+        "Řez budovou"
+      ]
+    },
+    "net_floor_area_m2": 1447.22,
+    "windowed_floor_fraction": 0.5738035682204502,
+    "air_volume_basis": "area_times_height",
+    "floor_area_basis": "documented",
+    "air_volume_m3": 3791.7164000000002
+  },
+  "scenario_sha256": "6abbe121cfc3faef715aaa986332d59d6e24f879b185df448e33b2e1b4067df9",
+  "climate_sha256": "557e1f8bbb835252aab4d791f18b3d594facc6af33aa4fe4d697231248a06837",
+  "profile_sha256": "d1332c132365fc3085835c0784f7587f750319f94acd296733036c187f21c3e7",
+  "physics_sha256": "75b41218ece6d41caf8a80700c7168e9039ec75454805042a93b7a93c291a023",
+  "thermal_input_sha256": "8e961baecdc5c052432cf574b761588d40755ed1ffbac0a9f22d6dc8595c2b53",
+  "operating_hours": 8760,
+  "annual_cooling_need_kwh": 0.0,
+  "annual_heating_need_kwh": 78091.52884554159,
+  "annual_delivered_kwh": 159898.5553824727,
+  "annual_primary_kwh": 220745.70016698752,
+  "delivered_per_m2": 89.64430979563419,
+  "primary_per_m2": 123.75719020406319,
+  "mean_u": 0.40560359041674665,
+  "classifications": {
+    "nonrenewable_primary": {
+      "actual": 123.75719020406319,
+      "reference": 68.89948214530713,
+      "energy_class": "D",
+      "ratio": 1.7961991346039823,
+      "provisional": true
+    },
+    "delivered": {
+      "actual": 89.64430979563419,
+      "reference": 83.93089499460166,
+      "energy_class": "C",
+      "ratio": 1.0680728449446417,
+      "provisional": true
+    },
+    "mean_u": {
+      "actual": 0.40560359041674665,
+      "reference": 0.29843489046559574,
+      "energy_class": "D",
+      "ratio": 1.3591024487249275,
+      "provisional": true
+    },
+    "heating": {
+      "actual": 58.46727081094303,
+      "reference": 50.22339635984853,
+      "energy_class": "D",
+      "ratio": 1.1641441051104446,
+      "provisional": true
+    },
+    "cooling": {
+      "actual": 0.0,
+      "reference": 0.0,
+      "energy_class": null,
+      "ratio": null,
+      "provisional": true,
+      "reason": "§9(7): Budova obsahuje pouze obytné zóny; třída chlazení se neurčuje."
+    },
+    "dhw": {
+      "actual": 22.268044920545698,
+      "reference": 24.79850457060765,
+      "energy_class": "C",
+      "ratio": 0.8979591836734714,
+      "provisional": true
+    },
+    "humidity": {
+      "actual": 0.0,
+      "reference": 0.0,
+      "energy_class": null,
+      "ratio": null,
+      "reason": "Nulový referenční ukazatel vyžaduje zvláštní posouzení.",
+      "provisional": true
+    },
+    "lighting": {
+      "actual": 8.908994064145464,
+      "reference": 8.908994064145464,
+      "energy_class": "D",
+      "ratio": 1.0,
+      "provisional": true
+    },
+    "ventilation": {
+      "actual": 0.0,
+      "reference": 0.0,
+      "energy_class": null,
+      "ratio": null,
+      "reason": "Nulový referenční ukazatel vyžaduje zvláštní posouzení.",
+      "provisional": true
+    }
+  },
+  "energy_class": "D",
+  "classification_reference": {
+    "purpose": "classification",
+    "rules": {
+      "purpose": "classification",
+      "requirement_regime": "existing_or_changed",
+      "envelope_reduction_factor": 0.7,
+      "thermal_bridge_delta_u_w_m2k": 0.013999999999999999,
+      "primary_reduction_regime": "nzeb_2022",
+      "source_url": "https://www.e-sbirka.cz/sb/2020/264",
+      "source_locator": "§9(6); příloha1 tabulka1 f_R a tabulky4–6",
+      "national_capacity_convention_accepted": false,
+      "full_czech_penb_validated": false,
+      "can_issue": false
+    },
+    "standard": "ČSN 73 0540-2:2011/Z1",
+    "standard_url": "https://csnonline.agentura-cas.cz/Detailnormy.aspx?k=89012",
+    "thermal_input_sha256": "8ba68927ebc5259033c729b045b053feaaabe04589a1060b4467c6b75630ba00",
+    "operating_hours": 8760,
+    "energy_balance_residual_w": 2.3546917417042813e-09,
+    "mean_u": 0.29843489046559574,
+    "u": [
+      1.19,
+      0.315,
+      0.16799999999999998,
+      0.21,
+      0.21,
+      0.21,
+      0.21,
+      0.21,
+      0.21,
+      0.21,
+      0.21,
+      0.21,
+      0.21,
+      0.21,
+      0.21,
+      0.21,
+      0.21,
+      1.0499999999999998,
+      1.0499999999999998,
+      1.0499999999999998,
+      1.0499999999999998,
+      1.0499999999999998,
+      1.0499999999999998,
+      1.0499999999999998
+    ],
+    "primary": {
+      "engine": "cz264-reference-components-1",
+      "implementation_sha256": "4b431e61f1e4f5bc464e2f8cba39e8a311b2569b7412d5243a574296270ec4d0",
+      "input_sha256": "69c581a412470d32e1bf39c14adeb94e2dac3a631e43fd9e69c76ea99f977b00",
+      "zones": [
+        {
+          "id": "Z1",
+          "reference_area_m2": 1783.7,
+          "heating_need_kwh_m2a": 36.54776788818564,
+          "reduction_percent": 26.54776788818564
+        }
+      ],
+      "reference_area_m2": 1783.7,
+      "reduction_percent": 26.547767888185643,
+      "unreduced_nonrenewable_primary_kwh": 167314.18878530886,
+      "nonrenewable_primary_reference_kwh": 122896.00630258433,
+      "source_url": "https://www.zakonyprolidi.cz/cs/2020-264",
+      "source_locator": "§5(5), §9(6); annex 1 tables 4–6, area-weighted reduction",
+      "energyplus_used": false,
+      "can_issue": false,
+      "limitation": "Reference primary-energy reduction/accounting only; reference delivered energies must come from a verified full calculation."
+    },
+    "annual_delivered_kwh": 149707.53740187097,
+    "delivered_by_use": {
+      "heating": 89583.47208706182,
+      "cooling": 0.0,
+      "ventilation": 0.0,
+      "humidity": 0.0,
+      "dhw": 44233.09260259287,
+      "lighting": 15890.972712216266,
+      "auxiliary": 0.0
+    },
+    "annual_heating_need_kwh": 65190.25358215673
+  },
+  "primary_limits": [
+    55.11958571624571,
+    82.67937857436856,
+    110.23917143249142,
+    158.4688089342064,
+    206.6984464359214,
+    254.9280839376364
+  ],
+  "existing_reference": {
+    "purpose": "requirement",
+    "rules": {
+      "purpose": "requirement",
+      "requirement_regime": "existing_or_changed",
+      "envelope_reduction_factor": 1.0,
+      "thermal_bridge_delta_u_w_m2k": 0.02,
+      "primary_reduction_regime": "existing_or_changed",
+      "source_url": "https://www.e-sbirka.cz/sb/2020/264",
+      "source_locator": "§9(6); příloha1 tabulka1 f_R a tabulky4–6",
+      "national_capacity_convention_accepted": false,
+      "full_czech_penb_validated": false,
+      "can_issue": false
+    },
+    "standard": "ČSN 73 0540-2:2011/Z1",
+    "standard_url": "https://csnonline.agentura-cas.cz/Detailnormy.aspx?k=89012",
+    "thermal_input_sha256": "979dca8f8191907e9506b2e1aaf7514738271e04ded7cad6215e491012d75d59",
+    "operating_hours": 8760,
+    "energy_balance_residual_w": 2.1301657747159046e-09,
+    "mean_u": 0.4178107175367057,
+    "u": [
+      1.7,
+      0.45,
+      0.24,
+      0.3,
+      0.3,
+      0.3,
+      0.3,
+      0.3,
+      0.3,
+      0.3,
+      0.3,
+      0.3,
+      0.3,
+      0.3,
+      0.3,
+      0.3,
+      0.3,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5,
+      1.5
+    ],
+    "primary": {
+      "engine": "cz264-reference-components-1",
+      "implementation_sha256": "4b431e61f1e4f5bc464e2f8cba39e8a311b2569b7412d5243a574296270ec4d0",
+      "input_sha256": "642b7aa4ab0a319879b7e91f9096bb3f16625b622e4781874a93a98862a9a8a2",
+      "zones": [
+        {
+          "id": "Z1",
+          "reference_area_m2": 1783.7,
+          "heating_need_kwh_m2a": 52.24789197349845,
+          "reduction_percent": 3.0
+        }
+      ],
+      "reference_area_m2": 1783.7,
+      "reduction_percent": 3.0,
+      "unreduced_nonrenewable_primary_kwh": 205771.6755605785,
+      "nonrenewable_primary_reference_kwh": 199598.52529376114,
+      "source_url": "https://www.zakonyprolidi.cz/cs/2020-264",
+      "source_locator": "§5(5), §9(6); annex 1 tables 4–6, area-weighted reduction",
+      "energyplus_used": false,
+      "can_issue": false,
+      "limitation": "Reference primary-energy reduction/accounting only; reference delivered energies must come from a verified full calculation."
+    },
+    "annual_delivered_kwh": 188152.55017714063,
+    "delivered_by_use": {
+      "heating": 128028.48486233148,
+      "cooling": 0.0,
+      "ventilation": 0.0,
+      "humidity": 0.0,
+      "dhw": 44233.09260259287,
+      "lighting": 15890.972712216266,
+      "auxiliary": 0.0
+    },
+    "annual_heating_need_kwh": 93194.56491312919
+  },
+  "end_uses_kwh": {
+    "heating": 104288.07094547908,
+    "cooling": 0.0,
+    "ventilation": 0.0,
+    "humidity": 0.0,
+    "dhw": 39719.51172477736,
+    "lighting": 15890.972712216266,
+    "auxiliary": 0.0
+  },
+  "heating_sources": [],
+  "electricity_balance_kwh": {
+    "pv_kwh": 0.0,
+    "onsite_regulated_kwh": 0.0,
+    "grid_regulated_kwh": 16096.972712216264,
+    "battery_charge_kwh": 0.0,
+    "battery_discharge_kwh": 0.0,
+    "battery_loss_kwh": 0.0,
+    "export_kwh": 0.0
+  },
+  "carriers_kwh": {
+    "ambient": 0.0,
+    "district_other": 143801.5826702564,
+    "electricity": 16096.972712216266,
+    "onsite_solar": 0.0
+  },
+  "carrier_factors": {
+    "ambient": 0.0,
+    "district_other": 1.3,
+    "electricity": 2.1,
+    "onsite_solar": 0.0
+  },
+  "carrier_uses": {
+    "ambient": {
+      "heating": 0.0,
+      "cooling": 0.0,
+      "ventilation": 0.0,
+      "humidity": 0.0,
+      "dhw": 0.0,
+      "lighting": 0.0,
+      "auxiliary": 0.0
+    },
+    "district_other": {
+      "heating": 104082.07094547908,
+      "cooling": 0.0,
+      "ventilation": 0.0,
+      "humidity": 0.0,
+      "dhw": 39719.51172477736,
+      "lighting": 0.0,
+      "auxiliary": 0.0
+    },
+    "electricity": {
+      "heating": 206.00000000000003,
+      "cooling": 0.0,
+      "ventilation": 0.0,
+      "humidity": 0.0,
+      "dhw": 0.0,
+      "lighting": 15890.972712216266,
+      "auxiliary": 0.0
+    },
+    "onsite_solar": {
+      "heating": 0.0,
+      "cooling": 0.0,
+      "ventilation": 0.0,
+      "humidity": 0.0,
+      "dhw": 0.0,
+      "lighting": 0.0,
+      "auxiliary": 0.0
+    }
+  },
+  "primary_carrier_uses": {
+    "ambient": {
+      "heating": 0.0,
+      "cooling": 0.0,
+      "ventilation": 0.0,
+      "humidity": 0.0,
+      "dhw": 0.0,
+      "lighting": 0.0,
+      "auxiliary": 0.0
+    },
+    "district_other": {
+      "heating": 135306.6922291228,
+      "cooling": 0.0,
+      "ventilation": 0.0,
+      "humidity": 0.0,
+      "dhw": 51635.36524221056,
+      "lighting": 0.0,
+      "auxiliary": 0.0
+    },
+    "electricity": {
+      "heating": 432.6,
+      "cooling": 0.0,
+      "ventilation": 0.0,
+      "humidity": 0.0,
+      "dhw": 0.0,
+      "lighting": 33371.042695654156,
+      "auxiliary": 0.0
+    },
+    "onsite_solar": {
+      "heating": 0.0,
+      "cooling": 0.0,
+      "ventilation": 0.0,
+      "humidity": 0.0,
+      "dhw": 0.0,
+      "lighting": 0.0,
+      "auxiliary": 0.0
+    }
+  },
+  "monthly": [
+    {
+      "month": 1,
+      "delivered_kwh": 29128.488352271972,
+      "nonrenewable_primary_kwh": 39156.57323144719,
+      "end_uses": {
+        "heating": 24180.32740330057,
+        "cooling": 0.0,
+        "ventilation": 0.0,
+        "humidity": 0.0,
+        "dhw": 3373.4379821043776,
+        "lighting": 1574.7229668670275,
+        "auxiliary": 0.0
+      },
+      "carriers": {
+        "ambient": 0.0,
+        "district_other": 27516.565385404945,
+        "electricity": 1611.9229668670278,
+        "onsite_solar": 0.0
+      },
+      "carrier_end_uses_kwh": {
+        "ambient": {
+          "heating": 0.0,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        },
+        "district_other": {
+          "heating": 24143.12740330057,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 3373.4379821043776,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        },
+        "electricity": {
+          "heating": 37.199999999999996,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 1574.7229668670275,
+          "auxiliary": 0.0
+        },
+        "onsite_solar": {
+          "heating": 0.0,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        }
+      }
+    },
+    {
+      "month": 2,
+      "delivered_kwh": 22649.234018151954,
+      "nonrenewable_primary_kwh": 30537.59914867829,
+      "end_uses": {
+        "heating": 18268.314119900286,
+        "cooling": 0.0,
+        "ventilation": 0.0,
+        "humidity": 0.0,
+        "dhw": 3046.9762419007284,
+        "lighting": 1333.9436563509385,
+        "auxiliary": 0.0
+      },
+      "carriers": {
+        "ambient": 0.0,
+        "district_other": 21282.240361801014,
+        "electricity": 1366.9936563509386,
+        "onsite_solar": 0.0
+      },
+      "carrier_end_uses_kwh": {
+        "ambient": {
+          "heating": 0.0,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        },
+        "district_other": {
+          "heating": 18235.264119900283,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 3046.9762419007284,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        },
+        "electricity": {
+          "heating": 33.05,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 1333.9436563509385,
+          "auxiliary": 0.0
+        },
+        "onsite_solar": {
+          "heating": 0.0,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        }
+      }
+    },
+    {
+      "month": 3,
+      "delivered_kwh": 18790.022898672578,
+      "nonrenewable_primary_kwh": 25543.96420288177,
+      "end_uses": {
+        "heating": 14051.316873308935,
+        "cooling": 0.0,
+        "ventilation": 0.0,
+        "humidity": 0.0,
+        "dhw": 3373.4379821043776,
+        "lighting": 1365.2680432592674,
+        "auxiliary": 0.0
+      },
+      "carriers": {
+        "ambient": 0.0,
+        "district_other": 17393.854855413316,
+        "electricity": 1396.1680432592675,
+        "onsite_solar": 0.0
+      },
+      "carrier_end_uses_kwh": {
+        "ambient": {
+          "heating": 0.0,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        },
+        "district_other": {
+          "heating": 14020.416873308935,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 3373.4379821043776,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        },
+        "electricity": {
+          "heating": 30.9,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 1365.2680432592674,
+          "auxiliary": 0.0
+        },
+        "onsite_solar": {
+          "heating": 0.0,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        }
+      }
+    },
+    {
+      "month": 4,
+      "delivered_kwh": 6899.72637488296,
+      "nonrenewable_primary_kwh": 9941.133148801571,
+      "end_uses": {
+        "heating": 2428.2478960293115,
+        "cooling": 0.0,
+        "ventilation": 0.0,
+        "humidity": 0.0,
+        "dhw": 3264.6174020364942,
+        "lighting": 1206.8610768171543,
+        "auxiliary": 0.0
+      },
+      "carriers": {
+        "ambient": 0.0,
+        "district_other": 5685.365298065806,
+        "electricity": 1214.3610768171543,
+        "onsite_solar": 0.0
+      },
+      "carrier_end_uses_kwh": {
+        "ambient": {
+          "heating": 0.0,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        },
+        "district_other": {
+          "heating": 2420.7478960293115,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 3264.6174020364942,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        },
+        "electricity": {
+          "heating": 7.5,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 1206.8610768171543,
+          "auxiliary": 0.0
+        },
+        "onsite_solar": {
+          "heating": 0.0,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        }
+      }
+    },
+    {
+      "month": 5,
+      "delivered_kwh": 4676.516611421852,
+      "nonrenewable_primary_kwh": 7018.786683393827,
+      "end_uses": {
+        "heating": 129.88476863569855,
+        "cooling": 0.0,
+        "ventilation": 0.0,
+        "humidity": 0.0,
+        "dhw": 3373.4379821043776,
+        "lighting": 1173.1938606817753,
+        "auxiliary": 0.0
+      },
+      "carriers": {
+        "ambient": 0.0,
+        "district_other": 3502.3727507400763,
+        "electricity": 1174.1438606817753,
+        "onsite_solar": 0.0
+      },
+      "carrier_end_uses_kwh": {
+        "ambient": {
+          "heating": 0.0,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        },
+        "district_other": {
+          "heating": 128.93476863569853,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 3373.4379821043776,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        },
+        "electricity": {
+          "heating": 0.9500000000000002,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 1173.1938606817753,
+          "auxiliary": 0.0
+        },
+        "onsite_solar": {
+          "heating": 0.0,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        }
+      }
+    },
+    {
+      "month": 6,
+      "delivered_kwh": 4351.197921125511,
+      "nonrenewable_primary_kwh": 6525.821712734378,
+      "end_uses": {
+        "heating": 0.0,
+        "cooling": 0.0,
+        "ventilation": 0.0,
+        "humidity": 0.0,
+        "dhw": 3264.6174020364942,
+        "lighting": 1086.5805190890167,
+        "auxiliary": 0.0
+      },
+      "carriers": {
+        "ambient": 0.0,
+        "district_other": 3264.6174020364942,
+        "electricity": 1086.5805190890167,
+        "onsite_solar": 0.0
+      },
+      "carrier_end_uses_kwh": {
+        "ambient": {
+          "heating": 0.0,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        },
+        "district_other": {
+          "heating": 0.0,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 3264.6174020364942,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        },
+        "electricity": {
+          "heating": 0.0,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 1086.5805190890167,
+          "auxiliary": 0.0
+        },
+        "onsite_solar": {
+          "heating": 0.0,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        }
+      }
+    },
+    {
+      "month": 7,
+      "delivered_kwh": 4498.87110039774,
+      "nonrenewable_primary_kwh": 6748.87892515175,
+      "end_uses": {
+        "heating": 0.0,
+        "cooling": 0.0,
+        "ventilation": 0.0,
+        "humidity": 0.0,
+        "dhw": 3373.4379821043776,
+        "lighting": 1125.4331182933615,
+        "auxiliary": 0.0
+      },
+      "carriers": {
+        "ambient": 0.0,
+        "district_other": 3373.4379821043776,
+        "electricity": 1125.4331182933615,
+        "onsite_solar": 0.0
+      },
+      "carrier_end_uses_kwh": {
+        "ambient": {
+          "heating": 0.0,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        },
+        "district_other": {
+          "heating": 0.0,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 3373.4379821043776,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        },
+        "electricity": {
+          "heating": 0.0,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 1125.4331182933615,
+          "auxiliary": 0.0
+        },
+        "onsite_solar": {
+          "heating": 0.0,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        }
+      }
+    },
+    {
+      "month": 8,
+      "delivered_kwh": 4597.3894363932195,
+      "nonrenewable_primary_kwh": 6955.7674307422585,
+      "end_uses": {
+        "heating": 0.0,
+        "cooling": 0.0,
+        "ventilation": 0.0,
+        "humidity": 0.0,
+        "dhw": 3373.4379821043776,
+        "lighting": 1223.9514542888421,
+        "auxiliary": 0.0
+      },
+      "carriers": {
+        "ambient": 0.0,
+        "district_other": 3373.4379821043776,
+        "electricity": 1223.9514542888421,
+        "onsite_solar": 0.0
+      },
+      "carrier_end_uses_kwh": {
+        "ambient": {
+          "heating": 0.0,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        },
+        "district_other": {
+          "heating": 0.0,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 3373.4379821043776,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        },
+        "electricity": {
+          "heating": 0.0,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 1223.9514542888421,
+          "auxiliary": 0.0
+        },
+        "onsite_solar": {
+          "heating": 0.0,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        }
+      }
+    },
+    {
+      "month": 9,
+      "delivered_kwh": 5043.251785533739,
+      "nonrenewable_primary_kwh": 7563.22875514385,
+      "end_uses": {
+        "heating": 522.3325910597578,
+        "cooling": 0.0,
+        "ventilation": 0.0,
+        "humidity": 0.0,
+        "dhw": 3264.6174020364942,
+        "lighting": 1256.3017924374867,
+        "auxiliary": 0.0
+      },
+      "carriers": {
+        "ambient": 0.0,
+        "district_other": 3784.499993096252,
+        "electricity": 1258.7517924374868,
+        "onsite_solar": 0.0
+      },
+      "carrier_end_uses_kwh": {
+        "ambient": {
+          "heating": 0.0,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        },
+        "district_other": {
+          "heating": 519.8825910597577,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 3264.6174020364942,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        },
+        "electricity": {
+          "heating": 2.45,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 1256.3017924374867,
+          "auxiliary": 0.0
+        },
+        "onsite_solar": {
+          "heating": 0.0,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        }
+      }
+    },
+    {
+      "month": 10,
+      "delivered_kwh": 11541.604137322312,
+      "nonrenewable_primary_kwh": 16179.727612406201,
+      "end_uses": {
+        "heating": 6721.063362858944,
+        "cooling": 0.0,
+        "ventilation": 0.0,
+        "humidity": 0.0,
+        "dhw": 3373.4379821043776,
+        "lighting": 1447.1027923589916,
+        "auxiliary": 0.0
+      },
+      "carriers": {
+        "ambient": 0.0,
+        "district_other": 10072.051344963322,
+        "electricity": 1469.5527923589916,
+        "onsite_solar": 0.0
+      },
+      "carrier_end_uses_kwh": {
+        "ambient": {
+          "heating": 0.0,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        },
+        "district_other": {
+          "heating": 6698.613362858944,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 3373.4379821043776,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        },
+        "electricity": {
+          "heating": 22.449999999999996,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 1447.1027923589916,
+          "auxiliary": 0.0
+        },
+        "onsite_solar": {
+          "heating": 0.0,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        }
+      }
+    },
+    {
+      "month": 11,
+      "delivered_kwh": 20632.716936703437,
+      "nonrenewable_primary_kwh": 28057.563533067398,
+      "end_uses": {
+        "heating": 15858.610140475772,
+        "cooling": 0.0,
+        "ventilation": 0.0,
+        "humidity": 0.0,
+        "dhw": 3264.6174020364942,
+        "lighting": 1509.4893941911696,
+        "auxiliary": 0.0
+      },
+      "carriers": {
+        "ambient": 0.0,
+        "district_other": 19088.92754251226,
+        "electricity": 1543.7893941911695,
+        "onsite_solar": 0.0
+      },
+      "carrier_end_uses_kwh": {
+        "ambient": {
+          "heating": 0.0,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        },
+        "district_other": {
+          "heating": 15824.31014047577,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 3264.6174020364942,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        },
+        "electricity": {
+          "heating": 34.3,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 1509.4893941911696,
+          "auxiliary": 0.0
+        },
+        "onsite_solar": {
+          "heating": 0.0,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        }
+      }
+    },
+    {
+      "month": 12,
+      "delivered_kwh": 27089.535809595407,
+      "nonrenewable_primary_kwh": 36516.65578253902,
+      "end_uses": {
+        "heating": 22127.973789909796,
+        "cooling": 0.0,
+        "ventilation": 0.0,
+        "humidity": 0.0,
+        "dhw": 3373.4379821043776,
+        "lighting": 1588.1240375812345,
+        "auxiliary": 0.0
+      },
+      "carriers": {
+        "ambient": 0.0,
+        "district_other": 25464.211772014176,
+        "electricity": 1625.3240375812343,
+        "onsite_solar": 0.0
+      },
+      "carrier_end_uses_kwh": {
+        "ambient": {
+          "heating": 0.0,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        },
+        "district_other": {
+          "heating": 22090.7737899098,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 3373.4379821043776,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        },
+        "electricity": {
+          "heating": 37.199999999999996,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 1588.1240375812345,
+          "auxiliary": 0.0
+        },
+        "onsite_solar": {
+          "heating": 0.0,
+          "cooling": 0.0,
+          "ventilation": 0.0,
+          "humidity": 0.0,
+          "dhw": 0.0,
+          "lighting": 0.0,
+          "auxiliary": 0.0
+        }
+      }
+    }
+  ],
+  "heating_balance": {
+    "heating_kwh": 78091.52884554159,
+    "envelope_kwh": 98463.48300747585,
+    "ventilation_kwh": 36851.01012485833,
+    "infiltration_kwh": 12283.670041619516,
+    "solar_useful_kwh": 25753.030484018615,
+    "technology_useful_kwh": 23007.350718401765,
+    "people_useful_kwh": 20746.253125991716,
+    "method": "Hodinová bilance bez zisků. Přírůstkové zisky se přidávají v pořadí lidé, osvětlení a spotřebiče, slunce skrz sklo. Obálka zahrnuje akumulaci a povrchovou radiační výměnu."
+  },
+  "useful_dhw_kwh": 36044.6625,
+  "service_input_kwh": {
+    "heating": 104082.07094547908,
+    "cooling": 0.0,
+    "ventilation": 0.0,
+    "humidity": 0.0,
+    "dhw": 39719.51172477736,
+    "lighting": 15890.972712216266,
+    "auxiliary": 206.00000000000003
+  },
+  "energy_balance_residual_w": 1.6043486539274454e-09,
+  "recommended": {
+    "annual_cooling_need_kwh": 0.0,
+    "annual_heating_need_kwh": 54024.380983515155,
+    "annual_delivered_kwh": 131122.08611589862,
+    "annual_primary_kwh": 174944.896510754,
+    "pv_generation_kwh": 15745.800643990775,
+    "fan_energy_kwh": 3321.5435664,
+    "thermal_input_sha256": "cb8d131ee79a71f8cbb9f7c320dacd94565c10cd480c39ea9660b77bcf46c21f",
+    "classification_reference_kwh": 135704.6827255419,
+    "energy_class": "C"
+  },
+  "elements": {
+    "elements": [
+      {
+        "kind": "door",
+        "orientation": "NE",
+        "area": 4.2,
+        "u": 1.5
+      },
+      {
+        "kind": "ground",
+        "orientation": "horizontal",
+        "area": 597.7,
+        "u": 0.449
+      },
+      {
+        "kind": "roof",
+        "orientation": "horizontal",
+        "area": 597.7,
+        "u": 0.218
+      },
+      {
+        "kind": "wall",
+        "orientation": "E",
+        "area": 75.1,
+        "u": 0.278
+      },
+      {
+        "kind": "wall",
+        "orientation": "E",
+        "area": 58.6,
+        "u": 0.328
+      },
+      {
+        "kind": "wall",
+        "orientation": "N",
+        "area": 86.4,
+        "u": 0.278
+      },
+      {
+        "kind": "wall",
+        "orientation": "N",
+        "area": 20.1,
+        "u": 0.328
+      },
+      {
+        "kind": "wall",
+        "orientation": "NE",
+        "area": 102.7,
+        "u": 0.278
+      },
+      {
+        "kind": "wall",
+        "orientation": "NE",
+        "area": 35.1,
+        "u": 0.328
+      },
+      {
+        "kind": "wall",
+        "orientation": "NW",
+        "area": 63.7,
+        "u": 0.278
+      },
+      {
+        "kind": "wall",
+        "orientation": "NW",
+        "area": 88.3,
+        "u": 0.328
+      },
+      {
+        "kind": "wall",
+        "orientation": "S",
+        "area": 20.1,
+        "u": 0.328
+      },
+      {
+        "kind": "wall",
+        "orientation": "SE",
+        "area": 206.5,
+        "u": 0.278
+      },
+      {
+        "kind": "wall",
+        "orientation": "SE",
+        "area": 5.1,
+        "u": 0.328
+      },
+      {
+        "kind": "wall",
+        "orientation": "SW",
+        "area": 76.4,
+        "u": 0.278
+      },
+      {
+        "kind": "wall",
+        "orientation": "SW",
+        "area": 32.9,
+        "u": 0.328
+      },
+      {
+        "kind": "wall",
+        "orientation": "W",
+        "area": 168.7,
+        "u": 0.278
+      },
+      {
+        "kind": "window",
+        "orientation": "E",
+        "area": 22.0,
+        "u": 1.1
+      },
+      {
+        "kind": "window",
+        "orientation": "N",
+        "area": 9.0,
+        "u": 1.3
+      },
+      {
+        "kind": "window",
+        "orientation": "NE",
+        "area": 38.8,
+        "u": 1.1
+      },
+      {
+        "kind": "window",
+        "orientation": "NW",
+        "area": 17.5,
+        "u": 1.3
+      },
+      {
+        "kind": "window",
+        "orientation": "SE",
+        "area": 87.2,
+        "u": 1.1
+      },
+      {
+        "kind": "window",
+        "orientation": "SW",
+        "area": 15.1,
+        "u": 1.3
+      },
+      {
+        "kind": "window",
+        "orientation": "W",
+        "area": 69.5,
+        "u": 1.3
+      }
+    ],
+    "envelope_area": 2498.3,
+    "bridge_delta_u": 0.05,
+    "heating_generation_pct": 98.0,
+    "heating_distribution_pct": 87.0,
+    "heating_emission_pct": 88.0,
+    "dhw_generation_pct": 98.0,
+    "dhw_distribution_pct": 92.6,
+    "water_m3_year": 689.85,
+    "lit_area": 1426.92,
+    "illuminance_lx": 41.0,
+    "light_type_factor": 1.7,
+    "light_control_factor": 1.0,
+    "light_maintenance_factor": 1.0,
+    "light_daylight_factor": 1.0,
+    "carrier": "district_other",
+    "issues": []
+  },
+  "facades": [
+    {
+      "direction": "N",
+      "wall": 106.5,
+      "window": 9.0,
+      "door": 0.0,
+      "gross": 115.5
+    },
+    {
+      "direction": "NE",
+      "wall": 137.8,
+      "window": 38.8,
+      "door": 4.2,
+      "gross": 180.8
+    },
+    {
+      "direction": "E",
+      "wall": 133.7,
+      "window": 22.0,
+      "door": 0.0,
+      "gross": 155.7
+    },
+    {
+      "direction": "SE",
+      "wall": 211.6,
+      "window": 87.2,
+      "door": 0.0,
+      "gross": 298.8
+    },
+    {
+      "direction": "S",
+      "wall": 20.1,
+      "window": 0.0,
+      "door": 0.0,
+      "gross": 20.1
+    },
+    {
+      "direction": "SW",
+      "wall": 109.30000000000001,
+      "window": 15.1,
+      "door": 0.0,
+      "gross": 124.4
+    },
+    {
+      "direction": "W",
+      "wall": 168.7,
+      "window": 69.5,
+      "door": 0.0,
+      "gross": 238.2
+    },
+    {
+      "direction": "NW",
+      "wall": 152.0,
+      "window": 17.5,
+      "door": 0.0,
+      "gross": 169.5
+    }
+  ]
+}

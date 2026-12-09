@@ -2,6 +2,8 @@
 
 [Webová aplikace PENB master](penb-master/README.md) nabízí ruční zadání i zpracování dokumentace pomocí AI. Využívá výpočtové jádro v `backend/` a samostatné místní úložiště.
 
+[Postup pro beta testery](penb-master/README.md#beta-test-na-penbsuniocz) popisuje instalaci pluginu PENBMaster do Codexu a zpracování přiložené dokumentace BD Třeboňská 672.
+
 ```sh
 ./setup.sh
 ./penb-master/start.sh

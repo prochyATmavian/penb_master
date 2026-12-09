@@ -1,3 +1,5 @@
+import { useId } from "vue";
+import { WallPlan, formatArea } from "./wall-plan.js";
 import { Pick, nativeSpec } from "./catalogue.js?v=3";
 
 const names = {
@@ -277,10 +279,14 @@ const scalarSchema = (v) => ({ type: Array.isArray(v) ? "array" : v === null ? "
 const numberTypes = ["number", "integer"];
 const FieldTree = {
   name: "FieldTree",
+  setup: () => ({ fieldPrefix: useId() }),
   components: { Pick },
-  inject: ["catalog", "treeData"],
+  inject: ["catalog", "treeData", "askRemove"],
   props: ["obj", "spec", "path", "room", "omit"],
   data: () => ({ next: "", mapKey: "", opened: {}, limit: 40, warning: "", bulk: "" }),
+  created() {
+    if(this.path==="pipeline" && this.omit?.includes("active_systems") && !this.omit?.includes("legal_scope"))this.opened.legal_scope=true;
+  },
   computed: {
     defs() {
       return this.catalog.definitions;
@@ -382,14 +388,17 @@ const FieldTree = {
         ? !this.schema.prefixItems
         : !this.schema.required?.includes(k) && this.type(k).const === undefined;
     },
+    fieldId(k) { return "input-"+this.fieldPrefix+"-"+encodeURIComponent(k); },
     remove(k) {
       if (this.array && this.obj.length <= (this.schema.minItems || 0)) {
         this.warning = "Nejmenší povolený počet položek je " + this.schema.minItems + ".";
         return;
       }
-      if (this.array) this.obj.splice(+k, 1);
-      else delete this.obj[k];
-      this.opened = {};
+      this.askRemove(this.title(k),()=>{
+        if (this.array) this.obj.splice(+k, 1);
+        else delete this.obj[k];
+        this.opened = {};
+      });
     },
     add() {
       this.warning = "";
@@ -430,7 +439,7 @@ const FieldTree = {
         return Object.fromEntries(
           this.room.polygon.map(([x, y], i) => {
             const [u, v] = this.room.polygon[(i + 1) % this.room.polygon.length];
-            return [i, "Stěna " + (i + 1) + " · " + Math.hypot(u - x, v - y).toFixed(2) + " m"];
+            return [i, "Stěna " + (i + 1) + " · " + formatArea(Math.hypot(u - x, v - y)) + " m"];
           }),
         );
       return null;
@@ -464,9 +473,13 @@ const FieldTree = {
         this.warning = "Nejvýše " + this.schema.maxItems + " hodnot.";
         return;
       }
-      this.obj.length = 0;
-      for (let i = 0; i < values.length; i += 8192) this.obj.push(...values.slice(i, i + 8192));
-      this.bulk = this.warning = "";
+      const replace=()=>{
+        this.obj.length = 0;
+        for (let i = 0; i < values.length; i += 8192) this.obj.push(...values.slice(i, i + 8192));
+        this.bulk = this.warning = "";
+      };
+      if(this.obj.length)this.askRemove("stávající řada hodnot a nahradí ji nová řada",replace);
+      else replace();
     },
   },
   template: `
@@ -474,25 +487,27 @@ const FieldTree = {
       <template v-for="k in keys.slice(0,limit)" :key="k">
         <div v-if="obj[k]!=null || !['object','array'].includes(type(k).type)" :class="['detail-row',{wide:complex(k)}]">
           <div class="detail-key">
-            <button type="button" class="detail-fold" v-if="complex(k)" @click="opened[k]=!opened[k]" :aria-expanded="!!opened[k]">
-              <span>{{opened[k]?'▾':'▸'}}</span> {{title(k)}} <small>({{Object.keys(obj[k]).length}})</small>
+            <button type="button" class="detail-fold" v-if="complex(k)" @click="opened[k]=!opened[k]" :aria-expanded="!!opened[k]" :aria-controls="fieldId(k)">
+              <ui-icon :name="opened[k]?'chevron':'right'"></ui-icon>{{title(k)}} <small>{{Object.keys(obj[k]).length}}</small>
             </button>
-            <span v-else :title="k">{{title(k)}}</span>
-            <button v-if="removable(k)" type="button" class="mini-remove" @click="remove(k)" :aria-label="'Odebrat '+title(k)" title="Odebrat položku">×</button>
+            <label v-else :for="fieldId(k)" :title="k">{{title(k)}}</label>
+            <button v-if="removable(k)" type="button" class="mini-remove" @click="remove(k)" :aria-label="'Odebrat '+title(k)" title="Odebrat položku"><ui-icon name="trash"></ui-icon></button>
           </div>
           <select v-if="choices(k).length>1" :value="choices(k).indexOf(type(k))" @change="select(k,$event.target.value)" :aria-label="'Varianta '+title(k)">
             <option v-for="(item,i) in choices(k)" :key="i" :value="i">{{item.title||item.type||i+1}}</option>
           </select>
-          <field-tree v-if="complex(k)&&opened[k]" :obj="obj[k]" :spec="type(k)" :room="room" :path="path+'.'+k"></field-tree>
+          <div v-if="complex(k)" :id="fieldId(k)" :hidden="!opened[k]">
+            <field-tree v-if="opened[k]" :obj="obj[k]" :spec="type(k)" :room="room" :path="path+'.'+k"></field-tree>
+          </div>
           <template v-else-if="!complex(k)">
-            <select v-if="optionsFor(k)" :value="obj[k]" :aria-label="title(k)" @change="update(k,$event.target.value)">
+            <select v-if="optionsFor(k)" :value="obj[k]" :id="fieldId(k)" :required="!!schema.required?.includes(k)" @change="update(k,$event.target.value)">
               <option v-for="(text,value) in optionsFor(k)" :key="value" :value="value">{{text}}</option>
             </select>
-            <select v-else-if="type(k).type==='boolean'" v-model="obj[k]" :aria-label="title(k)"><option :value="true">Ano</option><option :value="false">Ne</option></select>
-            <select v-else-if="type(k).enum" v-model="obj[k]" :aria-label="title(k)"><option v-for="v in type(k).enum" :key="v" :value="v">{{label(v)}}</option></select>
-            <input v-else :aria-label="title(k)" :readonly="type(k).const!==undefined" :type="['number','integer'].includes(type(k).type)?'number':type(k).format==='date'?'date':'text'"
+            <select v-else-if="type(k).type==='boolean'" v-model="obj[k]" :id="fieldId(k)" :required="!!schema.required?.includes(k)"><option :value="true">Ano</option><option :value="false">Ne</option></select>
+            <select v-else-if="type(k).enum" v-model="obj[k]" :id="fieldId(k)" :required="!!schema.required?.includes(k)"><option v-for="v in type(k).enum" :key="v" :value="v">{{label(v)}}</option></select>
+            <span v-else class="cat-input"><input :id="fieldId(k)" :required="!!schema.required?.includes(k)" :readonly="type(k).const!==undefined" :type="['number','integer'].includes(type(k).type)?'number':type(k).format==='date'?'date':'text'"
               :value="obj[k]??''" :step="type(k).type==='integer'?1:'any'" :min="type(k).minimum" :max="type(k).maximum" @input="update(k,$event.target.value)">
-            <pick v-if="typeof obj[k]==='number'" :spec="preset(k)" label="Katalog"></pick>
+            <pick v-if="typeof obj[k]==='number'" :spec="preset(k)"></pick></span>
           </template>
         </div>
       </template>
@@ -506,8 +521,8 @@ const FieldTree = {
           <input v-else v-model="mapKey" placeholder="Označení / ID" aria-label="Klíč položky"></template>
         <button class="link" @click="add" :disabled="dictionary?!mapKey.trim():!array&&!next">+ {{array||dictionary?'Přidat položku':'Přidat parametr'}}</button>
       </div>
-      <div v-if="series" class="detail-tools wide"><textarea rows="2" v-model="bulk" placeholder="Vložit řadu čísel oddělených mezerou"></textarea><button class="link" @click="fill">Nahradit hodnoty</button></div>
-      <small v-if="warning" class="inline-error wide">{{warning}}</small>
+      <div v-if="series" class="detail-tools wide"><textarea rows="2" aria-label="Číselná řada" v-model="bulk" placeholder="Vložit řadu čísel oddělených mezerou"></textarea><button class="link" @click="fill">Nahradit hodnoty</button></div>
+      <small role="alert" v-if="warning" class="inline-error wide">{{warning}}</small>
     </div>`,
 };
 
@@ -557,6 +572,19 @@ const order = [
   "alternatives",
   "pipeline",
 ];
+const sections = [
+  { title:"Budova", items:order.slice(0,6) },
+  { title:"Obálka a okolí", items:order.slice(6,12) },
+  { title:"Technické systémy", items:order.slice(12,19) },
+  { title:"Hodnocení", items:order.slice(19) },
+];
+const addressFields = [
+  ["street","Ulice"], ["house_number","Číslo domu"], ["municipality","Obec"], ["postal_code","PSČ"],
+  ["municipality_part","Část obce"], ["cadastral_territory","Katastrální území"]
+];
+const buildingFields = ["predominant_use","construction_period","external_conditioned_volume_m3","building_description"];
+const flags = ["building_heritage_protected","territory_heritage_protected","part_of_project_documentation"];
+const identityKeys = [...addressFields.map(([key])=>key),...buildingFields,...flags,"parcel_numbers"];
 const unique = (prefix, keys) => {
   let i = 1;
   while (keys.includes(prefix + i)) i++;
@@ -570,10 +598,11 @@ const area = (room) =>
     }, 0),
   ) / 2;
 export const DetailedEditor = {
-  components: { FieldTree },
+  inject:["askRemove"],
+  components: { FieldTree, WallPlan },
   props: ["model", "busy"],
   data: () => ({
-    order,
+    order, sections, flags, addressFields, identityKeys,
     current: "identity",
     roomIndex: 0,
     rect: { x: 0, y: 0, w: null, d: null, h: 2.7, z: 0 },
@@ -605,6 +634,17 @@ export const DetailedEditor = {
     section() {
       return this.current === "pipeline" ? this.schema.pipeline : this.schema.groups[this.current];
     },
+    documentInfo(){return this.inputs.identity.document_data;},
+    formattedAddress(){
+      const d = this.documentInfo;
+      if (!d) return "";
+      const street = [d.street,d.house_number].filter(Boolean).join(" ");
+      const town = [d.postal_code,d.municipality].filter(Boolean).join(" ");
+      return [street,town].filter(Boolean).join(", ");
+    },
+    visibleSections(){
+      return sections.map(s=>({...s,items:s.items.filter(k=>this.nav.includes(k))})).filter(s=>s.items.length);
+    },
     nav() {
       const plain = (s) =>
         s
@@ -616,6 +656,10 @@ export const DetailedEditor = {
           [
             label(k),
             this.schema.labels[k],
+            ...(k==="identity"?identityKeys.map(label):[]),
+            ...(k==="geometry"?["stěna plocha výška zóna rozměry otvor okno dveře"]:[]),
+            ...(k==="ventilation"?["rekuperace ventilátor infiltrace vzduchotechnika"]:[]),
+            ...(k==="renewables"?["fotovoltaika baterie střídač"]:[]),
             ...Object.keys(this.schema.groups[k]?.properties || {}).flatMap((f) => [f, label(f)]),
             ...(paths[k] || []).map(label),
             ...(k === "pipeline" ? ["kogenerace akumulace VZT solární kolektory"] : []),
@@ -645,27 +689,28 @@ export const DetailedEditor = {
     extra() {
       return paths[this.current];
     },
-    wallAreas() {
-      const r = this.room;
-      return (
-        r?.polygon?.map(([x, y], i) => {
-          const [u, v] = r.polygon[(i + 1) % r.polygon.length];
-          const gross = Math.hypot(u - x, v - y) * r.height;
-          const cut = r.openings.filter((o) => +o.wall === i).reduce((s, o) => s + o.width * o.height, 0);
-          return { gross, cut, net: gross - cut };
-        }) || []
-      );
-    },
   },
   methods: {
     label,
-    area,
+    area, formatArea,
+    addParcel(){
+      (this.documentInfo.parcel_numbers??=[]).push("");
+      this.$nextTick(()=>this.$refs.section?.querySelector(".parcel-line .m-field:last-of-type input")?.focus());
+    },
+    updateLocation(key, value){
+      const identity = this.inputs.identity;
+      const followsFields=!identity.address || identity.address===this.formattedAddress;
+      this.documentInfo[key]=value;
+      if(followsFields)identity.address=this.formattedAddress;
+    },
     goto(key) {
       this.current = key;
       this.message = "";
       this.$nextTick(() => {
         const el = this.$refs.section;
-        if (el?.getBoundingClientRect().top < 0) el.scrollIntoView({ block: "start" });
+        el?.querySelector("h3")?.focus({preventScroll:true});
+        if (el?.getBoundingClientRect().top < 60) el.scrollIntoView({ block: "start" });
+        this.$refs.nav?.querySelector('[aria-current="page"]')?.scrollIntoView({block:"nearest"});
       });
     },
     addRoom() {
@@ -736,50 +781,96 @@ export const DetailedEditor = {
   },
   template: `
     <fieldset class="edit-grid detailed" :disabled="busy">
-      <nav class="section-list" aria-label="Podrobné zadání">
-        <input type="search" v-model="filter" placeholder="Hledat oddíl nebo parametr" aria-label="Hledat oddíl nebo parametr">
-        <button v-for="k in nav" :key="k" :aria-current="k===current?'page':null" @click="goto(k)">{{label(k)}}</button>
-        <p v-if="!nav.length" class="section-hint">Žádný odpovídající oddíl.</p>
+      <nav class="section-list" ref="nav" aria-label="Podrobné zadání">
+        <label class="section-search">
+          <ui-icon name="search"></ui-icon><input type="search" v-model="filter" placeholder="Hledat v zadání" aria-label="Hledat oddíl nebo parametr">
+        </label>
+        <div v-for="group in visibleSections" :key="group.title" class="nav-group">
+          <div class="nav-caption">{{group.title}}</div>
+          <button v-for="k in group.items" :key="k" :aria-current="k===current?'page':null" @click="goto(k)">{{label(k)}}</button>
+        </div>
+        <p v-if="!nav.length" class="section-hint" role="status">Žádný odpovídající oddíl.</p>
       </nav>
-      <select class="section-select" :value="current" @change="goto($event.target.value)" aria-label="Oddíl podrobného zadání"><option v-for="k in order" :value="k">{{label(k)}}</option></select>
+      <select class="section-select" :value="current" @change="goto($event.target.value)" aria-label="Oddíl podrobného zadání">
+        <optgroup v-for="group in sections" :label="group.title" :key="group.title"><option v-for="k in group.items" :value="k">{{label(k)}}</option></optgroup>
+      </select>
       <section ref="section" class="edit-section" :key="current">
-        <h3>{{label(current)}}</h3>
-        <p class="section-hint" v-if="current==='identity'">Podrobná varianta se ukládá samostatně. Údaje z původní varianty se přenesou při prvním otevření. {{model.from_native?'Vychází z podrobného modelu budovy.':'Ze souhrnných ploch nelze určit tvar budovy. V Geometrii doplňte zóny a otvory. Zkontrolujte výchozí hodnoty konstrukcí, stínění a zdrojů.'}}</p>
+        <div class="section-header">
+          <h3 tabindex="-1">{{label(current)}}</h3>
+          <span class="section-position" :aria-label="'Oddíl '+(order.indexOf(current)+1)+' z '+order.length">{{order.indexOf(current)+1}} / {{order.length}}</span>
+        </div>
+        <template v-if="current==='identity' && documentInfo">
+          <p class="section-hint">Tyto údaje se zobrazí na průkazu energetické náročnosti.</p>
+          <div class="identity-fields">
+            <label class="m-field" v-for="[key,title] in addressFields" :key="key" :class="'addr-'+key">{{title}}
+              <input :value="documentInfo[key]??''" @input="updateLocation(key,$event.target.value)" :inputmode="key==='postal_code'?'numeric':'text'" :required="schema.definitions.DocumentData.required.includes(key)" autocomplete="off">
+            </label>
+            <div class="m-field full">
+              <div class="address-label"><label for="certificate-address">Adresa na průkazu</label>
+                <button type="button" class="link" v-if="formattedAddress&&inputs.identity.address!==formattedAddress" @click="inputs.identity.address=formattedAddress">Sestavit z polí</button>
+              </div>
+              <input id="certificate-address" required v-model="inputs.identity.address" placeholder="Doplní se z ulice, čísla domu, PSČ a obce" autocomplete="off">
+            </div>
+          </div>
+          <div class="parcel-line">
+            <div v-for="(value,i) in documentInfo.parcel_numbers" :key="i" class="m-field">
+              <label :for="'parcel-'+i">{{documentInfo.parcel_numbers.length>1?'Parcelní číslo '+(i+1):'Parcelní číslo'}}</label>
+              <span class="cat-input"><input :id="'parcel-'+i" v-model="documentInfo.parcel_numbers[i]" required>
+              <button type="button" class="mini-remove" v-if="documentInfo.parcel_numbers.length>1" :aria-label="'Odebrat parcelu '+(i+1)" @click.prevent="askRemove('parcela '+(value||i+1),()=>documentInfo.parcel_numbers.splice(i,1))"><ui-icon name="trash"></ui-icon></button></span>
+            </div>
+            <button type="button" class="link add-parcel" @click="addParcel"><ui-icon name="plus"></ui-icon>Přidat parcelu</button>
+          </div>
+          <h4 class="form-part">Charakteristika budovy</h4>
+          <div class="identity-fields">
+            <label class="m-field">Převažující využití<input v-model="documentInfo.predominant_use" required></label>
+            <label class="m-field">Období výstavby<input v-model="documentInfo.construction_period" required></label>
+            <label class="m-field full">Vnější objem upravovaných prostor [m³]<input type="number" step="any" min="0" :value="documentInfo.external_conditioned_volume_m3" @input="documentInfo.external_conditioned_volume_m3=$event.target.value===''?null:$event.target.valueAsNumber" required></label>
+            <label class="m-field full">Popis budovy<textarea v-model="documentInfo.building_description" rows="3" required></textarea></label>
+          </div>
+          <div class="identity-flags"><label v-for="k in flags" :key="k"><input type="checkbox" v-model="documentInfo[k]">{{label(k)}}</label></div>
+          <details class="advanced-fields">
+            <summary>Další údaje pro průkaz</summary>
+            <field-tree :obj="documentInfo" :spec="schema.definitions.DocumentData" :omit="identityKeys" path="identity.document_data"></field-tree>
+          </details>
+          <details class="advanced-fields">
+            <summary>Jak se ukládá podrobné zadání</summary>
+            <p>Podrobná varianta se ukládá samostatně. {{model.from_native?'Při prvním otevření se přenesl prostorový model budovy.':'Ze souhrnných ploch nelze určit tvar budovy. V geometrii doplňte zóny a otvory. Zkontrolujte výchozí hodnoty konstrukcí, stínění a zdrojů.'}}</p>
+          </details>
+        </template>
         <p class="section-hint" v-if="current==='purpose'||current==='pipeline'">Jádro má ověřená pravidla pro data {{schema.review.from_}} až {{schema.review.through}}. Mimo toto období posouzení zastaví.</p>
         <p class="section-hint" v-if="current==='profiles'">Profil určuje hodinový provoz vybrané zóny. U nebytových prostor upravte také volbu Obytná zóna.</p>
         <p class="section-hint" v-if="current==='openings'">U každého otvoru zvolte stěnu a typ. V seznamu Typy konstrukcí můžete přidat další okna s vlastním U a zasklením.</p>
         <p class="section-hint" v-if="current==='shading'">Pro jednotlivá okna zvolte Stínění jednotlivých otvorů a přiřaďte parametry podle ID otvoru.</p>
         <p class="section-hint" v-if="current==='climate'">Výpočet používá ověřenou hodinovou řadu MPO ENB2023.</p>
-        <p class="section-hint" v-if="current==='geometry'">Zadejte vnější rozměry v metrech. Obdélník lze upravit po jednotlivých bodech. Polohu další zóny určuje její počátek a výška podlahy.</p>
+        <p class="section-hint" v-if="current==='geometry'">Zadejte vnější rozměry zóny. Po přidání můžete upravit jednotlivé rohy půdorysu.</p>
         <template v-if="current==='geometry'">
           <div class="detail-tree">
-            <label class="m-field" v-for="(title,key) in {w:'Šířka [m]',d:'Délka [m]',x:'Počátek X [m]',y:'Počátek Y [m]',h:'Výška [m]',z:'Výška podlahy [m]'}" :key="key">{{title}}<input type="number" step="any" v-model.number="rect[key]"></label>
+            <label class="m-field" v-for="(title,key) in {w:'Šířka [m]',d:'Délka [m]',x:'Počátek X [m]',y:'Počátek Y [m]',h:'Výška [m]',z:'Výška podlahy [m]'}" :key="key">{{title}}<input type="number" step="any" v-model.number="rect[key]" :aria-describedby="message?'geometry-error':null" :aria-invalid="!!message&&(['w','d','h'].includes(key)?!(rect[key]>0):!Number.isFinite(rect[key]))"></label>
           </div>
-          <div class="detail-tools"><button class="secondary" @click="addRoom">+ Přidat zónu</button><small class="inline-error" v-if="message">{{message}}</small></div>
+          <div class="detail-tools"><button class="secondary" @click="addRoom">+ Přidat zónu</button><small role="alert" id="geometry-error" class="inline-error" v-if="message">{{message}}</small></div>
         </template>
         <template v-if="zoneKeys||['geometry','zones','openings'].includes(current)">
           <div class="detail-tools" v-if="room">
             <select v-model.number="roomIndex" aria-label="Upravovaná zóna"><option v-for="(r,i) in tree.rooms" :key="r.id" :value="i">{{r.id}} · {{r.name}}</option></select>
-            <button class="link" v-if="current==='geometry'" @click="removeRoom">Odebrat zónu</button>
+            <button class="link" v-if="current==='geometry'" @click="askRemove('zóna '+room.name+' včetně otvorů a přiřazených hodnot',removeRoom)">Odebrat zónu</button>
           </div>
           <button v-else-if="current!=='geometry'" class="link" @click="goto('geometry')">Nejdřív přidat zónu v geometrii →</button>
           <template v-if="room&&current==='geometry'">
             <field-tree :key="room.id" :obj="room" :spec="schema.room" :omit="['id','origin','source_ids','openings']" :room="room" path="room"></field-tree>
             <div class="detail-tools"><label v-if="areas" class="m-field">Vztažná plocha zóny [m²]<input type="number" step="any" v-model.number="areas[room.id]"></label>
-              <span class="section-hint">Vnější půdorys bez odečtů {{area(room).toFixed(2)}} m²</span></div>
+              <span class="section-hint">Vnější půdorys bez odečtů {{formatArea(area(room))}} m²</span></div>
           </template>
           <template v-if="room&&['geometry','openings'].includes(current)">
             <div class="detail-tools"><b>Okna a dveře</b><button class="link" @click="addOpening">+ Přidat otvor</button></div>
             <details class="opening-detail" v-for="(o,i) in room.openings" :key="o.id">
-              <summary>{{o.id}} · {{label(o.kind)}} · stěna {{+o.wall+1}} · {{(o.width*o.height).toFixed(2)}} m²</summary>
+              <summary>{{o.id}} · {{label(o.kind)}} · stěna {{+o.wall+1}} · {{formatArea(o.width*o.height)}} m²</summary>
               <field-tree :obj="o" :room="room" :spec="schema.definitions.Opening" :omit="['id']" path="opening"></field-tree>
               <div class="detail-tools">
                 <label class="m-field">Přiřazený typ<select :value="inputs.openings.opening_constructions?.[o.id]||''" @change="selectType(o,$event.target.value)"><option value="">Výchozí · {{label(o.kind)}}</option><option v-for="(_,id) in inputs.openings.constructions" :value="id">{{id}}</option></select></label>
-                <button class="link" @click="selectType(o,'');room.openings.splice(i,1)">Odebrat otvor</button>
+                <button class="link" @click="askRemove('otvor '+o.id,()=>{selectType(o,'');room.openings.splice(i,1)})">Odebrat otvor</button>
               </div>
             </details>
-            <p class="section-hint">Orientační čisté plochy před zohledněním sousedních zón</p>
-            <div class="wall-areas"><small v-for="(w,i) in wallAreas" :class="{'inline-error':w.net<0}">Stěna {{i+1}} · {{w.gross.toFixed(2)}} − {{w.cut.toFixed(2)}} = {{w.net.toFixed(2)}} m²</small></div>
+            <wall-plan :room="room"></wall-plan>
           </template>
           <field-tree v-if="zone&&(zoneKeys||current==='zones')" :obj="zone" :spec="schema.definitions.ZoneUse" :key="'zone-'+room.id" :omit="zoneKeys" path="zone"></field-tree>
         </template>
@@ -789,7 +880,7 @@ export const DetailedEditor = {
         </template>
         <field-tree v-if="meta" :obj="tree.metadata" :spec="{type:'object',properties:meta,required:Object.keys(meta)}" path="metadata"></field-tree>
         <field-tree v-if="current==='pipeline'" :obj="tree.pipeline" :spec="section" path="pipeline"></field-tree>
-        <field-tree v-else :obj="inputs[current]" :spec="section" :path="current" :omit="current==='zones'?['zones']:[]"></field-tree>
+        <field-tree v-else-if="current!=='identity'||!documentInfo" :obj="inputs[current]" :spec="section" :path="current" :omit="current==='zones'?['zones']:[]"></field-tree>
         <field-tree v-if="extra" :obj="tree.pipeline" :spec="schema.pipeline" :omit="hidden(schema.pipeline.properties,extra)" path="pipeline"></field-tree>
         <div class="edit-next"><button class="link" v-if="current!==order[0]" @click="goto(order[order.indexOf(current)-1])">← Předchozí</button><button class="secondary" v-if="current!==order.at(-1)" @click="goto(order[order.indexOf(current)+1])">{{label(order[order.indexOf(current)+1])}} →</button></div>
       </section>

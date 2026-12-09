@@ -1,0 +1,192 @@
+{
+  "snapshot_sha256": "8b75b388fe37c746f83d2d5e2af31ba478d3c90c379f5748e2815616125cfea9",
+  "revision": 2,
+  "schedule": {
+    "elements": [
+      {
+        "kind": "wall",
+        "orientation": "SE",
+        "area": 206.5,
+        "u": 0.278
+      },
+      {
+        "kind": "wall",
+        "orientation": "E",
+        "area": 75.1,
+        "u": 0.278
+      },
+      {
+        "kind": "wall",
+        "orientation": "NE",
+        "area": 102.7,
+        "u": 0.278
+      },
+      {
+        "kind": "wall",
+        "orientation": "N",
+        "area": 86.4,
+        "u": 0.278
+      },
+      {
+        "kind": "wall",
+        "orientation": "NW",
+        "area": 63.7,
+        "u": 0.278
+      },
+      {
+        "kind": "wall",
+        "orientation": "W",
+        "area": 168.7,
+        "u": 0.278
+      },
+      {
+        "kind": "wall",
+        "orientation": "SW",
+        "area": 76.4,
+        "u": 0.278
+      },
+      {
+        "kind": "wall",
+        "orientation": "SE",
+        "area": 5.1,
+        "u": 0.328
+      },
+      {
+        "kind": "wall",
+        "orientation": "E",
+        "area": 58.6,
+        "u": 0.328
+      },
+      {
+        "kind": "wall",
+        "orientation": "NE",
+        "area": 35.1,
+        "u": 0.328
+      },
+      {
+        "kind": "wall",
+        "orientation": "N",
+        "area": 20.1,
+        "u": 0.328
+      },
+      {
+        "kind": "wall",
+        "orientation": "NW",
+        "area": 88.3,
+        "u": 0.328
+      },
+      {
+        "kind": "wall",
+        "orientation": "SW",
+        "area": 32.9,
+        "u": 0.328
+      },
+      {
+        "kind": "wall",
+        "orientation": "S",
+        "area": 20.1,
+        "u": 0.328
+      },
+      {
+        "kind": "window",
+        "orientation": "SE",
+        "area": 87.2,
+        "u": 1.1
+      },
+      {
+        "kind": "window",
+        "orientation": "E",
+        "area": 22.0,
+        "u": 1.1
+      },
+      {
+        "kind": "window",
+        "orientation": "NE",
+        "area": 38.8,
+        "u": 1.1
+      },
+      {
+        "kind": "window",
+        "orientation": "N",
+        "area": 9.0,
+        "u": 1.3
+      },
+      {
+        "kind": "window",
+        "orientation": "NW",
+        "area": 17.5,
+        "u": 1.3
+      },
+      {
+        "kind": "window",
+        "orientation": "W",
+        "area": 69.5,
+        "u": 1.3
+      },
+      {
+        "kind": "window",
+        "orientation": "SW",
+        "area": 15.1,
+        "u": 1.3
+      },
+      {
+        "kind": "door",
+        "orientation": "NE",
+        "area": 4.2,
+        "u": 1.5
+      },
+      {
+        "kind": "roof",
+        "orientation": "horizontal",
+        "area": 597.7,
+        "u": 0.218
+      },
+      {
+        "kind": "ground",
+        "orientation": "horizontal",
+        "area": 597.7,
+        "u": 0.449
+      }
+    ],
+    "envelope_area": 2498.3,
+    "bridge_delta_u": 0.05,
+    "heating_generation_pct": 98.0,
+    "heating_distribution_pct": 87.0,
+    "heating_emission_pct": 88.0,
+    "dhw_generation_pct": 98.0,
+    "dhw_distribution_pct": 92.6,
+    "water_m3_year": 689.85,
+    "lit_area": 1426.92,
+    "illuminance_lx": 41.0,
+    "light_type_factor": 1.7,
+    "light_control_factor": 1.0,
+    "light_maintenance_factor": 1.0,
+    "light_daylight_factor": 1.0,
+    "carrier": "district_other",
+    "issues": []
+  },
+  "perimeter_m": 143.68749393543408,
+  "assumptions": {
+    "glazing_g": 0.6,
+    "glazed_fraction": 0.7,
+    "incidence_factor": 0.9,
+    "fixed_shading": 0.85,
+    "infiltration_ach": 0.1,
+    "clear_height_m": 2.6,
+    "soil_lambda": 2.0,
+    "soil_capacity": 2000000.0,
+    "heating_auxiliary_w": 50.0,
+    "hot_water_c": 55.0,
+    "cold_water_c": 10.0,
+    "lighting_w_m2_lx": 0.032,
+    "wall_capacity_j_m2k": 160000.0,
+    "roof_capacity_j_m2k": 160000.0,
+    "floor_capacity_j_m2k": 200000.0,
+    "wall_solar_absorptance": 0.6,
+    "roof_solar_absorptance": 0.7,
+    "wall_thickness_m": 0.425,
+    "air_furniture_capacity_j_m2k": 10000.0,
+    "lighting_gain_fraction": 1.0,
+    "albedo": 0.2
+  }
+}

@@ -1,0 +1,155 @@
+{
+  "project": "d712d379-fc31-4ff4-9930-b5251ceaa88f",
+  "revision": 2,
+  "analysis": "98210fec-1b09-4efc-9a7e-59421f0ddc91",
+  "assets": 23,
+  "extraction_counts": {
+    "pages": 34,
+    "fields": 16
+  },
+  "questions_before": 38,
+  "answered": [
+    "identity.address",
+    "identity.parcel",
+    "identity.period",
+    "identity.heritage",
+    "purpose.reason",
+    "purpose.state",
+    "purpose.public_authority",
+    "purpose.public_access",
+    "purpose.date",
+    "purpose.scope",
+    "purpose.exemptions",
+    "purpose.project",
+    "geometry.plans",
+    "geometry.north",
+    "geometry.volume",
+    "reference_area.area",
+    "zones.uses",
+    "zones.flats",
+    "zones.areas",
+    "opaque.walls",
+    "opaque.top",
+    "opaque.base",
+    "openings.inventory",
+    "openings.types",
+    "bridges.details",
+    "boundaries.contacts",
+    "shading.details",
+    "profiles.operation",
+    "heating.kind",
+    "cooling.present",
+    "ventilation.kind",
+    "humidity.present",
+    "dhw.kind",
+    "lighting.details",
+    "renewables.pv",
+    "renewables.other",
+    "alternatives.options",
+    "alternatives.measures",
+    "heating.equipment",
+    "heating.network",
+    "dhw.details"
+  ],
+  "questions_after": 41,
+  "mapping": "006b364e-ccab-4b37-8ba4-935fa1241423",
+  "calculation": "b4486cd3-1b1a-4677-b56d-9ffa95270432",
+  "output": {
+    "complete": false,
+    "classified_draft": true,
+    "protocol_sections": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G",
+      "H",
+      "I",
+      "J",
+      "K"
+    ],
+    "signed": false,
+    "issued": false,
+    "energy_class": "D",
+    "specialist_class": "D",
+    "rows": [
+      {
+        "label": "Energeticky vztažná plocha",
+        "unit": "m²",
+        "value": 1783.7,
+        "reference": 1783.7
+      },
+      {
+        "label": "Celková dodaná energie",
+        "unit": "kWh/(m²·rok)",
+        "value": 88.57673165320122,
+        "reference": 102.27,
+        "grade": "C",
+        "specialist_grade": "C"
+      },
+      {
+        "label": "Neobnovitelná primární energie",
+        "unit": "kWh/(m²·rok)",
+        "value": 117.92202426235328,
+        "reference": 138.85,
+        "grade": "D",
+        "specialist_grade": "D"
+      },
+      {
+        "label": "Potřeba tepla na vytápění",
+        "unit": "kWh/(m²·rok)",
+        "value": 47.15060788933269,
+        "grade": null,
+        "reference": 52.0,
+        "specialist_grade": null
+      },
+      {
+        "label": "Průměrný součinitel prostupu tepla",
+        "unit": "W/(m²·K)",
+        "value": 0.40560359041674665,
+        "grade": "D",
+        "reference": 0.4,
+        "specialist_grade": "D"
+      },
+      {
+        "label": "Vytápění",
+        "unit": "kWh/(m²·rok)",
+        "value": 62.96318051524229,
+        "grade": "D",
+        "reference": 69.5,
+        "specialist_grade": "C"
+      },
+      {
+        "label": "Příprava teplé vody",
+        "unit": "kWh/(m²·rok)",
+        "value": 22.268044920545698,
+        "grade": "C",
+        "reference": 25.6,
+        "specialist_grade": "C"
+      },
+      {
+        "label": "Osvětlení",
+        "unit": "kWh/(m²·rok)",
+        "value": 3.345506217413242,
+        "grade": "D",
+        "reference": 7.21,
+        "specialist_grade": "C"
+      }
+    ],
+    "update_available": false,
+    "files": [
+      "penb.pdf",
+      "vypocet.json",
+      "vstupy.json"
+    ],
+    "reference_available": true,
+    "blockers": []
+  },
+  "download_sha256": {
+    "penb.pdf": "01f0a81288f0cf9e5f7a887f8f7ab9b8ecf2a0992ac4a1ecf6c1fbd22bf7e5d0",
+    "vypocet.json": "2f7913483b42d2b15ac616e2bce30ca3df107045443504de2e2de6c3143f22c4",
+    "vstupy.json": "db38c6994ceaf486a6cc09b5ab46a4fc25d3cb1bfeaf39ad5557b2cdc9537e73"
+  }
+}

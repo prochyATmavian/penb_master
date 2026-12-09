@@ -50,6 +50,13 @@ def progress(job, message):
 
 
 def transform(job, prompt, schema, images, sources):
+    if job.get("runner") == "codex":
+        from .codex_mcp import transform as codex_transform
+
+        return codex_transform(job, prompt, schema, images, sources)
+    if job.get("desktop"):
+        from .bridge import transform as desktop_transform
+        return desktop_transform(job, prompt, schema, images, sources)
     exe = binary()
     if not exe:
         raise ValueError("Codex CLI není k dispozici. Zkontrolujte instalaci a codex login status.")

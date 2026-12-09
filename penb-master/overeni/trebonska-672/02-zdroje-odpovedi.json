@@ -1,0 +1,170 @@
+{
+  "reference": "PENB - BD - Třeboňská 672.pdf",
+  "sha256": "48fbdd40f85d57144e73c4f97475b0dbf35da60049bff44b0fcc4001bb1cafb5",
+  "fields": {
+    "identity.address": {
+      "value": "Třeboňská 672, 373 12 Borovany, obec Borovany",
+      "source": "Původní PENB, str. 1, oddíl A. PSČ na grafickém listu str. 12."
+    },
+    "identity.parcel": {
+      "value": "Borovany (607746), parc. č. 1303/1",
+      "source": "Původní PENB, str. 1, oddíl A."
+    },
+    "identity.period": {
+      "value": "Výstavba přibližně 2006. Závažná následná rekonstrukce není v popisu původního průkazu uvedena.",
+      "source": "Původní PENB, str. 1, oddíl A."
+    },
+    "identity.heritage": {
+      "value": "none",
+      "source": "Původní PENB, str. 1, oddíl A."
+    },
+    "purpose.reason": {
+      "value": "voluntary",
+      "source": "Výslovná volba zpracovatele pro tento reprodukční test. Obchodní důvod původního vystavení průkaz neuvádí."
+    },
+    "purpose.state": {
+      "value": "existing_actual",
+      "source": "Původní PENB, str. 1, oddíl A. Oddíl I str. 10 uvádí dokončenou budovu."
+    },
+    "purpose.public_authority": {
+      "value": "no",
+      "source": "Testovací vymezení užívání: Z1 tvoří pouze obytné prostory domu s pečovatelskou službou, podle A str. 1. Průkaz nepotvrzuje samostatné místnosti úřadu."
+    },
+    "purpose.public_access": {
+      "value": "no",
+      "source": "Testovací vymezení podle obytného užívání celé zóny Z1 v A str. 1. Veřejný přístup není v PENB explicitně deklarován."
+    },
+    "purpose.date": {
+      "value": "2025-06-09",
+      "source": "Původní PENB, str. 11, oddíl K, datum vyhotovení."
+    },
+    "purpose.scope": {
+      "value": "whole_building",
+      "source": "Původní PENB, str. 1, oddíl A."
+    },
+    "purpose.exemptions": {
+      "value": "V tomto reprodukčním testu neuplatňujeme výjimku. V oddílu I je pro tento dokončený objekt uvedeno, že požadavek vyhlášky není stanoven.",
+      "source": "Původní PENB, str. 10, oddíl I. Volba testu."
+    },
+    "purpose.project": {
+      "value": "no",
+      "source": "Původní PENB, str. 11, údaje o projektové dokumentaci stavby."
+    },
+    "geometry.plans": {
+      "value": "Tři NP, půdorysné maximum 32,10 × 33,86 m, výška cca 9,4 m. Dvě křídla, plochá střecha, objekt bez podsklepení; podlahy 0,00 / +2,93 / +5,86 m. Digitalizace vnější obrysové linie 2. NP v metrech v místní rovině (orientační; nevydávat za přesné zaměření, ani automaticky za všechny tři různé půdorysy): [[-0.0, 0.0], [32.0, 0.0], [32.0, 10.056], [31.487, 10.061], [31.486, 11.524], [26.341, 11.569], [26.354, 10.106], [25.099, 10.117], [25.069, 12.881], [24.725, 12.884], [24.695, 15.558], [25.699, 18.706], [26.858, 18.35], [29.027, 24.086], [27.918, 24.448], [28.206, 25.033], [29.2, 24.671], [29.951, 26.905], [29.013, 27.269], [31.941, 32.136], [26.69, 32.005], [26.577, 31.405], [25.275, 31.898], [25.623, 32.436], [21.942, 33.797], [11.926, 9.952], [10.785, 9.962], [10.749, 11.03], [7.493, 11.002], [7.528, 10.102], [6.443, 10.112], [6.407, 11.012], [4.466, 10.973], [4.507, 10.017], [-0.0, 10.0]]. Tepelná zóna Z1 je společná pro celou budovu.",
+      "source": "Původní PENB, str. 1, oddíl A. DSP, půdorysy 1.–3. NP a řez A–A, soubory P_20250604_091348.jpg a související fotografie dokumentace."
+    },
+    "geometry.north": {
+      "value": 347,
+      "source": "DSP, severka v půdorysu 2. NP. Ruční odečet přibližně 13° vpravo od svislice plánu. Azimut osy plánu 347°, přesnost odhadem několik stupňů."
+    },
+    "geometry.volume": {
+      "value": 5439.9,
+      "source": "Původní PENB, str. 1, oddíl A."
+    },
+    "reference_area.area": {
+      "value": 1783.7,
+      "source": "Původní PENB, str. 1, oddíl A."
+    },
+    "zones.uses": {
+      "value": "Jedna vytápěná zóna Z1, Dům s pečovatelskou službou, 2.BD – obytné prostory, návrhová teplota 20 °C. Veškerá energeticky vztažná plocha je zahrnuta do Z1.",
+      "source": "Původní PENB, str. 1, oddíl A."
+    },
+    "zones.flats": {
+      "value": 36,
+      "source": "Původní PENB, str. 1, oddíl A. Text výslovně uvádí 36 bytů. V tomto testu rozhoduje údaj původního průkazu."
+    },
+    "zones.areas": {
+      "value": "Z1 – Dům s pečovatelskou službou: 1 783,7 m² energeticky vztažné plochy, v jednom společném provozním režimu.",
+      "source": "Původní PENB, str. 1, oddíl A."
+    },
+    "opaque.walls": {
+      "value": "Keramické tvárnice 375 mm, EPS 50 mm. Součinitel U 0,278 W/(m² K); orientace a čisté plochy v m²: JV 206,5; V 75,1; SV 102,7; S 86,4; SZ 63,7; Z 168,7; JZ 76,4. Stěna 200 mm, U 0,328: JV 5,1; V 58,6; SV 35,1; S 20,1; SZ 88,3; JZ 32,9; J 20,1. Požadované UN 0,30 u všech stěn.",
+      "source": "Původní PENB, str. 1, oddíl A. Původní PENB, str. 6–7, oddíl F."
+    },
+    "opaque.top": {
+      "value": "Plochá střecha STR-16, 597,7 m², U 0,218 a UN 0,24 W/(m² K), EPS 180 mm podle A, detail z projektu 160–180 mm.",
+      "source": "Původní PENB, str. 1, oddíl A. Původní PENB, str. 6–7, oddíl F. DSP, půdorysy 1.–3. NP a řez A–A, soubory P_20250604_091348.jpg a související fotografie dokumentace."
+    },
+    "opaque.base": {
+      "value": "Podlaha na terénu PDL(z)-15, 597,7 m², U 0,449 a UN 0,45 W/(m² K). V PENB je pouze jedna zemní konstrukce, bez vykázaného sklepa.",
+      "source": "Původní PENB, str. 6–7, oddíl F."
+    },
+    "openings.inventory": {
+      "value": "Agregovaný soupis Z1 v m² podle orientace: JV okna 87,2; V 22,0; SV 38,8; S 9,0; SZ 17,5; Z 69,5; JZ 15,1. SV vstupní dveře 4,2 m². Součet výplní podle tabulky 263,3 m². Detailní polohy jsou v půdorysech a fotografiích fasád. PENB neobsahuje jednotlivé polohy každého kusu.",
+      "source": "Původní PENB, str. 6–7, oddíl F. DSP, půdorysy 1.–3. NP a řez A–A, soubory P_20250604_091348.jpg a související fotografie dokumentace."
+    },
+    "openings.types": {
+      "value": "Plastová okna s tepelněizolačními dvojskly. Uw pro JV, V, SV 1,10 W/(m² K), pro S, SZ, Z, JZ 1,30. UN okna 1,50. Dveře na SV Ud 1,50 a UN 1,70. Průkaz neudává g skla nebo plošný podíl rámu.",
+      "source": "Původní PENB, str. 1, oddíl A. Původní PENB, str. 6–7, oddíl F."
+    },
+    "bridges.details": {
+      "value": "Souhrnná přirážka ΔUtb = 0,050 W/(m² K), referenční přirážka 0,020 W/(m² K).",
+      "source": "Původní PENB, str. 6–7, oddíl F."
+    },
+    "boundaries.contacts": {
+      "value": "Stěny, otvory a střecha přiléhají k venkovnímu vzduchu. Podlaha 597,7 m² k zemině. Plocha obálky 2 498,3 m². Podsklepení se ve výkresech ani v přehledu obálky nevyskytuje. Vlastnosti základové zeminy protokol neuvádí.",
+      "source": "Původní PENB, str. 6–7, oddíl F. DSP, půdorysy 1.–3. NP a řez A–A, soubory P_20250604_091348.jpg a související fotografie dokumentace."
+    },
+    "shading.details": {
+      "value": "Na výkresech a fotografiích jsou lokální přesahy a vlastní stínění mezi křídly nepravidelného objektu. PENB nedokládá po jednotlivých výplních číselné faktory stínění, úhly horizontu ani hodnoty g.",
+      "source": "DSP, půdorysy, pohledy, foto_budovy1–4.jpg; původní PENB F, str. 6–7."
+    },
+    "profiles.operation": {
+      "value": "Z1, celoroční obytné prostory bytového domu s pečovatelskou službou, návrhová teplota 20 °C, profil 2.BD – obytné prostory. Odpovídající katalogový profil v jádře MPO ENB2023 je Obyt1.",
+      "source": "Původní PENB, str. 1, oddíl A. Katalog profilů jádra."
+    },
+    "heating.kind": {
+      "value": "district",
+      "source": "Původní PENB, str. 1, oddíl A. Původní PENB, str. 8, oddíl G."
+    },
+    "heating.equipment": {
+      "value": "CZT-1 (Služby Borovany s.r.o.), ostatní SZTE, pokrytí všech vytápěných prostor 100 %, sezónní účinnost zdroje 98 %, distribuce a akumulace 87 %, sdílení 88 %. Jmenovitý výkon je v tabulce nevyplněný. Předávací stanice ÚT je v místnosti 129 v 1. NP.",
+      "source": "Původní PENB, str. 8, oddíl G. DSP, tabulka místností 1. NP."
+    },
+    "heating.network": {
+      "value": "Služby Borovany s.r.o., energonositel ostatní soustava zásobování tepelnou energií, faktor neobnovitelné primární energie 1,3; elektřina 2,1. Obě dodávky tepla ze stejného zdroje CZT-1.",
+      "source": "Původní PENB, str. 8, oddíl G. Původní PENB, str. 3, oddíl C, faktory."
+    },
+    "cooling.present": {
+      "value": "no",
+      "source": "Původní PENB, str. 5, výslovné vyjádření k chlazení."
+    },
+    "ventilation.kind": {
+      "value": "natural",
+      "source": "Původní PENB, str. 2, 4, 5 a 9. Hlavní provoz bez vykázaného nuceného větrání. Rekuperace je teprve doporučeným opatřením. Případné lokální odtahy jsou mimo vykázaný systém."
+    },
+    "humidity.present": {
+      "value": "no",
+      "source": "Původní PENB, str. 2 a 4, systém úpravy vlhkosti v hodnoceném stavu nevykázán."
+    },
+    "dhw.kind": {
+      "value": "central",
+      "source": "Původní PENB, str. 8, oddíl G."
+    },
+    "dhw.details": {
+      "value": "Teplá voda pro Z1 je z CZT-1 (Služby Borovany s.r.o.), ostatní SZTE. Pokrytí 100 %, účinnost výroby 98 %, distribuce TVsys 1 92,6 %, roční potřeba teplé vody 689,85 m³. Objemy nádrží, délky potrubí, příkon čerpadel ani teploty vody v tabulce nejsou.",
+      "source": "Původní PENB, str. 8, oddíl G."
+    },
+    "lighting.details": {
+      "value": "Soustava Z1 (L1) – svítidla, referenční hodnota vyhlášky pro obytné zóny. Plocha osvětlení 1 426,92 m², odpovídající průměrná požadovaná osvětlenost 41 lx, činitel typu zdroje 1,70, řízení 1,00, konstantní osvětlenosti 1,00, závislosti na denním světle 1,00.",
+      "source": "Původní PENB, str. 8, oddíl G."
+    },
+    "renewables.pv": {
+      "value": "no",
+      "source": "Původní PENB, str. 2, 8 a 9. Výroba na místě v hodnoceném stavu nevykázána, FVE 15 kWp pouze mezi návrhy."
+    },
+    "renewables.other": {
+      "value": "no",
+      "source": "Původní PENB, str. 2, 8 a 9. Hodnocený stav uvádí pro teplo a TV výhradně CZT, žádnou výrobu na místě."
+    },
+    "alternatives.options": {
+      "value": "Místní OZE (FVE) technicky, ekonomicky i ekologicky proveditelné. KVET technicky ano, ekonomicky a ekologicky ne. SZTE ano/ano/ano, dům již připojen. Tepelné čerpadlo technicky ano, ekonomicky ne, ekologicky ano.",
+      "source": "Původní PENB, str. 9, oddíl H."
+    },
+    "alternatives.measures": {
+      "value": "Opatření OPT-1: doporučena instalace nuceného větrání s rekuperací tepla, v krocích 2 a 3 jde o stejný návrh. FVE 15 kWp navržena v kroku 4. Na obálce není změna navržena. Výrobek, návrhový průtok, účinnost výměníku, orientace FVE a investiční rozpočet v tabulce uvedeny nejsou.",
+      "source": "Původní PENB, str. 9, oddíl H."
+    }
+  }
+}

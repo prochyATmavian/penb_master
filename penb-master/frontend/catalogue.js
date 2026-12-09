@@ -1,7 +1,9 @@
 // Only copy explicit numbers into the draft. Changing the catalogue never changes an existing project.
 let groups = {},
-  sources = {};
-export function loadPresets(data) {
+  sources = {},
+  accountPrefix = "";
+export function loadPresets(data, account = "") {
+  accountPrefix = account ? account + ":" : "";
   groups = data?.groups || {};
   sources = data?.sources || {};
 }
@@ -90,7 +92,7 @@ export function items(key, context = {}) {
     ),
   );
 }
-const localKey = (id) => "penb-master:catalogue:v1:" + id;
+const localKey = (id) => "penb-master:catalogue:v1:" + accountPrefix + id;
 function saved(id) {
   try {
     const x = JSON.parse(localStorage.getItem(localKey(id)) || "[]");

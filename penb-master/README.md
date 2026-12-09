@@ -1,6 +1,6 @@
 # PENB master
 
-Lokální aplikace pro ruční zpracování PENB nebo převzetí údajů z dokumentace pomocí AI. Oba režimy používají stejné výpočtové jádro. Frontend je ve Vue, backend ve FastAPI. Projekty, originální soubory, odpovědi a výsledky se ukládají do vlastního adresáře `runtime/`.
+Aplikace pro ruční zpracování PENB nebo převzetí údajů z dokumentace pomocí AI. Oba režimy používají stejné výpočtové jádro. Frontend je ve Vue, backend ve FastAPI. V místní verzi se projekty, originální soubory, odpovědi a výsledky ukládají do adresáře `runtime/`. Na serveru se ukládají do oddělených projektů pod přihlášeným účtem.
 
 ## Spuštění
 
@@ -16,9 +16,77 @@ Otevřete [PENB master](http://127.0.0.1:8788). Při dalším spuštění stač�
 
 Rozbor a převod vyžadují přihlášený Codex CLI a přístup ke službě OpenAI. Přihlášení lze zkontrolovat pomocí `codex login status`. Backend najde CLI v systému nebo v místní aplikaci ChatGPT. Model lze nastavit pomocí `PENB_CODEX_MODEL`. Nahrané soubory se nejprve uloží lokálně. Tlačítko **Zpracovat podklady** zahájí odesílání obsahu do Codexu. Diktování používá rozpoznání řeči prohlížeče, text lze také napsat.
 
+## Beta test na penb.sunio.cz
+
+1. Přijměte pozvánku do soukromého repozitáře a stáhněte jej přes GitHub Desktop. V desktopové aplikaci ChatGPT otevřete v režimu Codex kořen staženého repozitáře jako projekt. Po restartu aplikace vyberte v adresáři pluginů zdroj **PENBMaster Beta** a nainstalujte **PENBMaster**.
+2. Na [penb.sunio.cz](https://penb.sunio.cz/) se zaregistrujte. Správce schvaluje účet a zapíná pro něj pilot Codexu.
+3. V portálu založte projekt **BD Třeboňská 672** a zvolte **Zpracovat s AI**. Nahrajte všech 21 souborů ze složky [BD - Třeboňská 672](testovac%C3%AD%20vzorek/BD%20-%20T%C5%99ebo%C5%88sk%C3%A1%20672) včetně souborů z podsložek `PD` a `Sketch`. Referenční průkaz v sousední složce si ponechte pro porovnání výsledku.
+4. Klikněte na **Zpracovat v Codexu** a odešlete připravené zadání. Při prvním použití propojte svůj účet PENBMaster. Po dokončení rozboru otevřete původní projekt a zkontrolujte hodnoty a zdroje v dotazníku.
+
+Správce beta nasazení nastaví `PENB_CODEX_PLUGIN_ID=penbmaster@penbmaster-beta` a přidá schválené testovací účty do `PENB_CODEX_PLUGIN_LOGINS`. Plugin v repozitáři komunikuje s https://penb.sunio.cz/mcp.
+
+## Test na e‑INFRA v Brně
+
+Na [penb.sunio.cz](https://penb.sunio.cz/) vyplňte přihlašovací formulář nebo zvolte **Zaregistrovat se**. Registrace vyžaduje jméno, e-mail a heslo dlouhé alespoň 12 znaků. Přístup získáte až po schválení. E-mail slouží jako přihlašovací jméno. Aplikace neověřuje vlastnictví e-mailu a neodesílá zprávy.
+
+Správce **PENB** najde pod ikonou zvonku **Notifikační centrum** s žádostmi. Před schválením ověřte totožnost žadatele. U žádosti zvolte **Schválit** nebo **Zamítnout**. Rozhodnutí uvidíte ve vyřízených žádostech. Každý účet včetně správce vidí pouze vlastní projekty. Původní projekty byly při prvním spuštění přiřazeny správci. Přihlášení platí 12 hodin. Na sdíleném zařízení se po práci odhlaste.
+
+V **Moje projekty** zvolte **Založit projekt**, vyplňte název a potvrďte **Vytvořit**. Způsob zadání si vybíráte uvnitř projektu. Můžete jej později přepnout v záhlaví. Samotné založení ani otevření projektu nevolá Codex.
+
+### Ukázka pro nového uživatele
+
+Na úvodní stránce **Moje projekty** stiskněte **Projít ukázku**. [Bytový dům A](https://penb.sunio.cz/?ukazka=1) je dostupný každému schválenému účtu. Kliknutím na kroky můžete projít schémata podkladů, vyplněný dotazník, číselné zadání a výsledek. Každý krok má vlastní odkaz. Tlačítko **Projít znovu** vás vrátí na začátek a vymaže filtry.
+
+Ukázka pracuje pouze s předem sestavenými soubory v `studio/demo_data`. Neukládá žádné projekty a nepřipojuje počítač uživatele ke Codexu. Schémata jsou ilustrativní, identifikace budovy je nahrazená a podklady neobsahují původní skeny. Pro aktualizaci ukázky spusťte v kořeni aplikace `PYTHONPATH=. python3 deploy/build_demo.py` s nastaveným jádrem. Skript má vlastní sadu technických hodnot a přepočítá průkaz bez přístupu k soukromým projektům. Před nasazením zkontrolujte výstupy a spusťte `tests/test_portal.py`.
+
+### Zpracování s pluginem PENBMaster
+
+1. V projektu zvolte **Zpracovat s AI**, vložte podklady a klikněte na **Zpracovat v Codexu**.
+2. Codex otevře připravenou úlohu. Odešlete zadání. Při prvním použití potvrďte instalaci pluginu, pokud ji Codex nabídne, a propojte svůj účet PENBMaster.
+3. Výsledek se zobrazí v původním projektu. Po doplnění dotazníku spusťte **Pokračovat v Codexu**. Samotný výpočet PENB spustíte na webu.
+
+Plugin ve složce [plugins/penbmaster](plugins/penbmaster) používá HTTPS rozhraní `/mcp` na `penb.sunio.cz`. Nasazení vyžaduje aktuální konfiguraci Caddy a dostupnost pluginu v Codexu pro cílové uživatele. `PENB_CODEX_PLUGIN_ID` je identifikátor nainstalovatelného pluginu v Codexu. Pro pilot lze v `PENB_CODEX_PLUGIN_LOGINS` zadat přihlašovací jména oddělená mezerami. Bez seznamu se tlačítko zobrazí všem schváleným účtům.
+
+### Připojení počítače ve starším režimu
+
+1. V projektu zvolte **Zpracovat s AI**. Vložte podklady a otevřete **Připojit Codex**. Na server se ukládají originály. Pro rozbor se příslušné stránky a údaje zpracují přes OpenAI.
+2. Na počítači potřebujete Python 3.10 nebo novější a Codex CLI přihlášený přes ChatGPT. Stav zkontrolujte příkazem `codex login status`. V dialogu stáhněte konektor a spusťte `python3 ~/Downloads/penb_codex.py`. V této pracovní kopii na Macu můžete otevřít [Pripojit-Codex.command](deploy/Pripojit-Codex.command).
+3. Zvolte **Získat kód** a do pěti minut ho zadejte v terminálu. Zkontrolujte zobrazený název projektu. Nechte konektor spuštěný při rozboru i při přípravě vstupů po dotazníku. Výpočet provádí server.
+4. Odpojte počítač v projektu nebo v terminálu pomocí Ctrl+C. Párování platí jen pro vybraný projekt, maximálně čtyři hodiny, a končí také odhlášením příslušné relace. Po přerušení získáte nový kód.
+
+Konektor navazuje odchozí HTTPS požadavky na pevně nastavenou doménu `penb.sunio.cz`. Přihlašovací údaje ke Codexu zůstávají na počítači. Konektor nepotřebuje příchozí spojení ani veřejný WebSocket. Server ověřuje formát odpovědí a úplnost vstupů.
+
+### Provoz na e‑INFRA
+
+V Active24 je pro jméno `penb` v zóně `sunio.cz` samostatný záznam A s TTL 600. Před uvolněním adresy serveru odstraňte příslušný záznam a vyčkejte na vypršení TTL. Osobní projekt je [dočasný](https://docs.platforms.cloud.e-infra.cz/en/docs/additional-information/cloud-policy). Zálohujte data před ukončením projektu.
+
+Veřejný je pouze web na TCP 443. [Caddy](deploy/Caddyfile) spravuje certifikát Let's Encrypt pomocí TLS-ALPN-01. [Služba penb-gateway](deploy/penb-gateway.service) předává požadavky aplikaci [penb-master](deploy/penb-master.service). Aplikace ověřuje správce proti původnímu bcrypt otisku v `/etc/penb-gateway/users`, který službě zpřístupňuje systemd. Pro tento způsob ověření použijte na Ubuntu Python 3.12 s modulem crypt. Hesla registrovaných uživatelů se ukládají pomocí scrypt s náhodnou solí. Pro párování v paměti běží jediný proces aplikace. Konfigurace je v `/etc/penb-gateway/Caddyfile`. Binární soubor `/usr/local/bin/penb-caddy` pochází z oficiálního vydání Caddy a aktualizuje se ručně. Stav služeb ověříte příkazem `systemctl status penb-gateway penb-master`. Kontrolu HTTPS, přihlášení a blokovaných požadavků z Macu provede `python3 deploy/check_https.py` bez vytvoření projektu.
+
+### Volitelný přístup přes SSH
+
+Na připraveném Macu otevřete [Otevrit-eINFRA.command](deploy/Otevrit-eINFRA.command). Spouštěč připojí [PENB master na portu 8791](http://127.0.0.1:8791/) přes SSH a otevře výchozí prohlížeč. Po odpojení nebo restartu spusťte soubor znovu. Tunel ukončíte příkazem `./deploy/Otevrit-eINFRA.command --stop`.
+
+Tunel slouží pro diagnostiku. Pro běžnou práci použijte veřejnou HTTPS adresu se zabezpečenou přihlašovací cookie.
+
+Spouštěč čte adresu z `runtime/einfra-host` nebo `PENB_EINFRA_HOST`. Používá klíč `~/.ssh/penb_master_einfra` a ověřený záznam `~/.ssh/penb_master_einfra_known_hosts`. Při změně veřejné IP počítače aktualizujte v OpenStacku zdroj pravidla TCP 22 ve skupině `penb-master-private` na novou adresu s maskou `/32`. Zachovejte přístup pouze z jedné adresy. Aplikace běží na serveru na `127.0.0.1:8788` pod samostatným účtem. Při aktualizaci zachovejte `/var/lib/penb` a vstupní bod `studio.portal:app` s ověřováním uživatelů a vlastnictví projektů.
+
+Po spuštění tunelu příkaz `python3 deploy/check_private.py` porovná rozhraní s lokální kopií a ověří ochranu proti požadavkům z cizích stránek, zákaz WebSocketu a odmítnutí anonymního přístupu k projektům. Nemění projekty.
+
+## Soukromý test na Oracle
+
+Na nastaveném Macu otevřete [Otevrit-PENB-master.command](deploy/Otevrit-PENB-master.command). Spouštěč přes SSH propojí [port 8790 na Macu](http://127.0.0.1:8790/) s aplikací na serveru. Po restartu nebo přerušení spojení ho spusťte znovu. Místní aplikace na portu 8788 má samostatná data. Pro odpojení použijte `./deploy/Otevrit-PENB-master.command --stop`.
+
+Na serveru je dostupné ruční zadání a výpočet. Pro rozbor podkladů s AI je zatím potřeba místní aplikace s přihlášeným Codexem. Serverová verze má společné úložiště pro jednoho uživatele a nemá přihlašování. Nezveřejňujte její HTTP port.
+
+### Provoz
+
+- SSH používá uživatele `ubuntu`, adresu z lokálního souboru `runtime/oci-host` nebo proměnné `PENB_SSH_HOST`, klíč `~/.ssh/penb_master_oci` a ověřený záznam serveru v `~/.ssh/penb_master_oci_known_hosts`.
+- Starší soukromá služba `penb-master` na Oracle běží na Ubuntu pod účtem `penb`. Kód je v `/opt/penb/current`, virtuální prostředí v `/opt/penb/venv` a projekty v `/var/lib/penb`. Při aktualizaci zachovejte datový adresář. Stav ukáže `systemctl status penb-master` a poslední chyby `sudo journalctl -u penb-master -n 40`.
+- Z kořene aplikace příkaz `python3 deploy/bundle.py > /tmp/penb-master.tar` vytvoří archiv kódu a statických podkladů bez pracovních dat. V samostatné kopii nastavte `REBUILD_ROOT` na adresář jádra a podle potřeby `PENB_WEB_VENDOR` na adresář s připraveným Vue. Pro české PDF používá Linux systémové písmo Liberation Sans nebo DejaVu Sans. Vlastní dvojici souborů `Regular.ttf` a `Bold.ttf` lze vybrat pomocí `PENB_FONT_DIR`.
+
 ## Ruční zadání
 
-V dialogu **Nový projekt** vyberte **Ručně**. Tento postup nevyžaduje soubory ani přihlášení do Codexu. V oddílech lze pracovat v libovolném pořadí. Číslo vedle oddílu udává počet polí nebo tabulek k doplnění. Předvyplněné technické předpoklady můžete přepsat. Desetinné hodnoty lze zadat s čárkou i tečkou.
+Po založení projektu vyberte **Zadat ručně**. Tento postup nevyžaduje soubory ani přihlášení do Codexu. V oddílech lze pracovat v libovolném pořadí. Číslo vedle oddílu udává počet polí nebo tabulek k doplnění. Předvyplněné technické předpoklady můžete přepsat. Desetinné hodnoty lze zadat s čárkou i tečkou.
 
 Ruční projekt od nuly používá souhrnný výpočet pro celý dokončený obytný dům s jednou zónou Obyt1, plochou střechou a deskou na zemině. V levém menu najdete **Technické systémy (TZB)**. Při výběru zařízení se zpřístupní související parametry. Katalog obsahuje upravitelné příklady. Skryté údaje vypnutých zařízení se do výpočtu nezapočítají.
 
@@ -49,7 +117,7 @@ Tlačítko **Katalog** nabízí předvolby celého prvku nebo oddílu. Ikona kni
 
 V katalogu lze hledat podle názvu i hodnoty. U technických údajů s odkazem zkontrolujte podmínky ve zdroji. Číselné zkratky jsou jen usnadnění zápisu. Modelové skladby jsou zjednodušené příklady a deklarovanou vodivost materiálů lze nahradit návrhovou. Součinitele clon odpovídají uvedenému typu referenčního skla a odstínu. U zásobníků se měrná ztráta určí ze statické ztráty ve wattech násobené 24 hodinami a vydělené skutečným objemem v litrech.
 
-Vlastní položky můžete uložit pro další projekty ve stejném prohlížeči na stejné adrese. Pokud úložiště prohlížeče vymažete, vlastní katalog se ztratí. Uložený projekt obsahuje přímo použité hodnoty a na katalogu již nezávisí. Dotazník v režimu AI připojí vybrané vlastnosti k rozepsané odpovědi a vyčká na její uložení. V ručním režimu se hodnoty doplní přímo bez AI.
+Vlastní položky můžete uložit pro další projekty ve stejném prohlížeči na stejné adrese. Na serveru se v rozhraní zobrazují odděleně podle přihlášeného účtu. Jsou uložené v profilu prohlížeče, proto na sdíleném zařízení nepoužívejte v katalogu citlivé údaje. Pokud úložiště prohlížeče vymažete, vlastní katalog se ztratí. Uložený projekt obsahuje přímo použité hodnoty a na katalogu již nezávisí. Dotazník v režimu AI připojí vybrané vlastnosti k rozepsané odpovědi a vyčká na její uložení. V ručním režimu se hodnoty doplní přímo bez AI.
 
 ## Převzetí zadání z AI
 
@@ -79,9 +147,9 @@ Rozhodovací pravidla jsou v `studio/contract.py`, přechody mezi kroky v `studi
 
 ## Třeboňská 672 a ověření
 
-Soukromé podklady ve složce `testovací vzorek/` a místní výstupy `overeni/trebonska-672/` nejsou součástí repozitáře. Testy, které je potřebují, se bez nich přeskočí.
+Soukromý beta repozitář obsahuje 21 původních podkladů ve složce `testovací vzorek/BD - Třeboňská 672/`, referenční průkaz v samostatné složce a soubory v `overeni/trebonska-672/` pro regresní testy výpočtu a výstupů bez volání AI. Úplná sada je určena pro schválené beta testery.
 
-Pokud jsou místní podklady k dispozici, tlačítko **Načíst vzorek Třeboňská 672** načte 21 originálů testovací budovy. S vloženými náhledy prochází rozborem 34 zdrojových stran a obrázků. Referenční průkaz je uložený odděleně. Až u hotového výpočtu aplikace nabídne jeho PDF a porovná vztažnou plochu, celkovou dodanou energii a neobnovitelnou primární energii včetně rozdílů.
+V lokální aplikaci tlačítko **Načíst vzorek Třeboňská 672** načte podklady do prázdného projektu. S vloženými náhledy prochází rozborem 34 zdrojových stran a obrázků. Až u hotového výpočtu aplikace nabídne PDF referenčního průkazu a porovná vztažnou plochu, celkovou dodanou energii a neobnovitelnou primární energii včetně rozdílů.
 
 Automatické testy lze spustit v adresáři projektu:
 

@@ -1,0 +1,114 @@
+"""Hosted entry point. Check identity and ownership before parsing project uploads."""
+import re
+from fastapi import FastAPI, HTTPException, Request
+from starlette.concurrency import run_in_threadpool
+from starlette.datastructures import Headers
+from starlette.responses import JSONResponse
+
+from . import accounts, bridge, codex_mcp, codex_oauth, private_server, server
+from .engine import store
+
+extra = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+extra.include_router(accounts.router)
+extra.include_router(bridge.router)
+extra.include_router(codex_oauth.router)
+
+UUID = r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}"
+PROJECT = re.compile(rf"/(?:studio|api)/projects/({UUID})(?:/.*)?")
+STATIC = re.compile(r"/(?:index\.html|[a-z-]+\.js|[a-z-]+\.css|engine-ui/vue\.js|assets/[a-z0-9.-]+\.(?:svg|woff2))?")
+PUBLIC = {"/auth/session", "/auth/login", "/auth/register"}
+OAUTH_METADATA = "/.well-known/oauth-authorization-server"
+MCP_READ = {"/mcp", "/authorize", OAUTH_METADATA, "/.well-known/oauth-protected-resource/mcp"}
+MCP_POST = {"/mcp": "application/json", "/register": "application/json",
+            "/token": "application/x-www-form-urlencoded", "/revoke": "application/x-www-form-urlencoded"}
+CONSENT = "/codex/confirm"
+DESKTOP = {"/desktop/" + key for key in ("pair", "next", "finish", "read", "close")}
+READ = re.compile(rf"/studio/projects/{UUID}(?:/(?:desktop|manual(?:/prepared)?|(?:manual/)?download/[a-z0-9_-]+\.(?:pdf|json|xml|zip)))?"
+                  rf"|/api/projects/{UUID}/assets/{UUID}(?:/thumbnail)?|/studio/(?:catalog|manual-schema|projects|demo/(?:(?:project|vstupy|vypocet)\.json|penb\.pdf))")
+WRITE = re.compile(rf"/studio/projects(?:/{UUID}/(?:files|note|analyze|prepare|working-prepare|facade-prepare|calculate|stop|answers?|manual|desktop/(?:connect|disconnect)))?")
+
+
+def authorized(request, pid):
+    account = accounts.current(request)
+    request.state.account = account
+    if not account:
+        return 401
+    if pid:
+        with store.connect() as db:
+            if not db.execute("SELECT 1 FROM owners WHERE pid=? AND uid=?", (pid, account["id"])).fetchone():
+                return 404
+    return None
+
+
+async def app(scope, receive, send):
+    if scope["type"] == "lifespan":
+        accounts.init()
+        codex_oauth.init()
+        mcp = codex_mcp.build_server()
+        extra.state.codex_transport = mcp.streamable_http_app()
+        async with mcp.session_manager.run():
+            return await server.app(scope, receive, send)
+    if scope["type"] != "http":
+        await send({"type": "websocket.close", "code": 1008})
+        return
+    request = Request(scope)
+    h = Headers(scope=scope)
+    method, path = scope["method"], scope["path"]
+    hosts = h.getlist("host")
+    origins = h.getlist("origin")
+    desktop = path in DESKTOP
+    mcp = path in MCP_READ or path in MCP_POST
+    oauth_navigation = path in {"/authorize", CONSENT} and method in ("GET", "HEAD")
+    static = (STATIC.fullmatch(path) or path == CONSENT) and method in ("GET", "HEAD")
+    extra_path = path.startswith("/auth/") or desktop or "/desktop" in path or path == CONSENT
+    project = PROJECT.fullmatch(path)
+    denied = None
+    if len(hosts) != 1 or not private_server.HOST.fullmatch(hosts[0]):
+        denied = 400
+    elif (origins and origins != ["http://" + hosts[0]]) or (desktop and origins):
+        denied = 403
+    elif not static and not oauth_navigation and h.get("sec-fetch-site", "none") not in {"none", "same-origin"}:
+        denied = 403
+    elif method not in ("GET", "HEAD", "POST"):
+        denied = 405
+    elif mcp and path not in (MCP_POST if method == "POST" else MCP_READ):
+        denied = 405
+    elif not static and not desktop and not mcp and not path.startswith("/auth/") and not (
+            WRITE if method == "POST" else READ).fullmatch(path):
+        denied = 404
+    elif method == "POST":
+        uploading = bool(project and path.endswith("/files"))
+        maximum = (220 * 1024**2 if uploading else 8192
+                   if path.startswith("/auth/") or (mcp and path != "/mcp") else 8 * 1024**2)
+        lengths = h.getlist("content-length")
+        if not (desktop or mcp or origins):
+            denied = 403
+        elif len(lengths) != 1 or "transfer-encoding" in h or not re.fullmatch(r"[0-9]{1,10}", lengths[0]):
+            denied = 411
+        elif int(lengths[0]) > maximum:
+            denied = 413
+        elif h.get("content-type", "").split(";")[0].strip().lower() != (
+                "multipart/form-data" if uploading else MCP_POST.get(path, "application/json")):
+            denied = 415
+    if not denied and not static and not desktop and not mcp:
+        code = await run_in_threadpool(authorized, request, project[1] if project else None)
+        if path not in PUBLIC:
+            denied = code
+    if not denied and mcp and path in {"/authorize", "/register", "/token"}:
+        try:
+            await run_in_threadpool(accounts.limit, request, "codex:" + path, 60, 300)
+        except HTTPException as error:
+            denied = error.status_code
+    if denied:
+        msg = {401: "Přihlaste se znovu.", 413: "Nahrajte soubory v menších dávkách.", 404: "Nenalezeno."}
+        target = JSONResponse({"detail": msg.get(denied, "Požadavek není povolen.")}, status_code=denied)
+    else:
+        scope.setdefault("state", {})["hosted"] = True
+        if mcp:
+            target = {
+                OAUTH_METADATA: codex_mcp.authorization_metadata,
+                "/revoke": codex_oauth.revoke_request,
+            }.get(path, extra.state.codex_transport)
+        else:
+            target = extra if extra_path else server.app
+    await private_server.protected(target, scope, receive, send)

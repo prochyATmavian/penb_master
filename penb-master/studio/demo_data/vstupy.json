@@ -1,0 +1,295 @@
+{
+  "resolved": {
+    "identity.address": "Bytový dům A · anonymizovaná ukázka",
+    "identity.parcel": "Katastrální území a číslo parcely jsou v ukázce skryté.",
+    "identity.period": "Dům byl dokončen po roce 2000. Posuzuje se stávající stav.",
+    "identity.heritage": "none",
+    "purpose.reason": "voluntary",
+    "purpose.state": "existing_actual",
+    "purpose.public_authority": "no",
+    "purpose.public_access": "no",
+    "purpose.date": "2025-01-01",
+    "purpose.scope": "whole_building",
+    "purpose.exemptions": "Pro tento bytový dům se neuplatňuje výjimka.",
+    "purpose.project": "no",
+    "geometry.plans": "Tři vytápěná nadzemní podlaží, dvě křídla, plochá střecha a podlaha na zemině. Dům nemá sklep.",
+    "geometry.north": 347.0,
+    "geometry.volume": 5439.9,
+    "reference_area.area": 1783.7,
+    "zones.uses": "Jedna vytápěná obytná zóna. Vnitřní návrhová teplota je 20 °C.",
+    "zones.flats": 36,
+    "zones.areas": "Všechna tři podlaží patří do jedné zóny. Energeticky vztažná plocha je 1 783,7 m².",
+    "opaque.walls": "Keramické zdivo s vnějším zateplením. Dvě skladby stěn mají U 0,278 a 0,328 W/(m²·K). Čisté výměry první skladby v m² jsou JV 206,5, V 75,1, SV 102,7, S 86,4, SZ 63,7, Z 168,7 a JZ 76,4. U druhé skladby jsou JV 5,1, V 58,6, SV 35,1, S 20,1, SZ 88,3, JZ 32,9 a J 20,1.",
+    "opaque.top": "Plochá zateplená střecha o ploše 597,7 m². U je 0,218 W/(m²·K).",
+    "opaque.base": "Podlaha na zemině o ploše 597,7 m². U je 0,449 W/(m²·K).",
+    "openings.inventory": "Okna celkem 259,1 m², vstupní dveře na severovýchodě 4,2 m². Plochy oken v m² podle fasád jsou JV 87,2, V 22,0, SV 38,8, S 9,0, SZ 17,5, Z 69,5 a JZ 15,1.",
+    "openings.types": "Plastová okna s dvojskly. Na JV, V a SV je U 1,10 W/(m²·K), jinde 1,30 W/(m²·K). U dveří je 1,50 W/(m²·K).",
+    "bridges.details": "Souhrnná přirážka na tepelné vazby je 0,05 W/(m²·K).",
+    "boundaries.contacts": "Stěny, střecha a výplně sousedí s venkovním vzduchem. Podlaha je v kontaktu se zeminou. Plocha obálky činí 2 498,3 m².",
+    "shading.details": "Křídla domu se částečně stíní. Ve výpočtu se používá souhrnný faktor pevného stínění 0,85.",
+    "profiles.operation": "Celoroční provoz podle obytného profilu Obyt1.",
+    "heating.kind": "district",
+    "heating.equipment": "Dálkové teplo pokrývá celý dům. Účinnost výroby je 98 %, rozvodu 87 % a sdílení 88 %.",
+    "heating.network": "Ostatní soustava zásobování tepelnou energií. Jeden zdroj pro vytápění i teplou vodu. Faktor neobnovitelné primární energie je 1,3.",
+    "cooling.present": "no",
+    "ventilation.kind": "natural",
+    "humidity.present": "no",
+    "dhw.kind": "central",
+    "dhw.details": "Centrální ohřev z dálkového tepla. Roční potřeba teplé vody je 689,85 m³. Účinnost výroby je 98 % a rozvodu 92,6 %.",
+    "lighting.details": "Osvětlená plocha je 1 426,92 m². Průměrná osvětlenost zóny je 41 lx. Činitel typu osvětlení je 1,7, ostatní činitele jsou 1,0.",
+    "renewables.pv": "no",
+    "renewables.other": "no",
+    "alternatives.options": "Využití ploché střechy pro výrobu elektřiny a snížení ztrát větráním.",
+    "alternatives.measures": "Navržena je fotovoltaika o výkonu 15 kWp a řízené větrání se zpětným získáváním tepla."
+  },
+  "schedule": {
+    "elements": [
+      {
+        "kind": "wall",
+        "orientation": "SE",
+        "area": 206.5,
+        "u": 0.278
+      },
+      {
+        "kind": "wall",
+        "orientation": "E",
+        "area": 75.1,
+        "u": 0.278
+      },
+      {
+        "kind": "wall",
+        "orientation": "NE",
+        "area": 102.7,
+        "u": 0.278
+      },
+      {
+        "kind": "wall",
+        "orientation": "N",
+        "area": 86.4,
+        "u": 0.278
+      },
+      {
+        "kind": "wall",
+        "orientation": "NW",
+        "area": 63.7,
+        "u": 0.278
+      },
+      {
+        "kind": "wall",
+        "orientation": "W",
+        "area": 168.7,
+        "u": 0.278
+      },
+      {
+        "kind": "wall",
+        "orientation": "SW",
+        "area": 76.4,
+        "u": 0.278
+      },
+      {
+        "kind": "wall",
+        "orientation": "SE",
+        "area": 5.1,
+        "u": 0.328
+      },
+      {
+        "kind": "wall",
+        "orientation": "E",
+        "area": 58.6,
+        "u": 0.328
+      },
+      {
+        "kind": "wall",
+        "orientation": "NE",
+        "area": 35.1,
+        "u": 0.328
+      },
+      {
+        "kind": "wall",
+        "orientation": "N",
+        "area": 20.1,
+        "u": 0.328
+      },
+      {
+        "kind": "wall",
+        "orientation": "NW",
+        "area": 88.3,
+        "u": 0.328
+      },
+      {
+        "kind": "wall",
+        "orientation": "SW",
+        "area": 32.9,
+        "u": 0.328
+      },
+      {
+        "kind": "wall",
+        "orientation": "S",
+        "area": 20.1,
+        "u": 0.328
+      },
+      {
+        "kind": "window",
+        "orientation": "SE",
+        "area": 87.2,
+        "u": 1.1
+      },
+      {
+        "kind": "window",
+        "orientation": "E",
+        "area": 22.0,
+        "u": 1.1
+      },
+      {
+        "kind": "window",
+        "orientation": "NE",
+        "area": 38.8,
+        "u": 1.1
+      },
+      {
+        "kind": "window",
+        "orientation": "N",
+        "area": 9.0,
+        "u": 1.3
+      },
+      {
+        "kind": "window",
+        "orientation": "NW",
+        "area": 17.5,
+        "u": 1.3
+      },
+      {
+        "kind": "window",
+        "orientation": "W",
+        "area": 69.5,
+        "u": 1.3
+      },
+      {
+        "kind": "window",
+        "orientation": "SW",
+        "area": 15.1,
+        "u": 1.3
+      },
+      {
+        "kind": "door",
+        "orientation": "NE",
+        "area": 4.2,
+        "u": 1.5
+      },
+      {
+        "kind": "roof",
+        "orientation": "horizontal",
+        "area": 597.7,
+        "u": 0.218
+      },
+      {
+        "kind": "ground",
+        "orientation": "horizontal",
+        "area": 597.7,
+        "u": 0.449
+      }
+    ],
+    "envelope_area": 2498.3,
+    "bridge_delta_u": 0.05,
+    "heating_generation_pct": 98.0,
+    "heating_distribution_pct": 87.0,
+    "heating_emission_pct": 88.0,
+    "dhw_generation_pct": 98.0,
+    "dhw_distribution_pct": 92.6,
+    "water_m3_year": 689.85,
+    "lit_area": 1426.92,
+    "illuminance_lx": 41.0,
+    "light_type_factor": 1.7,
+    "light_control_factor": 1.0,
+    "light_maintenance_factor": 1.0,
+    "light_daylight_factor": 1.0,
+    "carrier": "district_other",
+    "issues": []
+  },
+  "perimeter_m": 143.68749393543408,
+  "assumptions": {
+    "glazing_g": 0.6,
+    "glazed_fraction": 0.7,
+    "incidence_factor": 0.9,
+    "fixed_shading": 0.85,
+    "infiltration_ach": 0.1,
+    "clear_height_m": 2.62,
+    "soil_lambda": 2.0,
+    "soil_capacity": 2000000.0,
+    "heating_auxiliary_w": 50.0,
+    "hot_water_c": 55.0,
+    "cold_water_c": 10.0,
+    "lighting_w_m2_lx": 0.032,
+    "wall_capacity_j_m2k": 160000.0,
+    "roof_capacity_j_m2k": 160000.0,
+    "floor_capacity_j_m2k": 200000.0,
+    "wall_solar_absorptance": 0.6,
+    "roof_solar_absorptance": 0.7,
+    "wall_thickness_m": 0.425,
+    "air_furniture_capacity_j_m2k": 10000.0,
+    "lighting_gain_fraction": 1.0,
+    "albedo": 0.2
+  },
+  "options": {
+    "design_outdoor_c": -15.0,
+    "fan_sfp_each": 600.0,
+    "pv_tilt_deg": 30.0,
+    "pv_azimuth_deg": 180.0,
+    "pv_performance_ratio": 0.82,
+    "pv_kwp": 15,
+    "recovery": 0.75,
+    "illuminance_basis": "zone_average",
+    "reference_storage_l": 0.0,
+    "reference_pipe_length_m": 52.611123110151276,
+    "reference_dhw_basis": "Ekvivalentní délka podle souhrnné ztráty distribuce TV po odečtu modelované ztráty zásobníku.",
+    "room_takeoff": {
+      "floors": [
+        {
+          "storey": 1,
+          "rooms": 54,
+          "net_m2": 485.32,
+          "windowed_m2": 256.62,
+          "sources": [
+            "Půdorys 1. NP"
+          ]
+        },
+        {
+          "storey": 2,
+          "rooms": 55,
+          "net_m2": 480.95,
+          "windowed_m2": 286.9,
+          "sources": [
+            "Půdorys 2. NP"
+          ]
+        },
+        {
+          "storey": 3,
+          "rooms": 55,
+          "net_m2": 480.95,
+          "windowed_m2": 286.9,
+          "sources": [
+            "Půdorys 3. NP"
+          ]
+        }
+      ],
+      "net_floor_area_m2": 1447.22,
+      "windowed_floor_fraction": 0.5738035682204502,
+      "clear_height_m": 2.62,
+      "height_sources": [
+        "Řez budovou"
+      ]
+    },
+    "net_floor_area_m2": 1447.22,
+    "windowed_floor_fraction": 0.5738035682204502
+  },
+  "explicit_supplement": {
+    "heated_storeys": [
+      1,
+      2,
+      3
+    ],
+    "illuminance_basis": "zone_average",
+    "proposed_pv_kwp": 15,
+    "proposed_recovery": true
+  }
+}

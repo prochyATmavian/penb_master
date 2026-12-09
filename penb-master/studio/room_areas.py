@@ -1,6 +1,7 @@
 """Sum complete floor schedules once, preserving the locations of the original evidence."""
 
 import math
+import unicodedata
 from pydantic import BaseModel, ConfigDict, Field
 from typing import Literal
 
@@ -59,8 +60,11 @@ def from_drawings(pages, heated_storeys):
             floor = Floor.model_validate(raw)
             if floor.storey not in wanted:
                 continue
-            rooms = {r.label.strip(): r for r in floor.rooms}
-            if len(rooms) != len(floor.rooms):
+            # Different copies of the same table can vary in case, spaces and
+            # Unicode composition. Keep room numbers, accents and punctuation.
+            rooms = {unicodedata.normalize("NFC", " ".join(r.label.split()).casefold()): r
+                     for r in floor.rooms}
+            if "" in rooms or len(rooms) != len(floor.rooms):
                 return None
             sizes = {k: (r.area_m2, r.use == "shaft") for k, r in rooms.items()}
             windowed = {k for k, r in rooms.items() if r.use == "windowed"}

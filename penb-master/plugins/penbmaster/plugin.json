@@ -1,0 +1,22 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "penbmaster",
+  "version": "0.1.1",
+  "description": "Zpracuje podklady k PENB v Codexu a uloží výsledek do původního projektu PENBMaster.",
+  "author": { "name": "SUNIO" },
+  "homepage": "https://penb.sunio.cz/",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "PENBMaster",
+        "shortDescription": "Zpracování podkladů k PENB",
+        "longDescription": "Otevřete projekt v PENBMasteru a vyberte Zpracovat v Codexu. Plugin zpracuje podklady přidělené úlohy a předá výsledek do projektu.",
+        "developerName": "SUNIO",
+        "category": "Productivity",
+        "capabilities": ["Interactive"],
+        "logo": "./assets/mark.svg",
+        "composerIcon": "./assets/mark.svg"
+      }
+    }
+  }
+}
