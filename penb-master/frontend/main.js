@@ -1,0 +1,704 @@
+import { createApp, markRaw } from "vue";
+import { Specialist } from "./specialist.js?v=8";
+import { Catalogue, Pick, loadPresets, answerSpec } from "./catalogue.js?v=3";
+
+const steps = ["Podklady", "Dotazník", "Výpočet", "Výsledek"];
+const collections = {
+  plans: ["Výkresy a skeny", "plan"],
+  photos: ["Fotografie", "photo"],
+  documents: ["Dokumenty", "file"],
+  models: ["3D modely", "cube"],
+  images: ["Obrázky", "photo"],
+  notes: ["Popisy", "note"],
+};
+function category(file) {
+  if (["sketchup", "ifc"].includes(file.kind)) return "models";
+  if (file.kind === "floorplan" || file.studio_role === "section") return "plans";
+  if (file.kind === "photo" || file.studio_role === "photo") return "photos";
+  if (file.studio_role === "description") return "notes";
+  return /\.(jpe?g|png|heic|heif|webp)$/i.test(file.filename) ? "images" : "documents";
+}
+const projectDate = new Intl.DateTimeFormat("cs-CZ", { dateStyle: "medium", timeStyle: "short" });
+// When preparation fails, the server reopens the questionnaire for corrections.
+const stages = {
+  upload: [1, "Dokumentace budovy"],
+  analyzing: [1, "Rozbor dokumentace", "Probíhá čtení podkladů a vyhledávání údajů pro dotazník."],
+  analysis_failed: [1, "Dokumentace budovy"],
+  questions: [2, "Doplnění dotazníku", "Zkontrolujte převzaté hodnoty a doplňte chybějící údaje."],
+  preparing: [3, "Příprava zadání výpočtu", "Odpovědi a doložené údaje se převádějí do zadání pro výpočet."],
+  prepare_failed: [2, "Kontrola dotazníku", "Projděte hlášení z kontroly a upravte potřebné údaje."],
+  ready: [3, "Připraveno k výpočtu", "Zadání bylo ověřeno. Můžete spustit výpočet PENB."],
+  working_ready: [3, "Připraveno k hodinovému srovnání", "Zadání pracovní varianty je připravené k výpočtu."],
+  calculating: [3, "Probíhá výpočet", "Výpočtové jádro zpracovává zadání a sestavuje výstupy."],
+  calculate_failed: [3, "Výpočet přerušen", "Zkontrolujte hlášení výpočtu před dalším pokusem."],
+  working_calculate_failed: [3, "Srovnávací výpočet přerušen", "Zkontrolujte hlášení pracovní varianty před dalším pokusem."],
+  result: [4, "Výsledek výpočtu"],
+};
+const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
+const formatter = new Intl.NumberFormat("cs-CZ", { maximumFractionDigits: 2 });
+async function api(path, body) {
+  const options = { cache: "no-store" };
+  if (body !== undefined) {
+    options.method = "POST";
+    if (body instanceof FormData) {
+      options.body = body;
+    } else {
+      options.headers = { "Content-Type": "application/json" };
+      options.body = JSON.stringify(body);
+    }
+  }
+  const r = await fetch(path, options);
+  if (!r.ok) {
+    const d = await r.json().catch(() => ({}));
+    throw Error(
+      typeof d.detail === "string" ? d.detail : "Požadavek se nepodařilo dokončit (" + r.status + ").",
+    );
+  }
+  return r.json();
+}
+createApp({
+  provide(){return {openCatalogue:spec=>this.$refs.catalogue.show(spec)};},
+  components: {
+    Pick, Catalogue,
+    Specialist,
+    UiIcon: {
+      props: ["name"],
+      template: `<svg class="icon" aria-hidden="true" focusable="false"><use :href="'/assets/icons.svg?v=3#' + name"></use></svg>`,
+    },
+  },
+  data: () => ({
+    steps,
+    collections,
+    layout: "grid",
+    collection: "",
+    fileSearch: "",
+    failedPreviews: {},
+    noteOpen: false,
+    analyzedPages: {},
+    now: Date.now(),
+    clock: null,
+    doc: null,
+    phase: "upload",
+    remaining: null,
+    workingAvailable: false,
+    job: null,
+    aiOutput: null,
+    editor: null,
+    inspection: null,
+    inspecting: false,
+    manualSnapshot: "",
+    manualResult: false,
+    manualSaved: false,
+    manualError: "",
+    manualTimer: null,
+    newMode: "ai",
+    catalog: null,
+    modal: "",
+    error: "",
+    busy: false,
+    loading: true,
+    over: false,
+    description: "",
+    newName: "",
+    projectList: [],
+    form: null,
+    drafts: {},
+    dictating: false,
+    speech: !!Speech,
+    recognition: null,
+    timer: null,
+    sequence: 0,
+    accept: ".pdf,.docx,.txt,.md,.jpg,.jpeg,.png,.webp,.heic,.heif,.ifc,.skp,.skb",
+    fileLabels: {
+      "vypocet.json": "Hodinová bilance, reference a energetické třídy",
+      "vstupy.json": "Uzavřené vstupy výpočtu",
+      "calculation-annex.pdf": "Výpočtová příloha",
+      "pipeline-readiness.json": "Kontrola výpočtu",
+      "hodinovy-vypocet.json": "Hodinový výpočet a použité předpoklady",
+      "replay.zip": "Balíček pro opakování",
+    },
+  }),
+  computed: {
+    output() {
+      return this.editor ? (this.manualResult ? this.editor.output : null) : this.aiOutput;
+    },
+    manualDirty() {
+      return !!this.editor && JSON.stringify(this.editor.draft) !== this.manualSnapshot;
+    },
+    manualRunning() {
+      return ["running","queued"].includes(this.editor?.job?.status);
+    },
+    stage() {
+      const [number, title, description] = stages[this.phase];
+      return { number, title, description };
+    },
+    heading() {
+      if (this.output?.classified_draft) return "Návrh PENB";
+      if (this.output) return this.output.complete ? "Nepodepsaný PENB" : "Pracovní výsledek";
+      return this.stage.title;
+    },
+    completedSteps() {
+      return this.output ? steps.length : this.stage.number - 1;
+    },
+    statusLabel() {
+      if (this.editor) {
+        if (this.manualRunning) return "Probíhá výpočet";
+        if (this.manualResult) return "Výsledek ručního výpočtu";
+        return this.editor.native ? "Podrobné zadání specialisty" : "Souhrnný výpočet podle fasád";
+      }
+      if (this.cancelled) return this.phase === "analysis_failed" ? "Rozbor zastaven" : "Zpracování zastaveno";
+      if (this.failed) return "Vyžaduje pozornost";
+      if (!this.doc) return "Průkaz energetické náročnosti budovy";
+      if (this.running) return "Probíhá zpracování";
+      if (this.output?.classified_draft) return "K odborné kontrole";
+      if (this.output) return this.output.complete ? "Připraveno ke kontrole" : "Pracovní výsledek";
+      if (this.phase === "ready" || this.phase === "working_ready") return "Připraveno k výpočtu";
+      return "Rozpracováno";
+    },
+    cancelled() {
+      return this.failed && this.job?.status === "cancelled";
+    },
+    projectLocked() {
+      return this.busy || this.pending || this.dictating || !!this.description.trim() || this.manualRunning;
+    },
+    showAnalysis() {
+      return this.phase === "analyzing" || (this.phase === "analysis_failed" && !!this.job?.analysis?.total);
+    },
+    analysis() {
+      return this.showAnalysis ? this.job?.analysis : null;
+    },
+    elapsed() {
+      const start = Date.parse(this.job?.started || this.job?.created);
+      const end = this.phase === "analyzing" ? this.now : Date.parse(this.job?.finished);
+      if (!Number.isFinite(start) || !Number.isFinite(end)) return "—";
+      const seconds = Math.max(0, Math.floor((end - start) / 1000));
+      const minutes = Math.floor(seconds / 60);
+      const parts = [String(minutes % 60).padStart(2, "0"), String(seconds % 60).padStart(2, "0")];
+      if (minutes >= 60) parts.unshift(String(Math.floor(minutes / 60)));
+      return parts.join(":");
+    },
+    eta() {
+      if (!this.analysis?.eta_at) return "Zjišťuji rozsah…";
+      if (this.analysis.done === this.analysis.total) return "Dokončování…";
+      const seconds = Math.ceil(this.analysis.eta_at - this.now / 1000);
+      if (seconds <= 0) return "Upřesňuje se…";
+      return seconds < 60 ? "≈ " + Math.ceil(seconds / 5) * 5 + " s" : "≈ " + Math.ceil(seconds / 60) + " min";
+    },
+    documentRows() {
+      const previews = new Map((this.doc?.evidence || []).filter(f => f.sketch_original_id)
+        .map(f => [f.sketch_original_id, f]));
+      return this.originals.map(file => {
+        const counts = this.analysis?.files[file.id];
+        const done = counts?.done ?? this.analyzedPages[file.id] ?? 0;
+        const total = counts?.total ?? done;
+        const preview = file.kind === "sketchup";
+        const pages = total ? (preview ? "Náhled · " : "") + "strany " + done + "/" + total : "";
+        let state = "", label = "";
+        if (total && done === total) {
+          state = "complete";
+          label = preview ? "Náhled zpracován" : "Zpracováno";
+        } else if (counts?.failed && this.job?.status !== "cancelled") {
+          state = "failed";
+          label = "Chyba rozboru";
+        } else if (this.analysis && !counts) {
+          state = "archive";
+          label = preview ? "Pouze archiv" : "Mimo rozbor";
+        } else if (counts && this.failed) {
+          state = "waiting";
+          label = done ? "Částečně zpracováno" : "Nedokončeno";
+        } else if (counts?.active) {
+          state = "active";
+          label = "Zpracovává se";
+        } else if (this.phase === "analyzing") {
+          state = "waiting";
+          label = done ? "Čeká na další stranu" : "Ve frontě";
+        }
+        const image = file.preview ? file : previews.get(file.id);
+        const thumbnail = image && !this.failedPreviews[file.id] ? this.asset(image) + "/thumbnail" : null;
+        return {file, state, label, pages, thumbnail, category: category(file)};
+      });
+    },
+    fileCollections() {
+      const result = [];
+      for (const [id, [label, icon]] of Object.entries(collections)) {
+        const rows = this.documentRows.filter(row => row.category === id);
+        if (!rows.length) continue;
+        const cover = id === "plans" ? rows.findLast(row => row.thumbnail) : rows.find(row => row.thumbnail);
+        result.push({id, label, icon, count: rows.length, cover});
+      }
+      return result;
+    },
+    totalBytes() {
+      return this.originals.reduce((sum, file) => sum + file.bytes, 0);
+    },
+    visibleFiles() {
+      const query = this.fileSearch.trim().toLocaleLowerCase("cs");
+      return this.documentRows.filter(({file, category}) =>
+        (!this.collection || this.collection === category) && file.filename.toLocaleLowerCase("cs").includes(query));
+    },
+    folderView() {
+      return this.layout === "grid" && !this.collection && !this.fileSearch.trim() && this.fileCollections.length > 1;
+    },
+    uploadEnabled() {
+      return !this.busy && !this.dictating && (!!this.originals.length || !!this.description.trim());
+    },
+    emptyQuestions() {
+      return this.form?.questions.filter((q) => String(this.value(q)).trim() === "").length ?? 0;
+    },
+    pending() {
+      return (this.form && [...this.form.questions, ...this.form.known].some((q) => this.dirty(q))) || false;
+    },
+    groups() {
+      const groups = new Map();
+      for (const q of this.form?.questions || []) {
+        if (!groups.has(q.group_label)) groups.set(q.group_label, []);
+        groups.get(q.group_label).push(q);
+      }
+      return Array.from(groups);
+    },
+    originals() {
+      return (this.doc?.evidence || []).filter((f) => !f.sketch_original_id && !f.studio_answers);
+    },
+    running() {
+      return ["analyzing", "preparing", "calculating"].includes(this.phase);
+    },
+    failed() {
+      return this.phase.endsWith("_failed");
+    },
+    editable() {
+      return this.phase === "upload" || this.phase === "analysis_failed";
+    },
+  },
+  watch: {
+    phase(phase) {
+      clearInterval(this.clock);
+      this.now = Date.now();
+      if (phase === "analyzing") {
+        this.layout = "list";
+        this.showCollection("");
+        this.clock = setInterval(() => { this.now = Date.now(); }, 1000);
+      }
+    },
+  },
+  async mounted() {
+    window.addEventListener("beforeunload", this.protectDraft);
+    await this.loadWorkspace();
+  },
+  beforeUnmount() {
+    clearInterval(this.clock);
+    clearTimeout(this.timer);
+    clearTimeout(this.manualTimer);
+    window.removeEventListener("beforeunload", this.protectDraft);
+    this.recognition?.stop();
+  },
+  methods: {
+    answerCatalogue(q){
+      const heat=[...this.form.known,...this.form.questions].find(f=>f.key==="heating.kind");
+      return answerSpec(q,{"heating.kind":heat&&this.value(heat)},this.value(q),x=>{this.drafts[q.key]=String(x);});
+    },
+    protectDraft(event) {
+      if (this.manualDirty) { event.preventDefault(); event.returnValue = ""; }
+    },
+    setEditor(model, showResult = false) {
+      this.inspection = null;
+      clearTimeout(this.manualTimer);
+      this.editor = model;
+      this.manualError = "";
+      this.manualResult = showResult && !!model?.output;
+      this.manualSnapshot = model ? JSON.stringify(model.draft) : "";
+      if (this.manualRunning) {
+        const id = this.doc.id;
+        this.manualTimer = setTimeout(async () => {
+          if (id !== this.doc?.id || !this.manualRunning) return;
+          try {
+            const next = await api(this.path("manual?own="+model.own));
+            if (id === this.doc?.id && this.manualRunning) this.setEditor(next, true);
+          } catch (e) {
+            this.error = e.message;
+          }
+        }, 1600);
+      }
+    },
+    async loadEditor(own = false, result = false) {
+      this.setEditor(await api(this.path("manual?own="+own)), result);
+      this.remember();
+    },
+    async saveEditor(calculate = false) {
+      const m = this.editor;
+      if (!m || this.manualRunning) return;
+      const next = await api(this.path("manual?calculate="+calculate), {
+        ...m.draft, revision:m.revision, token:m.token, own:m.own,
+      });
+      this.setEditor(next, calculate);
+      this.manualSaved = true;
+    },
+    closeInspection(){
+      this.inspection=null;
+      this.remember();
+    },
+    async inspectInputs(original=false){
+      await this.manualWork(async()=>{
+        const m=this.editor;
+        this.inspecting=true;
+        try {
+          this.inspection=markRaw(original?await api(this.path("manual/prepared")):
+            await api(this.path("manual?preview=true"),{
+              ...m.draft, revision:m.revision,token:m.token,own:m.own,
+            }));
+          this.remember();
+          this.$nextTick(()=>document.querySelector(".specialist")?.scrollIntoView({block:"start"}));
+        } finally {
+          this.inspecting=false;
+        }
+      });
+    },
+    async openInputs(){
+      await this.switchMode(true);
+      if(!this.editor || this.manualRunning)return;
+      await this.inspectInputs(true);
+    },
+    async manualWork(fn) {
+      if (this.busy) return;
+      this.busy = true;
+      this.manualError = "";
+      try { await fn(); }
+      catch(e) {
+        this.manualError = e.message;
+        this.$nextTick(() => document.querySelector(".specialist .notice")?.scrollIntoView({block:"center"}));
+      } finally { this.busy = false; }
+    },
+    async switchVariant(own) {
+      await this.manualWork(async () => {
+        if (this.manualDirty) await this.saveEditor();
+        await this.loadEditor(own);
+      });
+    },
+    async switchMode(manual) {
+      if (manual === !!this.editor || this.running || this.manualRunning) return;
+      if (!this.doc) {
+        this.showDialog("new");
+        this.newMode = "manual";
+        return;
+      }
+      await this.work(async () => {
+        if (manual) {
+          if (this.pending) await this.persistAnswers();
+          await this.loadEditor();
+        } else {
+          if (this.manualDirty) await this.saveEditor();
+          this.setEditor(null);
+          this.remember();
+          await this.refresh();
+        }
+      });
+    },
+    showCollection(id) {
+      this.fileSearch = "";
+      this.collection = id;
+    },
+    projectInfo(project) {
+      if (project.manual_status && this.projectMode(project.id)!=="ai") {
+        const status = {draft:"Rozpracováno", complete:"Výsledek výpočtu", queued:"Čeká na výpočet", running:"Probíhá výpočet"};
+        return ["Ručně",status[project.manual_status] || "Výpočet přerušen",projectDate.format(new Date(project.manual_saved_at))].join(" · ");
+      }
+      const label = project.cancelled ? "Zastaveno" :
+        project.phase === "analysis_failed" ? "Rozbor přerušen" : stages[project.phase]?.[1];
+      return [label, project.processed_at && projectDate.format(new Date(project.processed_at))].filter(Boolean).join(" · ");
+    },
+    fileCount(n) {
+      return n + (n === 1 ? " soubor" : n >= 2 && n <= 4 ? " soubory" : " souborů");
+    },
+    answered(qs) {
+      return qs.filter(q => String(this.value(q)).trim() !== "").length;
+    },
+    nextQuestion() {
+      const missing = this.form.questions.find(q => !String(this.value(q)).trim());
+      const field = missing && document.getElementById(missing.key);
+      if (!field) return;
+      field.closest(".qgroup").open = true;
+      field.focus({preventScroll: true});
+      field.scrollIntoView({block: "center"});
+    },
+    async loadWorkspace() {
+      this.loading = true;
+      try {
+        this.catalog = await api("/studio/catalog");
+        loadPresets(this.catalog.presets);
+        this.projectList = await api("/studio/projects");
+        const wanted =
+          new URL(location.href).searchParams.get("projekt") || localStorage.getItem("penb-studio-project");
+        if (this.projectList.some((p) => p.id === wanted)) {
+          await this.choose(wanted, new URL(location.href).searchParams.get("rezim"));
+        }
+      } catch (e) {
+        this.error = e.message;
+      } finally {
+        this.loading = false;
+      }
+    },
+    async retryLoad() {
+      this.error = "";
+      if (this.manualRunning) return this.loadEditor(this.editor.own, true);
+      if (this.doc && this.catalog) await this.refresh();
+      else await this.loadWorkspace();
+    },
+    fmt(v) {
+      return v == null ? "—" : formatter.format(v);
+    },
+    size(n) {
+      return n > 1048576 ? this.fmt(n / 1048576) + " MB" : Math.ceil(n / 1024) + " kB";
+    },
+    path(action = "") {
+      return "/studio/projects/" + this.doc.id + (action ? "/" + action : "");
+    },
+    asset(f) {
+      return "/api/projects/" + this.doc.id + "/assets/" + f.id;
+    },
+    download(name) {
+      if (this.editor) return this.path("manual/download/"+name+"?own="+this.editor.own+"&run="+this.editor.job.id);
+      return this.path("download/" + name);
+    },
+    async refresh() {
+      if (!this.doc) return;
+      clearTimeout(this.timer);
+      const id = this.doc.id;
+      const seq = ++this.sequence;
+      try {
+        const d = await api("/studio/projects/" + id);
+        if (seq !== this.sequence || id !== this.doc?.id) return;
+        const changed = this.phase !== d.phase;
+        this.doc = d.doc;
+        this.phase = d.phase;
+
+        this.job = d.job;
+        this.analyzedPages = d.analyzed_pages || {};
+        this.aiOutput = d.output;
+        this.manualSaved = !!d.manual_saved;
+        this.remaining = d.remaining;
+        this.form = d.form || null;
+        this.workingAvailable = !!d.working_available;
+        if (changed) {
+          this.drafts = {};
+        }
+        if (this.running) this.timer = setTimeout(() => this.refresh(), 3200);
+      } catch (e) {
+        if (seq === this.sequence) {
+          this.error = e.message;
+          if (this.running) this.timer = setTimeout(() => this.refresh(), 6000);
+        }
+      }
+    },
+    async work(fn) {
+      if (this.busy) return;
+      this.error = "";
+      this.busy = true;
+      try {
+        await fn();
+      } catch (e) {
+        this.error = e.message;
+        await this.refresh();
+      } finally {
+        this.busy = false;
+      }
+    },
+    async ensure(name = "Nová budova") {
+      if (!this.doc) {
+        this.doc = await api("/studio/projects", { name });
+        this.remember();
+      }
+    },
+    remember() {
+      localStorage.setItem("penb-studio-project", this.doc.id);
+      const mode = this.editor ? (this.editor.own ? "vlastni" : "rucni") : "ai";
+      localStorage.setItem("penb-mode-"+this.doc.id, mode);
+      history.replaceState(null, "", "?projekt=" + this.doc.id + (this.editor ? "&rezim="+(this.inspection?.original?"vstupy":mode) : ""));
+    },
+    projectMode(id) {
+      const p = this.projectList.find(p=>p.id===id);
+      return localStorage.getItem("penb-mode-"+id) || (p?.manual_status ? (p.manual_own ? "vlastni" : "rucni") : "ai");
+    },
+    async choose(id, mode = null) {
+      const wanted = mode || this.projectMode(id);
+      this.loading = true;
+      this.recognition?.stop();
+      clearTimeout(this.timer);
+      this.sequence++;
+      this.drafts = {};
+      this.form = null;
+      this.error = "";
+      this.description = "";
+      this.noteOpen = false;
+      this.layout = "grid";
+      this.failedPreviews = {};
+      this.showCollection("");
+      this.analyzedPages = {};
+      this.aiOutput = null;
+      this.setEditor(null);
+      this.job = null;
+      this.workingAvailable = false;
+      this.doc = { id };
+      this.phase = "upload";
+
+      this.remember();
+      this.$refs.dialog?.close();
+      await this.refresh();
+      this.loading = false;
+      if (!this.running && !this.error && wanted==="vstupy" && (this.stage.number===3||this.aiOutput)) {
+        await this.openInputs();
+        return;
+      }
+      if (!this.running && !this.error && ["rucni","vlastni"].includes(wanted)) {
+        await this.loadEditor(wanted === "vlastni", true);
+      }
+    },
+    async showDialog(name) {
+      if (name === "new") {
+        this.newMode = this.editor ? "manual" : "ai";
+        if (this.manualDirty) {
+          await this.work(() => this.saveEditor());
+          if (this.manualDirty) return;
+        }
+      }
+      this.modal = name;
+      if (!this.$refs.dialog.open) this.$refs.dialog.showModal();
+      if (name === "new") this.$nextTick(() => this.$refs.newNameInput?.focus());
+    },
+    onBackdrop(e) {
+      if (e.target === this.$refs.dialog) {
+        const r = e.target.getBoundingClientRect();
+        if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
+          this.$refs.dialog.close();
+      }
+    },
+    async openProjects() {
+      if (this.projectLocked) return;
+      await this.work(async () => {
+        if (this.manualDirty) await this.saveEditor();
+        this.projectList = await api("/studio/projects");
+        this.showDialog("projects");
+      });
+    },
+    async createNamed() {
+      if (!this.newName.trim()) return;
+      await this.work(async () => {
+        const p = await api("/studio/projects", { name: this.newName.trim() });
+        this.newName = "";
+        await this.choose(p.id, this.newMode === "manual" ? "vlastni" : "ai");
+      });
+    },
+    async useSample() {
+      await this.work(async () => {
+        await this.ensure();
+        await api(this.path("sample"), { revision: this.doc.revision });
+        await this.refresh();
+      });
+    },
+    async selectFiles(e) {
+      const files = [...e.target.files];
+      e.target.value = "";
+      await this.upload(files);
+    },
+    async drop(e) {
+      this.over = false;
+      await this.upload([...e.dataTransfer.files]);
+    },
+    async upload(files) {
+      if (!files.length || !this.editable) return;
+      await this.work(async () => {
+        await this.ensure();
+        const f = new FormData();
+        for (const file of files) f.append("files", file);
+        f.append("role", "document");
+        f.append("revision", this.doc.revision);
+        this.doc = await api(this.path("files"), f);
+        this.showCollection("");
+        await this.refresh();
+      });
+    },
+    async persistNote() {
+      await this.ensure();
+      this.doc = await api(this.path("note"), { revision: this.doc.revision, text: this.description });
+      this.description = "";
+      this.noteOpen = false;
+    },
+    async saveNote() {
+      await this.work(async () => {
+        await this.persistNote();
+        await this.refresh();
+      });
+    },
+    dictate() {
+      if (this.dictating) {
+        this.recognition.stop();
+        return;
+      }
+      const r = new Speech();
+      r.lang = "cs-CZ";
+      r.continuous = true;
+      r.interimResults = false;
+      r.onresult = (e) => {
+        for (let i = e.resultIndex; i < e.results.length; i++)
+          if (e.results[i].isFinal)
+            this.description += (this.description ? " " : "") + e.results[i][0].transcript;
+      };
+      r.onend = () => {
+        this.dictating = false;
+      };
+      r.onerror = (e) => {
+        this.error = "Diktování se nepodařilo spustit (" + e.error + "). Popis můžete napsat.";
+      };
+      this.recognition = r;
+      try {
+        r.start();
+        this.dictating = true;
+      } catch (e) {
+        this.error = e.message;
+      }
+    },
+    async act(action) {
+      await this.work(async () => {
+        if (action === "analyze" && this.description.trim()) await this.persistNote();
+        if (["prepare", "working-prepare"].includes(action) && this.pending) {
+          await this.persistAnswers();
+          if (this.remaining || this.pending) return;
+        }
+        await api(this.path(action), { revision: this.doc.revision, token: this.form?.token });
+        await this.refresh();
+      });
+    },
+    value(q) {
+      return this.drafts[q.key] ?? q.answer ?? "";
+    },
+    dirty(q) {
+      return String(this.value(q)) !== String(q.answer ?? "");
+    },
+    pretty(q, value) {
+      return q.choices?.[value] ?? value;
+    },
+    sourceLink(o) {
+      return this.asset({ id: o.asset_id }) + "#page=" + o.page;
+    },
+    async persistAnswers(only) {
+      const submitted = {};
+      for (const row of [...this.form.questions, ...this.form.known]) {
+        if ((!only || row.key === only.key) && this.dirty(row)) submitted[row.key] = this.value(row);
+      }
+      if (!Object.keys(submitted).length) return;
+      const state = await api(this.path("answers"), {
+        revision: this.doc.revision,
+        token: this.form.token,
+        values: submitted,
+      });
+      this.form = state.form;
+      this.remaining = state.remaining;
+      this.workingAvailable = !!state.working_available;
+      const active = new Set([...state.form.questions, ...state.form.known].map((row) => row.key));
+      for (const key of Object.keys(this.drafts)) {
+        if (!active.has(key) || this.drafts[key] === submitted[key]) delete this.drafts[key];
+      }
+    },
+    async saveAnswer(q) {
+      await this.work(() => this.persistAnswers(q));
+    },
+  },
+}).mount("#app");

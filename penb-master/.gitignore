@@ -1,0 +1,19 @@
+/runtime/
+__pycache__/
+.pytest_cache/
+.DS_Store
+.ruff_cache/
+/testovac* vzorek/
+/overeni/*
+!/overeni/deksoft/
+!/overeni/trebonska-672/
+/overeni/*/*
+!/overeni/*/*.py
+.env
+.env.*
+.venv/
+*.sqlite*
+*.db
+*.pem
+*.key
+*.log

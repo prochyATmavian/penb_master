@@ -1,3 +1,14 @@
+# PENB master
+
+[Webová aplikace PENB master](penb-master/README.md) nabízí ruční zadání i zpracování dokumentace pomocí AI. Využívá výpočtové jádro v `backend/` a samostatné místní úložiště.
+
+```sh
+./setup.sh
+./penb-master/start.sh
+```
+
+Aplikace je dostupná na [127.0.0.1:8788](http://127.0.0.1:8788). Původní aplikaci RE:BUILD lze nadále spustit příkazem `./start.sh`.
+
 # RE:BUILD — lokální MVP
 
 > Git historie začíná tematickým importem 2. 12. 2026; původ a rozsah popisuje [REPOSITORY_IMPORT.md](REPOSITORY_IMPORT.md).

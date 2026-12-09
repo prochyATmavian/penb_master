@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 196" fill="none" stroke="#C1E4FF" stroke-linejoin="round" stroke-width=".92">
+  <defs>
+    <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M0 28V0h28" opacity=".29" stroke-width=".65"/>
+    </pattern>
+    <pattern id="hatch" width="4" height="4" patternUnits="userSpaceOnUse">
+      <path d="M0 4 4 0" opacity=".5" stroke-width=".55"/>
+    </pattern>
+    <g id="window">
+      <path d="M0 0h38v29H0zM2.5 2h33.5v26H2.5zM14 2v26m2-26v26M0 29l2.5-2" />
+      <path d="M25 14l6-6m-7 11 8-8" opacity=".45"/>
+    </g>
+    <g id="rail">
+      <path d="M0 0h82v17H0ZM0 2h82M6 2v15m7-15v15m7-15v15m7-15v15m7-15v15m7-15v15m7-15v15m7-15v15m7-15v15m7-15v15m7-15v15" stroke-width=".8"/>
+    </g>
+    <g id="balcony">
+      <path d="M4 3h70v37H4ZM7 5h64v34H7zM22 5v34m2-34v34M50 5v34m2-34v34"/>
+      <path d="M-1 35h81v5H-1zM-1 35l-14 8h81l14-8m-14 8v5l14-8m-95 3v5h81" fill="#2C69CF"/>
+      <use href="#rail" x="-15" y="26"/>
+      <path d="m67 26 13-7v16m-95-9 14-7v16"/>
+    </g>
+    <g id="front-floor">
+      <path d="M0 0h278M0 40h278M0 44h278" />
+      <path d="M0 40h278v4H0z" fill="url(#hatch)"/>
+      <use href="#window" x="9" y="6"/>
+      <use href="#balcony" x="66"/>
+      <use href="#window" x="159" y="6"/>
+      <use href="#window" x="227" y="6"/>
+    </g>
+    <g id="side-floor">
+      <path d="M0 0h198M0 40h198M0 44h198"/>
+      <use href="#window" x="14" y="6"/>
+      <use href="#window" x="72" y="6"/>
+      <path d="M136 4h49v35h-49zM139 6h44v32h-44zM150 6v32m2-32v32m14-32v32M132 20h57v20h-57zM142 20v20m10-20v20m10-20v20m10-20v20m10-20v20M134 22h54"/>
+    </g>
+    <g id="axis">
+      <path d="M0 0v214" stroke-dasharray="16 4 2 4"/>
+      <path d="m-4 12 8-8m-4 8v-8"/>
+    </g>
+  </defs>
+  <path stroke="none" fill="url(#grid)" d="M0 0h640v196H0z"/>
+  <g opacity=".38" stroke-width=".76">
+    <path d="M0 109 512-8M30 127 570 3M5 176 562 49M240-14l435 148M205 22l446 151M164 125l283-65 198 68M52 157v-48l95-23v93m-95-63 95-23M64 194v-73l72-17v90M47 135l102-24m-102 44 102-23m-102 43 102-23m-102 44 102-23"/>
+    <use href="#axis" x="147" y="23"/><use href="#axis" x="261" y="-2"/>
+    <use href="#axis" x="399" y="-10"/><use href="#axis" x="607" y="22"/>
+    <path d="M71 69 380-2M87 63l-8 9m74-25-8 9m96-27-8 8m64-21-8 9M78 40v70m75-81v44m88-64v53M402 2l247 84m-190-68-8 9m80 16-8 9m67 10-8 8M104 0v194m481-194v194M33 95h574M48 143h587" stroke-width=".7"/>
+    <path d="M6 187 38 181v-52l28-7v63m482-83 39-9 60 17v106M596 119l48 16m-48 18 48 16"/>
+  </g>
+  <g opacity=".89">
+    <g transform="matrix(1 -.23 0 1 118 105)">
+      <path d="M0 159V-7h278v168" fill="#326ED0" fill-opacity=".26"/>
+      <path d="M-5-7h288v5H-5zM0-2v181M278-2v180M55 0v164m96-164v160m54-160v170m12-170v174"/>
+      <use href="#front-floor"/><use href="#front-floor" y="44"/>
+      <use href="#front-floor" y="88"/><use href="#front-floor" y="132"/>
+      <path d="M69-7v-16h120v16m-114-2v-11h108v11M189-23l24 15M81-23v-6h10v6m48 0v-12h6v12m16 0v-7h6v7"/>
+    </g>
+    <g transform="matrix(1 .34 0 1 396 41)">
+      <path d="M0 168V-7h198v160" fill="#123E92" fill-opacity=".48"/>
+      <path d="M0-7h203v5H0zM0-2v168M198-2v180M61 0v160m62-160v170m7-170v170"/>
+      <use href="#side-floor"/><use href="#side-floor" y="44"/>
+      <use href="#side-floor" y="88"/><use href="#side-floor" y="132"/>
+    </g>
+    <path d="M344 46v-13l32-8 42 14v4M345 35l31-7 37 12M375 26v13M396 25v184M105 100l291-67 210 72"/>
+  </g>
+  <g stroke-width=".7" opacity=".62">
+    <path d="M81 86v125m-9-112h38m-38 44h38m-38 44h38m-32-85 7-7m-7 51 7-7m-7 51 7-7M616 72v137m-11-97h22m-22 44h22m-15-40 8-8m-8 52 8-8"/>
+    <path d="M39 184 640 46M80 9h518M374 0v196M117 25v171" stroke-dasharray="28 4 2 4" opacity=".54"/>
+  </g>
+</svg>

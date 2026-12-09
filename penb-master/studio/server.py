@@ -1,0 +1,846 @@
+"""Local HTTP interface and deterministic PENB project lifecycle."""
+
+import asyncio
+import fcntl
+import hashlib
+import io
+import json
+import threading
+import os
+from contextlib import asynccontextmanager
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.responses import FileResponse, JSONResponse, Response
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+from pydantic_core import to_json
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+from . import agent, comparison, contract, evidence, facades, manual, mapping, records, room_areas, parts
+from .engine import DATA, ENGINE, ROOT, native, penb, penb_pipeline, source_data, store
+from .catalogue import catalogue
+
+ACTIVE = {"running", "queued"}
+ANALYSIS = "studio-analysis"
+PREPARE = "studio-prepare"
+CALC = "penb-pipeline"
+WORK_MAP = "studio-working-map"
+WORK_CALC = "studio-working-calc"
+FACADE_CALC = "studio-facades-calc"
+JOB_KINDS = (ANALYSIS, PREPARE, CALC, WORK_MAP, WORK_CALC, FACADE_CALC)
+preview_slots = threading.BoundedSemaphore(2)
+UI = ROOT / "frontend"
+WEB = ENGINE / "web"
+
+
+@asynccontextmanager
+async def lifespan(app):
+    DATA.mkdir(parents=True, exist_ok=True)
+    with (DATA / "server.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        store.init()
+        with store.connect() as db:
+            db.execute("CREATE TABLE IF NOT EXISTS studio_samples(project_id TEXT PRIMARY KEY)")
+        app.state.locks = {}
+        yield
+        for doc in store.list_projects():
+            job = latest(doc["id"])
+            if job and job["status"] in ACTIVE and job["kind"] in (ANALYSIS, PREPARE, WORK_MAP):
+                agent.stop(job["id"])
+
+
+app = FastAPI(title="PENB master", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
+app.add_exception_handler(ValueError, native.invalid)
+app.add_exception_handler(KeyError, native.missing)
+
+
+def latest(pid):
+    return next(
+        (
+            j
+            for j in store.jobs(pid, omit_penb_results=True)
+            if j["kind"] in JOB_KINDS
+        ),
+        None,
+    )
+
+
+def phase(j):
+    if not j:
+        return "upload"
+    kind, status = j["kind"], j["status"]
+    if status in ACTIVE:
+        return {
+            ANALYSIS: "analyzing",
+            PREPARE: "preparing",
+            CALC: "calculating",
+            FACADE_CALC: "calculating",
+            WORK_MAP: "preparing",
+            WORK_CALC: "calculating",
+        }[kind]
+    if status != "complete":
+        return {
+            ANALYSIS: "analysis_failed",
+            PREPARE: "prepare_failed",
+            CALC: "calculate_failed",
+            FACADE_CALC: "calculate_failed",
+            WORK_MAP: "prepare_failed",
+            WORK_CALC: "working_calculate_failed",
+        }[kind]
+    return {
+        ANALYSIS: "questions",
+        PREPARE: "ready",
+        CALC: "result",
+        FACADE_CALC: "result",
+        WORK_MAP: "working_ready",
+        WORK_CALC: "result",
+    }[kind]
+
+
+def require_phase(pid, *allowed):
+    job = latest(pid)
+    if phase(job) not in allowed:
+        raise HTTPException(409, "Tento krok již není aktuální. Obnovte stav projektu.")
+    return job
+
+
+@app.middleware("http")
+async def local_writes(request, next_handler):
+    origin = request.headers.get("origin")
+    if origin and origin != str(request.base_url).rstrip("/"):
+        return JSONResponse({"detail": "Cizí původ požadavku."}, status_code=403)
+    if request.headers.get("sec-fetch-site") == "cross-site" and request.method != "GET":
+        return JSONResponse({"detail": "Cizí původ požadavku."}, status_code=403)
+    size = request.headers.get("content-length", "0")
+    if not size.isdigit() or int(size) > 500 * 1024**2:
+        return JSONResponse({"detail": "Příliš velká dávka souborů."}, status_code=413)
+    parts = request.url.path.strip("/").split("/")
+    if (
+        request.method == "POST"
+        and len(parts) > 2
+        and parts[:2] in (["api", "projects"], ["studio", "projects"])
+    ):
+        pid = parts[2]
+        lock = app.state.locks.setdefault(pid, asyncio.Lock())
+        async with lock:
+            with store.connect() as db:
+                running = db.execute(
+                    "SELECT 1 FROM jobs WHERE project_id=? AND json_extract(document,'$.kind')=? "
+                    "AND json_extract(document,'$.status') IN ('queued','running') LIMIT 1", (pid, manual.KIND)
+                ).fetchone()
+            if running:
+                return JSONResponse({"detail": "Počkejte na dokončení ručního výpočtu."}, status_code=409)
+            return await next_handler(request)
+    return await next_handler(request)
+
+
+class NewProject(BaseModel):
+    name: str = Field(default="Nová budova", min_length=1, max_length=160)
+
+
+class Revision(BaseModel):
+    revision: int = Field(ge=0)
+
+
+class Submit(Revision):
+    token: str | None = None
+
+
+class Calculate(Revision):
+    drawings: room_areas.ReviewedDrawings | None = None
+
+
+class Note(Revision):
+    text: str = Field(min_length=1, max_length=100000)
+
+
+def current(pid, revision):
+    return native.completion_revision(pid, revision)
+
+
+def is_sample(pid):
+    with store.connect() as db:
+        return bool(db.execute("SELECT 1 FROM studio_samples WHERE project_id=?", (pid,)).fetchone())
+
+
+def project_view(doc):
+    return dict(
+        id=doc.id,
+        name=doc.name,
+        revision=doc.revision,
+        evidence=[
+            {
+                k: a.get(k)
+                for k in (
+                    "id",
+                    "filename",
+                    "pages",
+                    "bytes",
+                    "studio_role",
+                    "kind",
+                    "preview",
+                    "note",
+                    "sketch_original_id",
+                    "studio_answers",
+                )
+            }
+            for a in doc.evidence
+        ],
+    )
+
+
+def reference_available(pid):
+    return (
+        is_sample(pid)
+        and evidence.REFERENCE.is_file()
+        and hashlib.sha256(evidence.REFERENCE.read_bytes()).hexdigest()
+        == "48fbdd40f85d57144e73c4f97475b0dbf35da60049bff44b0fcc4001bb1cafb5"
+    )
+
+
+# Sections A and I of the pinned sample. The latter prints indicators to two decimal places.
+METRICS = (
+    ("Energeticky vztažná plocha", "m²", 1783.7),
+    ("Celková dodaná energie", "kWh/(m²·rok)", 102.27),
+    ("Neobnovitelná primární energie", "kWh/(m²·rok)", 138.85),
+)
+
+
+def metric_rows(values, reference):
+    rows = []
+    for (label, unit, target), value in zip(METRICS, values, strict=True):
+        row = dict(label=label, unit=unit, value=value)
+        if reference:
+            row["reference"] = target
+        rows.append(row)
+    return rows
+
+
+def classified_rows(result, baseline):
+    rows = metric_rows((result["area"], result["delivered_per_m2"], result["primary_per_m2"]), baseline)
+    classes = result["classifications"]
+    for row, key, target in zip(rows[1:], ("delivered", "nonrenewable_primary"), ("C", "D"), strict=True):
+        row["grade"] = classes[key]["energy_class"]
+        if baseline:
+            row["specialist_grade"] = target
+    additions = [
+        (
+            "Potřeba tepla na vytápění",
+            "kWh/(m²·rok)",
+            result["annual_heating_need_kwh"] / result["area"],
+            None,
+            52.0,
+            None,
+        ),
+        ("Průměrný součinitel prostupu tepla", "W/(m²·K)", result["mean_u"], "mean_u", 0.40, "D"),
+        ("Vytápění", "kWh/(m²·rok)", classes["heating"]["actual"], "heating", 69.5, "C"),
+        ("Příprava teplé vody", "kWh/(m²·rok)", classes["dhw"]["actual"], "dhw", 25.6, "C"),
+        ("Osvětlení", "kWh/(m²·rok)", classes["lighting"]["actual"], "lighting", 7.21, "C"),
+    ]
+    for label, unit, value, key, target, grade in additions:
+        row = dict(label=label, unit=unit, value=value, grade=classes[key]["energy_class"] if key else None)
+        if baseline:
+            row.update(reference=target, specialist_grade=grade)
+        rows.append(row)
+    options=result.get("options",{})
+    for key,label,enabled in (
+        ("ventilation","Nucené větrání",options.get("vent_mode","natural")!="natural"),
+        ("cooling","Chlazení",options.get("cooling_mode")=="yes"),
+    ):
+        if enabled:
+            rows.append(dict(label=label,unit="kWh/(m²·rok)",value=classes[key]["actual"],grade=classes[key]["energy_class"]))
+    if options.get("pv_mode")=="yes":
+        for key,label in (("pv_kwh","Výroba FVE"),("onsite_regulated_kwh","Využití FVE v technických systémech"),
+                          ("export_kwh","Přetoky FVE"),("battery_discharge_kwh","Energie dodaná z baterie")):
+            if key!="battery_discharge_kwh" or options.get("battery_mode")=="yes":
+                rows.append(dict(label=label,unit="kWh/rok",value=result["electricity_balance_kwh"][key]))
+    return rows
+
+
+def results(doc, job):
+    if job["kind"] == FACADE_CALC:
+        folder = records.directory(doc.id) / "facades" / job["id"]
+        manifest = job["result"]["hashes"]
+        if doc.revision != job["revision"] or any(
+            hashlib.sha256((folder / name).read_bytes()).hexdigest() != digest
+            for name, digest in manifest.items()
+        ):
+            raise ValueError("Otisk nebo revize průkazu nesouhlasí.")
+        result = records.read(folder / "vypocet.json")
+        baseline = reference_available(doc.id)
+        return dict(
+            complete=False,
+            classified_draft=True,
+            protocol_sections=list("ABCDEFGHIJK"),
+            signed=False,
+            issued=False,
+            energy_class=result["energy_class"],
+            specialist_class="D" if baseline else None,
+            rows=classified_rows(result, baseline),
+            update_available=result["model_sha256"] != facades.IMPLEMENTATION_SHA,
+            files=list(manifest),
+            reference_available=baseline,
+            blockers=[],
+        )
+    if job["kind"] == WORK_CALC:
+        folder = records.directory(doc.id) / "working" / job["id"]
+        manifest = job["result"]["hashes"]
+        if doc.revision != job["revision"] or any(
+            hashlib.sha256((folder / name).read_bytes()).hexdigest() != digest
+            for name, digest in manifest.items()
+        ):
+            raise ValueError("Otisk nebo revize pracovního výpočtu nesouhlasí.")
+        ledger = records.read(folder / "hodinovy-vypocet.json")
+        baseline = reference_available(doc.id)
+        rows = metric_rows((ledger["area"], ledger["delivered_per_m2"], ledger["primary_per_m2"]), baseline)
+        return dict(
+            complete=False,
+            working_comparison=True,
+            rows=rows,
+            files=list(manifest),
+            reference_available=baseline,
+            blockers=[
+                dict(
+                    reason="Srovnávací model používá uvedené předpoklady a počítá pouze hodnocenou budovu. Třída vyžaduje samostatný výpočet referenční budovy."
+                )
+            ],
+        )
+    folder = DATA / "penb-pipeline" / doc.id / job["id"]
+    review = json.loads((folder / "pipeline-readiness.json").read_text())
+    manifest = json.loads((folder / "manifest.json").read_text())
+    digest = manifest["files"].get("penb.pdf")
+    if (
+        not digest
+        or hashlib.sha256((folder / "penb.pdf").read_bytes()).hexdigest() != digest
+        or doc.revision != job["revision"]
+    ):
+        raise ValueError("Výstup nemá platný otisk nebo nepatří aktuální revizi.")
+    complete = bool(
+        review["can_generate_complete_unsigned_penb"]
+        and review["rendered_current_template_verified"]
+        and review["status"] == "complete_unsigned_for_specialist_review"
+        and review.get("current_template_pdf_sha256") == digest
+    )
+    protocol = json.loads((folder / "protocol-data.json").read_text())
+    area = protocol["geometry"]["energy_reference_area_m2"]
+
+    def per_area(book):
+        return sum(sum(row.values()) for row in book.values()) / area if book is not None and area else None
+
+    metrics = [
+        area,
+        per_area(protocol["annual_delivered_by_carrier_and_use_kwh"]),
+        per_area(
+            protocol.get(
+                "annual_net_primary_by_carrier_and_use_kwh",
+                protocol["annual_primary_by_carrier_and_use_kwh"],
+            )
+        ),
+    ]
+    baseline = reference_available(doc.id)
+    rows = metric_rows(metrics, baseline)
+    return dict(
+        complete=complete,
+        rows=rows,
+        blockers=review["blockers"],
+        reference_available=baseline,
+        files=[
+            n
+            for n in ("penb.pdf", "calculation-annex.pdf", "pipeline-readiness.json", "replay.zip")
+            if (folder / n).is_file()
+        ],
+    )
+
+
+@app.get("/studio/catalog")
+def catalog():
+    return dict(
+        groups=[
+            dict(
+                key=r[0],
+                label=r[1],
+                expects=r[5],
+                questions=[f["label"] for f in contract.FIELDS if f["group"] == r[0]],
+            )
+            for r in penb.INPUTS
+        ],
+        fields=len(contract.FIELDS),
+        presets=catalogue(),
+        contract_sha256=contract.VERSION,
+        sample=evidence.SAMPLE.is_dir(),
+        codex=bool(agent.binary()),
+    )
+
+
+@app.get("/studio/projects")
+def projects():
+    # Projects can share a name. Read only the fields needed to identify each run.
+    placeholders = ",".join("?" for _ in JOB_KINDS)
+    with store.connect() as db:
+        rows = db.execute(
+            f"""
+            SELECT p.id, json_extract(p.document, '$.name') AS name,
+                   json_extract(j.document, '$.kind') AS kind,
+                   json_extract(j.document, '$.status') AS status,
+                   coalesce(json_extract(j.document, '$.finished'),
+                            json_extract(j.document, '$.created')) AS processed_at
+            FROM projects p
+            LEFT JOIN (
+                SELECT project_id, max(rowid) AS last_job FROM jobs
+                WHERE json_extract(document, '$.kind') IN ({placeholders})
+                GROUP BY project_id
+            ) chosen ON chosen.project_id = p.id
+            LEFT JOIN jobs j ON j.rowid = chosen.last_job
+            ORDER BY p.rowid DESC
+            """,
+            JOB_KINDS,
+        )
+        items = []
+        for row in rows:
+            pid = row["id"]
+            item = dict(id=pid, name=row["name"], processed_at=row["processed_at"],
+                        phase=phase(row if row["kind"] else None), cancelled=row["status"] == "cancelled")
+            info = records.read(records.directory(pid) / "specialist-index.json")
+            if info:
+                status = db.execute(
+                    "SELECT json_extract(document,'$.status') FROM jobs WHERE project_id=? AND id=?",
+                    (pid, info["job"]),
+                ).fetchone()
+                item.update(manual_status=status[0] if status else "draft",
+                            manual_saved_at=info["saved_at"], manual_own=info["own"])
+            items.append(item)
+        return items
+
+
+@app.post("/studio/projects")
+def create(body: NewProject):
+    return project_view(native.create(native.Create(name=body.name.strip() or "Nová budova")))
+
+
+@app.get("/studio/projects/{pid}")
+def state(pid: str):
+    doc = store.get(pid)
+    job = latest(pid)
+    stage = phase(job)
+    extraction = records.read(records.directory(pid) / "extraction.json", {})
+    counts = dict(pages=len(extraction.get("pages", [])), fields=len(extraction.get("facts", {})))
+    out = dict(
+        doc=project_view(doc),
+        phase=stage,
+        sample=is_sample(pid),
+        counts=counts,
+        job={
+            k: job.get(k)
+            for k in (
+                "id",
+                "progress",
+                "status",
+                "error",
+                "issues",
+                "created",
+                "started",
+                "finished",
+                "analysis",
+            )
+        }
+        if job
+        else None,
+    )
+    if stage not in ("upload", "analyzing", "analysis_failed"):
+        # Existing finished projects have the page ledger even if the job predates live tracking.
+        owners = {a["id"]: a.get("sketch_original_id") or a["id"] for a in doc.evidence}
+        out["analyzed_pages"] = {}
+        for page in extraction.get("pages", []):
+            owner = owners.get(page["asset_id"])
+            if owner:
+                out["analyzed_pages"][owner] = out["analyzed_pages"].get(owner, 0) + 1
+    if stage in ("questions", "prepare_failed"):
+        _, _, form = mapping.project_form(doc)
+        out["remaining"] = form["remaining"]
+        out["working_available"] = (
+            stage == "prepare_failed" and not form["remaining"] and comparison.supported(form["resolved"])
+        )
+        out["form"] = {k: form[k] for k in ("known", "questions", "version")}
+        out["form"]["token"] = form_token(doc)
+    if stage == "result":
+        out["output"] = results(doc, job)
+    if stage in ("ready", "working_ready", "calculate_failed", "working_calculate_failed", "result"):
+        out["manual_saved"] = any(records.directory(pid).glob("manual-*.json"))
+    return out
+
+
+class ManualDraft(Revision):
+    token: str
+    own: bool = False
+    values: dict[str, str | float | int | None]
+    elements: list[dict[str, str | float | int | None | list[dict[str, str | float | int | None]]]] = Field(default_factory=list, max_length=65)
+    bridges: list[dict[str, str | float | int | None]] = Field(default_factory=list, max_length=300)
+    lights: list[dict[str, str | float | int | None]] = Field(default_factory=list, max_length=50)
+    tree: dict | None = None
+
+
+def manual_context(doc, own):
+    job = latest(doc.id)
+    if job and job["status"] in ACTIVE:
+        raise HTTPException(409, "Nejdřív dokončete probíhající zpracování.")
+    return manual.context(doc, job, own=own)
+
+
+def manual_result_job(job):
+    return dict(job, kind=CALC if job["native"] else FACADE_CALC)
+
+
+def manual_view(doc, ctx):
+    saved = ctx["saved"]
+    job = manual.saved_job(doc, ctx)
+    output = results(doc, manual_result_job(job)) if job and job["status"] == "complete" else None
+    draft = saved.get("draft", ctx["initial"])
+    if saved and ctx["native"]:
+        allowed={f["key"] for group in ctx["groups"] for f in group["fields"]}
+        draft=dict(draft, values={**ctx["initial"]["values"],**{k:v for k,v in draft["values"].items() if k in allowed}})
+    if saved and not ctx["native"]:
+        # Older drafts predate the optional per-component controls.
+        draft = dict(dict(bridges=[],lights=[]), **draft)
+        draft["values"] = {**{k:manual.DEFAULTS[k] for k in (*manual.tzb.DEFAULTS,*parts.ZONE,"bridge_mode","dhw_carrier","dhw_auxiliary_w","pipe_loss_operation")}, **draft["values"]}
+    return dict(revision=doc.revision, groups=ctx["groups"], draft=draft, light_fields=parts.LIGHT_FIELDS,
+                descriptions={} if ctx["native"] else manual.DESCRIPTIONS,
+                initial=ctx["initial"], token=ctx["token"], native=ctx["native"], saved=bool(saved),
+                own=ctx["source"] == "own", has_ai=ctx["has_ai"], has_own=ctx["has_own"],
+                imported=ctx["imported"], output=output,
+                job={k: job.get(k) for k in ("id", "status", "progress", "error")} if job else None)
+
+
+@app.get("/studio/projects/{pid}/manual")
+def read_manual(pid: str, own: bool = False):
+    doc = store.get(pid)
+    return manual_view(doc, manual_context(doc, own))
+
+
+@app.get("/studio/projects/{pid}/manual/prepared")
+def read_prepared(pid: str):
+    doc = store.get(pid)
+    data = manual.inspect_prepared(doc, manual_context(doc, False))
+    return Response(to_json(data), media_type="application/json", headers={"Cache-Control":"no-store"})
+
+
+@app.post("/studio/projects/{pid}/manual")
+def save_manual(pid: str, body: ManualDraft, calculate: bool = False, preview: bool = False):
+    doc = current(pid, body.revision)
+    ctx = manual_context(doc, body.own)
+    if ctx["token"] != body.token:
+        raise HTTPException(409, "Zadání bylo mezitím změněno. Obnovte projekt před další úpravou.")
+    draft = dict(values=body.values)
+    keys = {f["key"] for group in ctx["groups"] for f in group["fields"]}
+    if set(body.values) - keys or ctx["native"] != (body.tree is not None):
+        raise ValueError("Pole neodpovídají aktuálnímu zadání.")
+    if ctx["native"]:
+        draft["tree"] = body.tree
+    else:
+        draft.update(elements=body.elements, bridges=body.bridges, lights=body.lights)
+    if calculate or preview:
+        try:
+            inputs = (manual.compile_native(doc, ctx, draft, inspect=preview) if ctx["native"] else
+                      manual.compile_facades(doc, ctx["groups"], draft, ctx["initial"]))
+            if preview:
+                details = inputs if ctx["native"] else manual.inspect_facades(*inputs)
+                return Response(to_json(details), media_type="application/json", headers={"Cache-Control":"no-store"})
+        except (KeyError, TypeError, IndexError, AttributeError) as exc:
+            raise ValueError("Neúplná struktura vstupů. Zkontrolujte položku " + str(exc)[:200]) from exc
+    previous = ctx["saved"]
+    saved = dict(draft=draft, revision=doc.revision, version=previous.get("version", 0) + 1)
+    if previous.get("draft") == draft and previous.get("revision") == doc.revision:
+        saved["job"] = previous.get("job")
+    if calculate:
+        job = store.new_job(pid, manual.KIND, doc.revision)
+        job.update(input_hash=penb.digest(draft), native=ctx["native"])
+        store.put_job(job)
+        saved["job"] = job["id"]
+    records.write(ctx["path"], saved)
+    records.write(records.directory(pid) / "specialist-index.json",
+                  dict(saved_at=store.now(), own=ctx["source"] == "own", job=saved.get("job")))
+    if calculate:
+        threading.Thread(target=manual.run, args=(job, doc, inputs), daemon=True).start()
+    return read_manual(pid, body.own)
+
+
+@app.post("/studio/projects/{pid}/files")
+def upload(
+    pid: str, files: list[UploadFile] = File(...), role: str = Form("document"), revision: int = Form(...)
+):
+    require_phase(pid, "upload", "analysis_failed")
+    current(pid, revision)
+    doc = evidence.ingest(pid, [(f.filename or "", f.file, role) for f in files])
+    return project_view(doc)
+
+
+@app.post("/studio/projects/{pid}/note")
+def note(pid: str, body: Note):
+    require_phase(pid, "upload", "analysis_failed")
+    current(pid, body.revision)
+    if not body.text.strip():
+        raise ValueError("Popis budovy je prázdný.")
+    return project_view(
+        evidence.ingest(pid, [("Popis budovy.txt", io.BytesIO(body.text.strip().encode()), "description")])
+    )
+
+
+@app.post("/studio/projects/{pid}/sample")
+def sample(pid: str, body: Revision):
+    require_phase(pid, "upload")
+    result = evidence.import_sample(current(pid, body.revision))
+    with store.connect() as db:
+        db.execute("INSERT OR IGNORE INTO studio_samples VALUES (?)", (pid,))
+    return project_view(result)
+
+
+@app.post("/studio/projects/{pid}/analyze", status_code=202)
+def analyze(pid: str, body: Revision):
+    require_phase(pid, "upload", "analysis_failed")
+    doc = current(pid, body.revision)
+    if not any(a["kind"] != "sketchup" for a in doc.evidence):
+        raise ValueError("Nahrajte čitelný podklad nebo uložte popis budovy.")
+    return start_agent(doc, ANALYSIS)
+
+
+def start_agent(doc, kind):
+    if not agent.binary():
+        raise ValueError("Codex CLI není k dispozici. Zkontrolujte jeho instalaci.")
+    job = store.new_job(doc.id, kind, doc.revision)
+    job["model"] = os.getenv("PENB_CODEX_MODEL")
+    store.put_job(job)
+    threading.Thread(target=agent.worker, args=(job,), daemon=True).start()
+    return {"id": job["id"]}
+
+
+@app.post("/studio/projects/{pid}/prepare", status_code=202)
+def prepare(pid: str, body: Submit):
+    return prepare_input(pid, body, PREPARE)
+
+
+@app.post("/studio/projects/{pid}/facade-prepare", status_code=202)
+def prepare_previous(pid: str, body: Revision):
+    previous = require_phase(pid, "result", "working_ready", "working_calculate_failed")
+    doc = current(pid, body.revision)
+    snap = records.read(records.directory(pid) / "submission.json")
+    if previous["kind"] not in (WORK_CALC, WORK_MAP) or not snap or not facades.supported(snap["resolved"]):
+        raise ValueError("Tento projekt nemá uzavřený souhrnný výkaz k přepočtu.")
+    return start_agent(doc, PREPARE)
+
+
+@app.post("/studio/projects/{pid}/working-prepare", status_code=202)
+def prepare_working(pid: str, body: Submit):
+    require_phase(pid, "prepare_failed")
+    return prepare_input(pid, body, WORK_MAP)
+
+
+def prepare_input(pid, body, kind):
+    require_phase(pid, "questions", "prepare_failed")
+    doc = current(pid, body.revision)
+    if body.token != form_token(doc):
+        raise HTTPException(409, "Odpovědi se mezitím změnily. Obnovte dotazník.")
+    ex, answers, form = mapping.project_form(doc)
+    if form["remaining"]:
+        raise ValueError(f"K odevzdání zbývá vyplnit {form['remaining']} odpovědí.")
+    if kind == WORK_MAP and not comparison.supported(form["resolved"]):
+        raise ValueError("Tento způsob srovnání vyžaduje obytný dům vytápěný ze SZTE.")
+    active = set(form["resolved"])
+    snapshot = dict(
+        **ex, resolved=form["resolved"], answers={k: v for k, v in answers.items() if k in active}
+    )
+    records.write(records.directory(pid) / "submission.json", snapshot)
+    return start_agent(doc, kind)
+
+
+@app.post("/studio/projects/{pid}/calculate", status_code=202)
+def calculate(pid: str, body: Calculate):
+    previous = require_phase(
+        pid, "ready", "calculate_failed", "working_ready", "working_calculate_failed", "result"
+    )
+    doc = current(pid, body.revision)
+    reviewed = body.drawings.checked(doc.evidence) if body.drawings else previous.get("reviewed_drawings")
+    if reviewed and previous["kind"] in (WORK_MAP, WORK_CALC):
+        raise ValueError("Ověřený soupis místností vyžaduje souhrnný výpočet PENB.")
+    if phase(previous) == "result":
+        if previous["kind"] != FACADE_CALC:
+            raise HTTPException(409, "Výpočet už byl dokončen.")
+        if reviewed == previous.get("reviewed_drawings") and not results(doc, previous)["update_available"]:
+            return {"id": previous["id"]}
+    if previous["kind"] in (WORK_MAP, WORK_CALC):
+        doc = current(pid, body.revision)
+        prepared = next(
+            j
+            for j in store.jobs(pid, omit_penb_results=True)
+            if j["kind"] == WORK_MAP and j["status"] == "complete"
+        )
+        if prepared["revision"] != doc.revision:
+            raise ValueError("Revize pracovního zadání se změnila.")
+        job = store.new_job(pid, WORK_CALC, doc.revision)
+        job["inputs_sha256"] = prepared["result"]["inputs_sha256"]
+        store.put_job(job)
+        threading.Thread(target=agent.worker, args=(job,), daemon=True).start()
+        return {"id": job["id"]}
+    doc = current(pid, body.revision)
+    prepared = next(
+        j["result"]
+        for j in store.jobs(pid, omit_penb_results=True)
+        if j["kind"] == PREPARE and j["status"] == "complete"
+    )
+    if doc.revision != prepared["revision"]:
+        raise ValueError("Podklady se změnily po přípravě. Výpočet vyžaduje novou kontrolu revize.")
+    if prepared.get("method") == facades.METHOD:
+        job = store.new_job(pid, FACADE_CALC, doc.revision)
+        job["inputs_sha256"] = prepared["inputs_sha256"]
+        if reviewed:
+            job["reviewed_drawings"] = reviewed
+        store.put_job(job)
+        threading.Thread(target=agent.worker, args=(job,), daemon=True).start()
+        return {"id": job["id"]}
+    if reviewed:
+        raise ValueError("Ověřený soupis místností vyžaduje souhrnný výpočet PENB.")
+    sealed = records.read(records.directory(pid) / "sealed.json")
+    if (
+        not sealed
+        or penb.digest(sealed) != prepared["snapshot_sha256"]
+        or sealed["source_sha"] != records.source_hash(doc)
+    ):
+        raise ValueError("Nelze ověřit uzavřený soupis vstupů a odpovědí.")
+    source_data.require_ready(doc)
+    params = penb_pipeline.Request.model_validate(dict(prepared["params"], revision=doc.revision))
+    preview = penb_pipeline.preview(doc, params)
+    if (
+        not preview["ready_to_calculate"]
+        or preview["document_questions"]
+        or preview["preview_sha256"] != prepared["preview_sha256"]
+    ):
+        raise ValueError("Výpočtové jádro nepřijalo aktuální zadání. Zkontrolujte revizi a vstupy.")
+    run = penb_pipeline.RunRequest(**params.model_dump(), preview_sha256=prepared["preview_sha256"])
+    return {"id": native.enqueue_penb_pipeline(doc, run, preview)["id"]}
+
+
+@app.post("/studio/projects/{pid}/stop")
+def stop(pid: str):
+    job = require_phase(pid, "analyzing", "preparing")
+    with store.connect() as db:
+        db.execute(
+            "UPDATE jobs SET document=json_set(document,'$.cancel_requested',json('true')) "
+            "WHERE id=? AND json_extract(document,'$.status') IN ('queued','running')",
+            (job["id"],),
+        )
+    agent.stop(job["id"])
+    return {"stopping": True}
+
+
+@app.get("/studio/projects/{pid}/download/{name}")
+def download(pid: str, name: str):
+    job = require_phase(pid, "result")
+    return download_result(pid, name, job)
+
+
+@app.get("/studio/projects/{pid}/manual/download/{name}")
+def download_manual(pid: str, name: str, own: bool = False, run: str = ""):
+    doc = store.get(pid)
+    job = manual.saved_job(doc, manual_context(doc, own))
+    if not job or job["status"] != "complete" or run != job["id"]:
+        raise HTTPException(409, "Výsledek nepatří k aktuálnímu ručnímu zadání.")
+    return download_result(pid, name, manual_result_job(job))
+
+
+def download_result(pid, name, job):
+    output = results(store.get(pid), job)
+    if name == "reference.pdf" and output["reference_available"]:
+        return FileResponse(
+            evidence.REFERENCE, media_type="application/pdf", filename=evidence.REFERENCE.name
+        )
+    if name not in output["files"]:
+        raise HTTPException(404, "Soubor není součástí tohoto výpočtu.")
+    path = DATA / "penb-pipeline" / pid / job["id"] / name
+    if job["kind"] == WORK_CALC:
+        path = records.directory(pid) / "working" / job["id"] / name
+    if job["kind"] == FACADE_CALC:
+        path = records.directory(pid) / "facades" / job["id"] / name
+    filename = (
+        "PENB-nepodepsany.pdf"
+        if output["complete"] or output.get("classified_draft")
+        else "PENB-pracovni.pdf"
+    )
+    return FileResponse(path, filename=filename if name == "penb.pdf" else name)
+
+
+def form_token(doc):
+    return penb.digest(
+        [doc.revision, contract.VERSION, records.read(records.directory(doc.id) / "answers.json", {})]
+    )
+
+
+class Answer(Revision):
+    key: str
+    value: str | float | int
+    token: str
+
+
+class Answers(Revision):
+    values: dict[str, str | float | int]
+    token: str
+
+
+def save_answers(pid, revision, token, values):
+    require_phase(pid, "questions", "prepare_failed")
+    doc = current(pid, revision)
+    if form_token(doc) != token:
+        raise HTTPException(409, "Odpovědi se mezitím změnily. Obnovte dotazník.")
+    extraction, answers, form = mapping.project_form(doc)
+    active = {q["key"] for q in form["questions"] + form["known"]}
+    if not values.keys() <= active:
+        raise ValueError("Pole není součástí aktuální větve dotazníku.")
+    # Evaluate gates in catalogue order. Disabled child answers cannot enter the submitted snapshot.
+    for field in contract.FIELDS:
+        key = field["key"]
+        if key not in values:
+            continue
+        if values[key] == "":
+            answers.pop(key, None)
+        else:
+            answers[key] = contract.normalize(field, values[key])
+    active_form = contract.form(extraction["facts"], answers)
+    active = {q["key"] for q in active_form["questions"] + active_form["known"]}
+    records.write(
+        records.directory(pid) / "answers.json",
+        {key: value for key, value in answers.items() if key in active},
+    )
+    return state(pid)
+
+
+@app.post("/studio/projects/{pid}/answer")
+def answer(pid: str, body: Answer):
+    return save_answers(pid, body.revision, body.token, {body.key: body.value})
+
+
+@app.post("/studio/projects/{pid}/answers")
+def answers(pid: str, body: Answers):
+    return save_answers(pid, body.revision, body.token, body.values)
+
+
+@app.get("/api/projects/{pid}/assets/{asset_id}")
+def original(pid: str, asset_id: str):
+    record, path = native.evidence_path(pid, asset_id)
+    inline = path.suffix.lower() in {".pdf", ".jpg", ".jpeg", ".png", ".webp", ".txt", ".md"}
+    return FileResponse(
+        path,
+        filename=record["filename"],
+        content_disposition_type="inline" if inline else "attachment",
+        headers={"X-Content-Type-Options": "nosniff"},
+    )
+
+
+@app.get("/api/projects/{pid}/assets/{asset_id}/thumbnail")
+def thumbnail(pid: str, asset_id: str):
+    # Decoding several full-resolution scans simultaneously can exhaust memory.
+    with preview_slots:
+        return native.preview_evidence(pid, asset_id, page=1, max_dimension=512, region=None)
+
+
+@app.get("/engine-ui/vue.js")
+def vue():
+    return FileResponse(WEB / "vendor/vue.js", media_type="text/javascript")
+
+
+app.mount("/", StaticFiles(directory=UI, html=True), name="studio")

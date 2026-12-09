@@ -1,0 +1,128 @@
+"""Atomic intake of original files, including a view of SketchUp attachments."""
+
+import hashlib
+import json
+import shutil
+import zipfile
+from contextlib import ExitStack
+from pathlib import Path
+from uuid import uuid4
+from .engine import DATA, ROOT, native, store
+
+SAMPLE = ROOT / "testovací vzorek" / "BD - Třeboňská 672"
+REFERENCE = (
+    ROOT
+    / "testovací vzorek"
+    / "PENB pro výsledné srovnání pro BD - Třeboňská 672"
+    / "PENB - BD - Třeboňská 672.pdf"
+)
+SKETCH = {".skb", ".skp"}
+FORMATS = native.evidence_tools.IMAGE_SUFFIXES | native.evidence_tools.DOCUMENT_SUFFIXES | SKETCH | {".ifc"}
+ROLES = {"document", "floorplan", "section", "construction", "systems", "photo", "description"}
+
+
+def ingest(project_id, items, *, sample=False):
+    doc = store.get(project_id)
+    existing = {(a["filename"], a["sha256"]) for a in doc.evidence}
+    created = []
+    try:
+
+        def add(name, stream, role, *, origin=None):
+            name = Path(name).name
+            ext = Path(name).suffix.lower()
+            if role not in ROLES or ext not in FORMATS or len(name.encode()) > 240:
+                raise ValueError(f"Nepodporovaný typ nebo název souboru: {name[:150]}")
+            folder = DATA / "evidence" / doc.id / str(uuid4())
+            folder.mkdir(parents=True)
+            created.append(folder)
+            path = folder / name
+            size = 0
+            digest = hashlib.sha256()
+            with path.open("xb") as target:
+                while chunk := stream.read(1024 * 1024):
+                    size += len(chunk)
+                    if size > 100 * 1024**2:
+                        raise ValueError(f"{name} přesahuje 100 MB.")
+                    target.write(chunk)
+                    digest.update(chunk)
+            if not size:
+                raise ValueError(f"Soubor {name} je prázdný.")
+            key = (name, digest.hexdigest())
+            if key in existing:
+                shutil.rmtree(folder)
+                return
+            if len(doc.evidence) >= 200:
+                raise ValueError("Jeden projekt pojme nejvýše 200 podkladů včetně náhledů.")
+            kind = "document"
+            if ext in native.evidence_tools.IMAGE_SUFFIXES:
+                kind = "photo" if role == "photo" else "floorplan" if role == "floorplan" else "document"
+            if ext == ".ifc":
+                kind = "ifc"
+            asset = dict(
+                id=folder.name,
+                filename=name,
+                sha256=key[1],
+                bytes=size,
+                kind=kind,
+                studio_role=role,
+                created=store.now(),
+                pages=1,
+                preview=False,
+            )
+            if origin:
+                asset["sketch_original_id"] = origin
+            doc.evidence.append(asset)
+            existing.add(key)
+            if ext in SKETCH:
+                asset["kind"] = "sketchup"
+                asset["note"] = "Archiv modelu. Pro měřitelné rozměry slouží výkres nebo export IFC."
+                if zipfile.is_zipfile(path):
+                    with zipfile.ZipFile(path) as archive:
+                        if "doc_thumbnail.png" in archive.namelist():
+                            info = archive.getinfo("doc_thumbnail.png")
+                            if info.file_size <= 12 * 1024**2:
+                                with archive.open(info) as preview:
+                                    add(name + " – náhled.png", preview, "document", origin=asset["id"])
+                return
+            if ext != ".ifc":
+                try:
+                    inspection = native.evidence_tools.describe(path)
+                except Exception as exc:
+                    raise ValueError(f"Nelze přečíst {name}: {str(exc)[:240]}") from exc
+                (folder / "inspection.json").write_text(json.dumps(inspection, ensure_ascii=False))
+                asset.update(
+                    pages=inspection["pages"],
+                    preview=ext == ".pdf" or ext in native.evidence_tools.IMAGE_SUFFIXES,
+                )
+
+        for name, stream, role in items:
+            add(name, stream, role)
+        if sample:
+            doc.name = "BD Třeboňská 672"
+        if doc.evidence == store.get(project_id).evidence and not sample:
+            return doc
+        return store.save(doc, expected=doc.revision, description="Nahrání dokumentace budovy")
+    except BaseException:
+        for folder in created:
+            shutil.rmtree(folder, ignore_errors=True)
+        raise
+
+
+def import_sample(doc):
+    if doc.evidence:
+        raise ValueError("Vzorek načtěte do prázdného projektu.")
+    files = sorted(
+        p for p in SAMPLE.rglob("*") if p.is_file() and p.suffix.lower() in FORMATS and not p.is_symlink()
+    )
+    if not files:
+        raise ValueError("Složka s dokumentací testovací budovy není dostupná.")
+    with ExitStack() as stack:
+        result = ingest(
+            doc.id,
+            [
+                (p.name, stack.enter_context(p.open("rb")), "photo" if p.parent == SAMPLE else "floorplan")
+                for p in files
+            ],
+            sample=True,
+        )
+    return result
