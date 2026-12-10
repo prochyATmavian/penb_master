@@ -1,189 +1,187 @@
-"""Capture the real PENB master UI (running at http://127.0.0.1:8788) for the film.
+"""Capture the real UI of the CURRENT app for the film (start tools/app_copy.py first).
 
-Writes brand/screens/<name>.png at device scale 2 and brand/screens/boxes.json with the page-space
-(CSS px, 1440-wide) boxes of the elements the film points at.
-Read-only: every write request to the app is aborted, except the inputs preview (?preview=true),
-which the server answers without saving. Form changes for the "what-if" shots stay in the browser and match tools/variants.py exactly.
+Writes brand/screens/<name>.png (1440x810 viewport, device scale 2) and the boxes of the elements the film
+points at to brand/screens/boxes.json and film/boxes.js (viewport CSS px).
+The app runs on its own data folder (http://127.0.0.1:8789), so nothing here can touch the user's projects.
+1) demo:   empty -> three documents -> finished analysis -> the form prefilled from them -> catalogue pick
+2) result: the same house calculated by the app, its PDF, and the what-if form changes (tools/house.py)
 """
 import json
 import sys
-from pathlib import Path
 
 import pymupdf
 from playwright.sync_api import sync_playwright
 
-from common import BRAND, REPO
+import house as H
+from common import BRAND, DATA
 
-APP = "http://127.0.0.1:8788/"
-HERO = "4a2499ff-82c9-4cf6-8660-264e3f64e8b4"
-RUN = "bcaf9412-75a7-4cc5-9d97-d96f39d3ecd7"
+ids = json.loads((DATA / "app-copy.json").read_text(encoding="utf-8"))
+APP = ids["url"]
 OUT = BRAND / "screens"
-OUT.mkdir(parents=True, exist_ok=True)
 boxes = {}
+bad = []
 
 
-def say(s):
-    sys.stdout.buffer.write((str(s) + "\n").encode("utf-8"))
+def codex(route):
+    """This PC has no Codex CLI, so the app greys the analysis out. Show it as on a PC where Codex is signed in."""
+    data = route.fetch().json()
+    route.fulfill(json=dict(data, codex=True))
 
 
-def guard(route):
-    req = route.request
-    if req.method != "GET" and "preview=true" not in req.url:
-        say(f"  blocked {req.method} {req.url}")
-        return route.abort()
-    return route.continue_()
-
-
-def box(pg, loc, full=True):
-    loc = loc.first
-    try:
-        loc.wait_for(state="visible", timeout=4000)
-    except Exception:
-        say(f"  ! not visible: {loc}")
-        return None
-    # full-page shots: page coordinates; viewport shots: what is on screen (no scroll offset)
-    b = loc.evaluate("(e, full) => { const r = e.getBoundingClientRect(); return [r.left + (full ? scrollX : 0), r.top + (full ? scrollY : 0), r.width, r.height]; }", full)
-    return [round(v, 1) for v in b]
-
-
-def shot(pg, name, marks, full=True):
+def shot(pg, name, marks=None):
+    pg.mouse.move(1439, 809)
+    pg.evaluate("document.activeElement && document.activeElement.blur()")
     pg.wait_for_timeout(500)
-    pg.screenshot(path=OUT / f"{name}.png", full_page=full)
-    size = pg.evaluate("[document.documentElement.scrollWidth, document.documentElement.scrollHeight]")
-    boxes[name] = dict(size=size if full else [1440, 810], marks={k: box(pg, v, full) for k, v in marks.items()})
-    say(f"{name}: {boxes[name]['size']}  marks={list(marks)}")
+    pg.screenshot(path=OUT / f"{name}.png")
+    out = {}
+    for key, loc in (marks or {}).items():
+        try:
+            loc.first.wait_for(state="visible", timeout=3000)
+            r = loc.first.evaluate("e => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }")
+            out[key] = [round(v, 1) for v in r]
+            if r[1] < 0 or r[1] + r[3] > 811:
+                bad.append(f"{name}.{key} outside the view: {out[key]}")
+        except Exception:
+            bad.append(f"{name}.{key} not visible")
+    boxes[name] = dict(size=[1440, 810], marks=out)
+    print(name, out)
 
 
-def field(pg, label):
-    """The input/select that follows a form label with this text."""
-    return pg.locator("label").filter(has_text=label).first.locator("input, select, textarea").first
-
-
-def by_value(pg, text, mark):
-    """Inputs bound by Vue have no value attribute: tag the first input whose value contains text."""
-    pg.evaluate("([t, m]) => { const e = [...document.querySelectorAll('input')].find(i => i.value.includes(t)); if (e) e.dataset.mark = m; }", [text, mark])
-    return pg.locator(f"[data-mark={mark}]")
-
-
-def nav(pg, *names):
-    """Boxes of the editor's section links (left column) and of the Přepočítat button."""
-    keys = {"Zóna a geometrie": "nav_zona", "Obálka budovy": "nav_obalka", "Stěny": "nav_steny", "Vytápění": "nav_heat",
-            "Větrání": "nav_vent", "Fotovoltaika a baterie": "nav_pv", "Teplá voda": "nav_dhw"}
-    out = {keys[n]: pg.locator(".section-list").get_by_text(n, exact=True) for n in names}
-    out["recalc"] = pg.get_by_role("button", name="Přepočítat PENB")
-    return out
+def scroll(pg, loc, top):
+    loc.first.evaluate("(e, t) => window.scrollTo(0, e.getBoundingClientRect().top + scrollY - t)", top)
+    pg.wait_for_timeout(300)
 
 
 def section(pg, name):
     pg.locator(".section-list button").filter(has_text=name).first.click()
-    pg.wait_for_timeout(600)
+    pg.wait_for_timeout(500)
+
+
+def nav(pg, name):
+    return pg.locator(".section-list button").filter(has_text=name)
+
+
+def button(pg, name):
+    return pg.get_by_role("button", name=name).or_(pg.get_by_role("link", name=name))
+
+
+def by_label(pg, text):
+    """Control bound to a <label for> (summary form) or wrapped by its label (surface editor)."""
+    handle = pg.evaluate_handle("""t => { const all = [...document.querySelectorAll('label')].filter(l => l.offsetParent); const l = all.find(l => l.textContent.trim().startsWith(t)) || all.find(l => l.textContent.includes(t));
+        return l && (l.htmlFor ? document.getElementById(l.htmlFor) : l.querySelector('input,select,textarea')); }""", text)
+    el = handle.as_element()
+    if not el:
+        raise SystemExit(f"no field {text!r}; labels: " + " / ".join(x.split("\n")[0] for x in pg.locator("label").all_inner_texts()))
+    key = "m" + str(abs(hash(text)) % 10**8)
+    el.evaluate("(e, k) => e.dataset.mark = k", key)
+    return pg.locator(f"[data-mark={key}]")
+
+
+def demo(pg):
+    def go(key):
+        pg.goto(f"{APP}?projekt={ids[key]}&rezim=ai", wait_until="networkidle")
+        pg.wait_for_timeout(900)
+
+    go("empty")
+    shot(pg, "ai-empty", dict(drop=pg.locator(".picker"), stepper=pg.locator(".step-list"), toggle=pg.locator(".mode-switch")))
+    go("files")
+    shot(pg, "ai-files", dict(process=button(pg, "Zpracovat podklady"), files=pg.locator(".tiles, .files-list"), stepper=pg.locator(".step-list")))
+    go("done")
+    shot(pg, "ai-done", dict(manual=button(pg, "Doplnit ručně"), known=pg.locator("details.known > summary"), stepper=pg.locator(".step-list"),
+                             next=pg.get_by_text("Další otázka", exact=False)))
+    # "Doplnit ručně": the manual form comes up prefilled from the documents
+    button(pg, "Doplnit ručně").click(); pg.wait_for_timeout(1500)
+    section(pg, "Zóna a geometrie")
+    src = pg.locator("details.known").filter(has_text="Doložené údaje k tomuto oddílu").last
+    zone = lambda: dict(area=by_label(pg, "Energeticky vztažná plocha"), volume=by_label(pg, "Vnější vytápěný objem"), flats=by_label(pg, "Počet bytů"),
+                        perimeter=by_label(pg, "Exponovaný obvod"), sources=src.locator("summary").first, nav_steny=nav(pg, "Stěny"), nav_okna=nav(pg, "Okna a stínění"))
+    scroll(pg, src, 222)
+    shot(pg, "form-zona", zone())
+    src.locator("summary").first.click(); pg.wait_for_timeout(300)
+    inner = src.locator("details").filter(has_text="celková plocha")
+    inner.locator("summary").first.click(); pg.wait_for_timeout(300)
+    scroll(pg, src, 222)
+    shot(pg, "form-zdroj", dict(sources=src.locator("summary").first, item=inner, link=inner.locator("a")))
+    pg.evaluate("window.scrollTo(0, 0)")
+    section(pg, "Okna a stínění")
+    pick = pg.locator("select").filter(has_text=H.MISSING["name"]).first
+    pick.select_option(index=[i for i, t in enumerate(pick.locator("option").all_inner_texts()) if H.MISSING["name"] in t][0])
+    pg.wait_for_timeout(400)
+    title = pg.locator("h2, h3").filter(has_text="Okna a stínění").last
+    scroll(pg, title, 150)
+    window = lambda: dict(u=by_label(pg, "U celého okna"), area=by_label(pg, "Čistá plocha"), row=pg.locator("select").filter(has_text=H.MISSING["name"]),
+                          catalog=title.locator("xpath=following::button[normalize-space(.)='Katalog'][1]"))
+    shot(pg, "form-okna", window())
+    window()["catalog"].first.click(); pg.wait_for_timeout(900)
+    item = pg.locator("dialog[open]").get_by_text(H.CATALOG["label"], exact=True).first
+    shot(pg, "katalog", dict(dialog=pg.locator("dialog[open]"), row=item))
+    item.click(); pg.wait_for_timeout(1200)
+    print("  U =", by_label(pg, "U celého okna").input_value())
+    scroll(pg, title, 150)
+    shot(pg, "form-okna-kat", dict(window(), calc=button(pg, "Vypracovat PENB")))
+
+
+def hero(pg):
+    open_ = lambda: (pg.goto(f"{APP}?projekt={ids['result']}&rezim=podklady", wait_until="networkidle"), pg.wait_for_timeout(1000))
+    open_()
+    row = lambda t: pg.locator("tr").filter(has_text=t)
+    shot(pg, "result", dict(grade=pg.locator(".grade-overview"), badge=pg.locator(".grade-scale .selected"), delivered=row("Celková dodaná energie"),
+                            primary=row("Neobnovitelná primární energie"), area=row("Energeticky vztažná plocha"),
+                            download=button(pg, "Stáhnout návrh PENB"), edit=button(pg, "Upravit vstupy")))
+    button(pg, "Upravit vstupy").click(); pg.wait_for_timeout(1200)
+    calc = lambda: dict(calc=button(pg, "Přepočítat PENB"))
+    section(pg, "Vytápění")
+    at = lambda: (pg.evaluate("window.scrollTo(0, 300)"), pg.wait_for_timeout(300))
+    at()
+    shot(pg, "ed-heat", dict(source=by_label(pg, "Zdroj vytápění"), **calc()))
+    by_label(pg, "Zdroj vytápění").select_option(label="Tepelné čerpadlo"); pg.wait_for_timeout(500)
+    by_label(pg, "COP").fill(H.cs(H.HEAT_PUMP["heating_cop"]))
+    at()
+    shot(pg, "ed-heat-hp", dict(source=by_label(pg, "Zdroj vytápění"), cop=by_label(pg, "COP"), nav_pv=nav(pg, "Fotovoltaika a baterie"), **calc()))
+    section(pg, "Teplá voda")
+    by_label(pg, "COP").fill(H.cs(H.HEAT_PUMP["dhw_cop"]))
+    section(pg, "Fotovoltaika a baterie")
+    V = {k: H.cs(v) if isinstance(v, (int, float)) else v for k, v in H.PV_BATTERY.items()}
+    by_label(pg, "Stávající FVE").select_option(label="Instalovaná fotovoltaika"); pg.wait_for_timeout(400)
+    by_label(pg, "Výkon panelů").fill(V["installed_pv_kwp"]); by_label(pg, "Výkon střídače").fill(V["installed_pv_inverter"])
+    by_label(pg, "Bateriové úložiště").select_option(label="S baterií"); pg.wait_for_timeout(400)
+    labels = [t.split("\n")[0] for t in pg.locator(".m-field label").all_inner_texts()]
+    cap = next(x for x in labels if "kWh" in x or "kapacita" in x.lower()).split("·")[0].strip()
+    by_label(pg, cap).fill(V["battery_kwh"]); by_label(pg, "Nabíjecí a vybíjecí výkon").fill(V["battery_kw"])
+    at()
+    shot(pg, "ed-pv", dict(mode=by_label(pg, "Stávající FVE"), kwp=by_label(pg, "Výkon panelů"), battery=by_label(pg, "Bateriové úložiště"),
+                           capacity=by_label(pg, cap), **calc()))
 
 
 with sync_playwright() as p:
     b = p.chromium.launch()
-    ctx = b.new_context(viewport={"width": 1440, "height": 810}, device_scale_factor=2)
-    ctx.route("**/*", guard)
-    pg = ctx.new_page()
-
-    # 1 · new building, AI mode (empty upload step)
-    pg.goto(APP, wait_until="networkidle"); pg.wait_for_timeout(800)
-    shot(pg, "new-ai", dict(drop=pg.locator(".picker"), stepper=pg.locator(".step-list"),
-                            toggle=pg.locator(".mode-switch"), title=pg.locator("#project-title"), process=pg.get_by_role("button", name="Zpracovat podklady")), full=False)
-
-    # 2 · hero result
-    pg.goto(f"{APP}?projekt={HERO}", wait_until="networkidle"); pg.wait_for_timeout(1000)
-    row = lambda t: pg.locator("tr").filter(has_text=t)
-    shot(pg, "result", dict(grade=pg.locator(".grade-overview"), table=pg.locator("table"),
-                            delivered=row("Celková dodaná energie"), primary=row("Neobnovitelná primární energie"),
-                            area=row("Energeticky vztažná plocha"), toggle=pg.locator(".mode-switch"),
-                            manual=pg.get_by_role("button", name="Ručně"), download=pg.get_by_role("button", name="Stáhnout návrh PENB").or_(pg.get_by_role("link", name="Stáhnout návrh PENB")),
-                            edit=pg.get_by_role("button", name="Upravit vstupy"), title=pg.locator("#project-title")))
-    pg.get_by_text("Výpočtové podklady").click(); pg.wait_for_timeout(500)
-    shot(pg, "result-files", dict(calc=pg.get_by_text("Hodinová bilance, reference a energetické třídy"),
-                                  inputs=pg.get_by_text("Uzavřené vstupy výpočtu"),
-                                  download=pg.get_by_role("button", name="Stáhnout návrh PENB").or_(pg.get_by_role("link", name="Stáhnout návrh PENB"))))
-
-    # 3 · manual editor sections
-    pg.get_by_role("button", name="Upravit vstupy").click(); pg.wait_for_load_state("networkidle"); pg.wait_for_timeout(1000)
-    shot(pg, "ed-budova", dict(address=field(pg, "Adresa budovy"), parcel=field(pg, "Katastrální území"),
-                               nav=pg.locator(".section-list"), toggle=pg.locator(".mode-switch"),
-                               preview=pg.get_by_role("button", name="Vstupy do výpočtu"),
-                               **nav(pg, "Zóna a geometrie", "Obálka budovy", "Stěny", "Vytápění")))
-    section(pg, "Zóna a geometrie")
-    shot(pg, "ed-zona", dict(area=field(pg, "Energeticky vztažná plocha"), volume=field(pg, "Vnější vytápěný objem"),
-                             perimeter=field(pg, "Exponovaný obvod")))
-    section(pg, "Stěny")
-    shot(pg, "ed-steny", dict(u=field(pg, "U · W/(m²·K)"), layers=pg.get_by_text("Vrstvy od interiéru"),
-                              catalog=pg.get_by_role("button", name="Katalog"), mode=field(pg, "Součinitel prostupu tepla"),
-                              brick=by_value(pg, "Zdivo", "brick"), eps=by_value(pg, "EPS 70F", "eps")))
-    pg.get_by_role("button", name="Katalog").first.click(); pg.wait_for_timeout(900)
-    shot(pg, "katalog", dict(dialog=pg.locator("dialog[open]"),
-                             row=pg.get_by_text("Plná pálená cihla 450 mm + EPS 70F 160 mm").first), full=False)
-    # pick the catalogue composition: the editor replaces the layers and recomputes U in the browser (nothing saved)
-    pg.get_by_text("Plná pálená cihla 450 mm + EPS 70F 160 mm").first.click(); pg.wait_for_timeout(1200)
-    say(f"  dialogs open: {pg.locator('dialog[open]').count()}, U = {field(pg, 'U · W/(m²·K)').input_value()}")
-    shot(pg, "ed-steny-kat", dict(u=field(pg, "U · W/(m²·K)"), layers=pg.get_by_text("Vrstvy od interiéru"),
-                                  catalog=pg.get_by_role("button", name="Katalog"), brick=by_value(pg, "Plná pálená", "brick2"),
-                                  eps=by_value(pg, "EPS 70F", "eps2"), **nav(pg)))
-    section(pg, "Vytápění")
-    shot(pg, "ed-heat", dict(source=field(pg, "Zdroj vytápění"), desc=field(pg, "Popis zdroje"), **nav(pg, "Vytápění")))
-    field(pg, "Zdroj vytápění").select_option(label="Tepelné čerpadlo"); pg.wait_for_timeout(500)
-    say(" / ".join(t.split("\n")[0] for t in pg.locator("label.m-field").all_inner_texts()))
-    try:
-        field(pg, "COP").fill("3,4")
-    except Exception as e:
-        say(f"  no COP field: {e}")
-    shot(pg, "ed-heat-hp", dict(source=field(pg, "Zdroj vytápění"), cop=field(pg, "COP"), **nav(pg, "Fotovoltaika a baterie")))
-    section(pg, "Teplá voda")
-    field(pg, "COP pro ohřev vody").fill("2,6")
-    shot(pg, "ed-dhw-hp", dict(cop=field(pg, "COP pro ohřev vody")))
-    section(pg, "Větrání")
-    field(pg, "Způsob větrání").select_option(label="Rovnotlaké větrání"); pg.wait_for_timeout(500)
-    say(" / ".join(t.split("\n")[0] for t in pg.locator("label.m-field").all_inner_texts()))
-    try:
-        field(pg, "Rekuperace").fill("80")
-    except Exception as e:
-        say(f"  no recovery field: {e}")
-    shot(pg, "ed-vent", dict(mode=field(pg, "Způsob větrání"), recovery=field(pg, "Účinnost rekuperace"), **nav(pg)))
-    section(pg, "Fotovoltaika a baterie")
-    field(pg, "Stávající FVE").select_option(label="Instalovaná fotovoltaika"); pg.wait_for_timeout(500)
-    field(pg, "Výkon panelů").fill("5,4"); field(pg, "Výkon střídače").fill("5")
-    field(pg, "Bateriové úložiště").select_option(label="S baterií"); pg.wait_for_timeout(500)
-    labels = [t.split("\n")[0] for t in pg.locator("label.m-field").all_inner_texts()]
-    say(" / ".join(labels))
-    cap = next((l for l in labels if "kapacita" in l.lower() or "kWh" in l), None)
-    if cap:
-        field(pg, cap).fill("10")
-    field(pg, "Nabíjecí a vybíjecí výkon").fill("5")
-    shot(pg, "ed-pv", dict(mode=field(pg, "Stávající FVE"), kwp=field(pg, "Výkon panelů"), battery=field(pg, "Bateriové úložiště"),
-                           **({"capacity": field(pg, cap)} if cap else {}), **nav(pg, "Větrání")))
-
-    # 4 · inputs preview (reload so the what-if edits are gone)
-    pg.goto(f"{APP}?projekt={HERO}", wait_until="networkidle"); pg.wait_for_timeout(800)
-    pg.get_by_role("button", name="Upravit vstupy").click(); pg.wait_for_load_state("networkidle"); pg.wait_for_timeout(800)
-    pg.get_by_role("button", name="Vstupy do výpočtu").click(); pg.wait_for_load_state("networkidle"); pg.wait_for_timeout(2500)
-    shot(pg, "vstupy", dict(tabs=pg.get_by_text("Hodinová data", exact=True).locator(".."), source=pg.locator("tr, .row, div").filter(has_text="Zdroj vytápění").last,
-                            json=pg.get_by_role("button", name="Stáhnout vstupy JSON")))
-    pg.get_by_text("Hodinová data", exact=True).click(); pg.wait_for_timeout(1500)
-    shot(pg, "vstupy-hour", dict(tabs=pg.get_by_text("Hodinová data", exact=True).locator("..")))
+    for part in (demo, hero):
+        ctx = b.new_context(viewport=dict(width=1440, height=810), device_scale_factor=2, locale="cs-CZ", timezone_id="Europe/Prague")
+        ctx.route("**/studio/catalog", codex)
+        page = ctx.new_page()
+        page.add_init_script("window.addEventListener('beforeunload', e => e.stopImmediatePropagation(), true)")
+        part(page)
+        ctx.close()
     b.close()
 
-# 5 · the real generated PDF (marks as fractions of the page)
-pdf = pymupdf.open(REPO / f"penb-master/runtime/studio/{HERO}/facades/{RUN}/penb.pdf")
+# the real generated PDF of the hero run (marks as fractions of the page)
+pdf = pymupdf.open(f"{ids['data']}/studio/{ids['result']}/facades/{ids['run']}/penb.pdf")
+print("PDF pages:", len(pdf))
 for i in (0, 2, 3):
     pdf[i].get_pixmap(dpi=220).save(OUT / f"pdf-p{i + 1}.png")
 page = pdf[0]
 pw, ph = page.rect.width, page.rect.height
 frac = lambda r: [round(r.x0 / pw, 4), round(r.y0 / ph, 4), round(r.width / pw, 4), round(r.height / ph, 4)]
-boxes["pdf-p1"] = dict(size=[1, 1], marks={"g_value": frac(page.search_for("257,81")[0]),
-                                           "g_class": frac(page.search_for("Výsledná třída G")[0]),
-                                           "address": frac(page.search_for("nám. Osvobození 213")[0]),
-                                           # "Údaje pro vydání průkazu": the empty fields the specialist fills and signs
-                                           "sign_block": [0.075, 0.745, 0.835, 0.137], "enex_row": [0.075, 0.803, 0.835, 0.024],
-                                           "sign_row": [0.075, 0.858, 0.835, 0.024]})
-say("pdf pages rendered")
+boxes["pdf-p1"] = dict(size=[1, 1], marks=dict(
+    g_class=frac(page.search_for("Výsledná třída")[0]),
+    # "Údaje pro vydání průkazu": the empty fields the specialist fills and signs
+    sign_block=[0.075, 0.745, 0.835, 0.137], enex_row=[0.075, 0.803, 0.835, 0.024], sign_row=[0.075, 0.858, 0.835, 0.024]))
 
+used = {f"{k}.png" for k in boxes} | {"pdf-p3.png", "pdf-p4.png"}
+for f in OUT.glob("*.png"):
+    if f.name not in used:
+        f.unlink(); print("removed old", f.name)
 (OUT / "boxes.json").write_text(json.dumps(boxes, ensure_ascii=False, indent=1), encoding="utf-8")
-film = OUT.parents[1] / "film"
-film.mkdir(exist_ok=True)
-(film / "boxes.js").write_text("window.BOXES = " + json.dumps(boxes, ensure_ascii=False) + ";\n", encoding="utf-8")
+(OUT.parents[1] / "film/boxes.js").write_text("window.BOXES = " + json.dumps(boxes, ensure_ascii=False) + ";\n", encoding="utf-8")
+if bad:
+    sys.exit("PROBLEMS:\n  " + "\n  ".join(bad))

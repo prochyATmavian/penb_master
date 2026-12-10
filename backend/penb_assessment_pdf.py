@@ -43,14 +43,35 @@ def monthly_case_table(result,number):
         for month in range(12)]
 
 
+def _register_rebuild_fonts():
+    for name, candidates in [
+        (
+            'Rebuild',
+            [
+                Path('/System/Library/Fonts/Supplemental/Arial.ttf'),
+                Path('C:/Windows/Fonts/arial.ttf'),
+                Path('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf'),
+            ],
+        ),
+        (
+            'RebuildBold',
+            [
+                Path('/System/Library/Fonts/Supplemental/Arial Bold.ttf'),
+                Path('C:/Windows/Fonts/arialbd.ttf'),
+                Path('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf'),
+            ],
+        ),
+    ]:
+        if name not in pdfmetrics.getRegisteredFontNames():
+            font_path = next((str(p) for p in candidates if p.is_file()), str(candidates[0]))
+            pdfmetrics.registerFont(TTFont(name, font_path))
+
+
 def create_monthly_working_pdf(protocol, project_name):
     """Render a monthly calculation sheet from the bound protocol data."""
     from io import BytesIO
 
-    fonts = Path('/System/Library/Fonts/Supplemental')
-    for name, file in [('Rebuild', 'Arial.ttf'), ('RebuildBold', 'Arial Bold.ttf')]:
-        if name not in pdfmetrics.getRegisteredFontNames():
-            pdfmetrics.registerFont(TTFont(name, str(fonts/file)))
+    _register_rebuild_fonts()
     buffer = BytesIO()
     document = SimpleDocTemplate(buffer, pagesize=A4, leftMargin=42, rightMargin=42,
                                  topMargin=38, bottomMargin=38, title='Měsíční výpočet PENB')
@@ -2566,9 +2587,7 @@ def create_reconciled_preview(path,result,configuration,presentation,*,limitatio
 def _render_client_document(path,result,configuration,contract,readiness,*,photograph=None,notes=None):
     from . import penb_document_contract
     preview=readiness is None
-    fonts=Path('/System/Library/Fonts/Supplemental')
-    for name,file in [('Rebuild','Arial.ttf'),('RebuildBold','Arial Bold.ttf')]:
-        if name not in pdfmetrics.getRegisteredFontNames():pdfmetrics.registerFont(TTFont(name,str(fonts/file)))
+    _register_rebuild_fonts()
     pdfmetrics.registerFontFamily('Rebuild',normal='Rebuild',bold='RebuildBold',italic='Rebuild',boldItalic='RebuildBold')
     styles=getSampleStyleSheet()
     for style in styles.byName.values():style.fontName='Rebuild'
@@ -2948,9 +2967,7 @@ def create_development_annex(path,result):
 def create(path,result):
     ready=result.get('case_readiness',{}).get('can_generate_complete_unsigned_penb') is True
     annex=result.get('document_output_kind')=='development_annex'
-    fonts=Path('/System/Library/Fonts/Supplemental')
-    for name,file in [('Rebuild','Arial.ttf'),('RebuildBold','Arial Bold.ttf')]:
-        if name not in pdfmetrics.getRegisteredFontNames():pdfmetrics.registerFont(TTFont(name,str(fonts/file)))
+    _register_rebuild_fonts()
     pdfmetrics.registerFontFamily('Rebuild',normal='Rebuild',bold='RebuildBold',italic='Rebuild',boldItalic='RebuildBold')
     styles=getSampleStyleSheet()
     for name in ['Normal','BodyText','Title','Heading1','Heading2','Heading3']:

@@ -15,11 +15,27 @@ def number(value, digits=1):
     return f"{value:,.{digits}f}".replace(",", "\u00a0").replace(".", ",")
 
 
+def _font_path(bold=False):
+    candidates = (
+        [
+            Path("/System/Library/Fonts/Supplemental/Arial Bold.ttf"),
+            Path("C:/Windows/Fonts/arialbd.ttf"),
+            Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
+        ]
+        if bold
+        else [
+            Path("/System/Library/Fonts/Supplemental/Arial.ttf"),
+            Path("C:/Windows/Fonts/arial.ttf"),
+            Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
+        ]
+    )
+    return next((str(p) for p in candidates if p.is_file()), str(candidates[0]))
+
+
 def create(path, values, result):
-    system = Path("/System/Library/Fonts/Supplemental")
-    for key, file in [("PENB-Regular", "Arial.ttf"), ("PENB-Bold", "Arial Bold.ttf")]:
+    for key, bold in [("PENB-Regular", False), ("PENB-Bold", True)]:
         if key not in pdfmetrics.getRegisteredFontNames():
-            pdfmetrics.registerFont(TTFont(key, str(system / file)))
+            pdfmetrics.registerFont(TTFont(key, _font_path(bold)))
     blue = colors.HexColor("#184dbe")
     dark = colors.HexColor("#142943")
     line = colors.HexColor("#dce4ef")

@@ -23,9 +23,12 @@ def number(value,digits=3):
 def create(package):
     require_complete(package)
     p=package['protocol'];old=package['calculation']['protocol_data']
-    for name,file in [('Rebuild','Arial.ttf'),('RebuildBold','Arial Bold.ttf')]:
+    for name, candidates in [
+        ('Rebuild', [Path('/System/Library/Fonts/Supplemental/Arial.ttf'), Path('C:/Windows/Fonts/arial.ttf'), Path('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf')]),
+        ('RebuildBold', [Path('/System/Library/Fonts/Supplemental/Arial Bold.ttf'), Path('C:/Windows/Fonts/arialbd.ttf'), Path('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf')]),
+    ]:
         if name not in pdfmetrics.getRegisteredFontNames():
-            pdfmetrics.registerFont(TTFont(name,str(Path('/System/Library/Fonts/Supplemental')/file)))
+            pdfmetrics.registerFont(TTFont(name, next((str(p) for p in candidates if p.is_file()), str(candidates[0]))))
     buf=BytesIO();doc=SimpleDocTemplate(buf,pagesize=A4,leftMargin=40,rightMargin=40,topMargin=35,bottomMargin=35,
         title='Průkaz energetické náročnosti budovy — nepodepsaný podklad',author='RE:BUILD')
     base=ParagraphStyle('monthly-complete-body',fontName='Rebuild',fontSize=8,leading=11,spaceAfter=6)

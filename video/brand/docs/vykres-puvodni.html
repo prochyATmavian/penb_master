@@ -13,65 +13,73 @@ svg { position: absolute; left: 60px; top: 70px; }
 table { border-collapse: collapse; font-size: 16px; }
 td { border: 1.5px solid #111; padding: 7px 12px; }
 td.n { text-align: right; font-variant-numeric: tabular-nums; }
+.env { font-size: 14px; }
+.env td { padding: 4px 14px; }
 .stamp { position: absolute; right: 28px; bottom: 28px; width: 560px; border-left: 2px solid #111; border-top: 2px solid #111; font-size: 14px; }
 .stamp div { border-bottom: 1.5px solid #111; padding: 7px 12px; display: flex; gap: 12px; }
 .stamp div:last-child { border-bottom: 0; }
 .stamp b { width: 120px; font-weight: 600; color: #444; }
 </style></head><body><div class="sheet">
 <div class="frame"></div>
-<div class="t h" style="left:60px;top:46px">PŮDORYS 1. NP</div>
-<svg width="760" height="640" viewBox="0 0 760 640" fill="none" stroke="#111">
-  <!-- outer walls 11 200 x 9 400 (scale 1:100 -> 56 px/m) -->
-  <rect x="80" y="70" width="627" height="526" stroke-width="12"/>
-  <path d="M80 330h300M380 70v260M520 330v266M380 330h140M520 450h187" stroke-width="5"/>
-  <path d="M200 70v-0M240 64h70M470 64h90M640 64h40M74 180v80M713 160v90M713 420v80M250 602h90M560 602h70" stroke="#fff" stroke-width="14"/>
-  <path d="M240 64h70M470 64h90M640 64h40M74 180v80M713 160v90M713 420v80M250 602h90M560 602h70" stroke-width="2"/>
-  <!-- dimensions -->
-  <path d="M80 30h627M80 22v16M707 22v16" stroke-width="1.5"/>
-  <path d="M30 70v526M22 70h16M22 596h16" stroke-width="1.5"/>
-  <text x="365" y="22" font-size="17" fill="#111" stroke="none">11 200</text>
-  <text x="10" y="470" font-size="17" fill="#111" stroke="none" transform="rotate(-90 22 470)">9 400</text>
-  <g font-size="15" fill="#111" stroke="none">
-    <text x="170" y="200">OBÝVACÍ POKOJ</text><text x="190" y="222">32,4 m²</text>
-    <text x="410" y="200">KUCHYŇ</text><text x="410" y="222">18,6 m²</text>
-    <text x="580" y="200">POKOJ</text><text x="580" y="222">14,2 m²</text>
-    <text x="150" y="470">LOŽNICE</text><text x="150" y="492">16,8 m²</text>
-    <text x="400" y="470">CHODBA</text><text x="400" y="492">9,1 m²</text>
-    <text x="560" y="400">KOUPELNA</text><text x="560" y="422">6,3 m²</text>
-    <text x="560" y="530">TECHNICKÁ M.</text><text x="560" y="552">4,9 m²</text>
-  </g>
-  <path d="M60 330h-30M727 330h30" stroke-width="1.5" stroke-dasharray="10 6"/>
-  <text x="2" y="322" font-size="18" fill="#111" stroke="none" font-weight="700">A</text>
-  <text x="742" y="322" font-size="18" fill="#111" stroke="none" font-weight="700">A</text>
-  <g transform="translate(700 640)"><circle r="0"/></g>
+<div class="t h" style="left:60px;top:46px">PŮDORYS 2. NP</div>
+<svg width="790" height="640" viewBox="0 0 720 583" fill="none" stroke="#111">
+  <!-- schematic: two wings along a corridor -->
+  <path d="M60 120H500L663 485L535 542L409 260H60Z" stroke-width="9" stroke-linejoin="miter"/>
+  <path d="M60 182H400M60 202H392M116 120V182M116 202V260M172 120V182M172 202V260M228 120V182M228 202V260M284 120V182M284 202V260M340 120V182M340 202V260M396 120V182M396 202V260" stroke-width="3.5"/>
+  <g transform="translate(500 120) rotate(65.9)"><path d="M186 0h24M186 140h24M244 0h24M244 140h24M302 0h24M302 140h24M360 0h24M360 140h24" stroke="#fff" stroke-width="11"/><path d="M186 0h24M186 140h24M244 0h24M244 140h24M302 0h24M302 140h24M360 0h24M360 140h24" stroke-width="1.6"/><path d="M112 60H400M112 80H400M168 0V60M168 80V140M226 0V60M226 80V140M284 0V60M284 80V140M342 0V60M342 80V140" stroke-width="3.5"/></g>
+  <path d="M400 120V182M396 202V260" stroke-width="3.5"/>
+  <g stroke-width="1.6"><rect x="412" y="126" width="72" height="44"/><path d="M421 126v44M430 126v44M439 126v44M448 126v44M457 126v44M466 126v44M475 126v44M412 148h72"/></g>
+  <g stroke="#fff" stroke-width="11"><path d="M78 120h22M134 120h22M190 120h22M246 120h22M302 120h22M358 120h22M78 260h22M134 260h22M190 260h22M246 260h22M302 260h22M358 260h22"/></g>
+  <g stroke-width="1.6"><path d="M78 120h22M134 120h22M190 120h22M246 120h22M302 120h22M358 120h22M78 260h22M134 260h22M190 260h22M246 260h22M302 260h22M358 260h22"/></g>
+  <path d="M60 84H500M60 76v16M500 76v16M24 120V260M16 120h16M16 260h16" stroke-width="1.4"/>
+  <g font-size="16" fill="#111" stroke="none"><text x="255" y="76">31 500</text><text x="-212" y="18" transform="rotate(-90)">10 000</text></g>
+  <g font-size="12.5" fill="#111" stroke="none">
+    <text x="68" y="158">BYT</text><text x="124" y="158">BYT</text><text x="180" y="158">BYT</text><text x="236" y="158">BYT</text><text x="292" y="158">BYT</text><text x="348" y="158">BYT</text>
+    <text x="68" y="238">BYT</text><text x="124" y="238">BYT</text><text x="180" y="238">BYT</text><text x="236" y="238">BYT</text><text x="292" y="238">BYT</text><text x="348" y="238">BYT</text>
+    <text x="180" y="196" font-size="11">CHODBA</text><text x="412" y="188" font-size="11">SCHODIŠTĚ</text></g>
+  <g transform="translate(60 330)" font-size="14" fill="#111" stroke="none"><text y="20">Křídlo A, křídlo B</text><text y="44">36 bytů ve třech podlažích</text><text y="68">Okna schodiště na severozápadě</text></g>
+  <path d="M110 500v-60M110 440l-9 18M110 440l9 18" stroke-width="2"/><text x="104" y="432" font-size="16" font-weight="700" fill="#111" stroke="none">S</text>
 </svg>
 <div class="t h" style="left:880px;top:46px">ŘEZ A–A</div>
 <svg width="600" height="430" viewBox="0 0 600 430" fill="none" stroke="#111" style="left:880px;top:80px">
-  <path d="M40 380h520" stroke-width="3"/>
-  <rect x="70" y="230" width="460" height="150" stroke-width="10"/>
-  <path d="M65 230L300 40L535 230" stroke-width="10"/>
-  <path d="M70 232h460" stroke-width="6"/>
-  <path d="M20 380v-150M12 380h16M12 230h16M20 230v-190M12 40h16" stroke-width="1.5"/>
+  <path d="M30 372h540" stroke-width="3"/>
+  <rect x="80" y="74" width="440" height="298" stroke-width="9"/>
+  <path d="M80 174h440M80 273h440" stroke-width="7"/><path d="M66 70h468" stroke-width="12"/>
+  <path d="M220 78v92M220 178v91M220 277v91M380 78v92M380 178v91M380 277v91" stroke-width="3.5"/>
+  <path d="M238 368l26-22h18l26-22M238 269l26-22h18l26-22" stroke-width="2"/>
+  <path d="M548 80v88M540 80h16M540 168h16M548 180v88M540 180h16M540 268h16M548 279v88M540 279h16M540 367h16" stroke-width="1.4"/>
   <g font-size="15" fill="#111" stroke="none">
-    <text x="250" y="320">1. NP</text><text x="245" y="170">PODKROVÍ</text>
-    <text x="30" y="312" transform="rotate(-90 30 312)">2 900</text>
-    <text x="30" y="150" transform="rotate(-90 30 150)">4 250</text>
-    <text x="440" y="405">±0,000</text>
-  </g>
+    <text x="130" y="330">1. NP</text><text x="130" y="230">2. NP</text><text x="130" y="130">3. NP</text>
+    <text x="-146" y="576" transform="rotate(-90)">2 620</text><text x="-246" y="576" transform="rotate(-90)">2 620</text><text x="-346" y="576" transform="rotate(-90)">2 620</text>
+    <text x="440" y="396">±0,000</text></g>
 </svg>
 <div class="t h" style="left:880px;top:560px">TABULKA PLOCH</div>
 <table class="t" style="left:880px;top:596px">
-  <tr><td>Podlaží</td><td>Plocha po vnějším obvodu</td></tr>
-  <tr><td>1. NP</td><td class="n">105,0 m²</td></tr>
-  <tr><td>Podkroví (obytné)</td><td class="n">105,0 m²</td></tr>
-  <tr data-mark="area"><td><b>Celkem vytápěná plocha</b></td><td class="n"><b>210,0 m²</b></td></tr>
-  <tr data-mark="volume"><td>Obestavěný prostor vytápěné části</td><td class="n">655 m³</td></tr>
+  <tr><td>Údaj</td><td class="n">Hodnota</td></tr>
+  <tr><td>Vytápěná podlaží</td><td class="n">1. až 3. NP</td></tr>
+  <tr><td>Čistá podlahová plocha</td><td class="n">1 447,2 m²</td></tr>
+  <tr data-mark="area"><td><b>Celkem vytápěná plocha</b></td><td class="n"><b>1 783,7 m²</b></td></tr>
+  <tr data-mark="volume"><td>Obestavěný prostor vytápěné části</td><td class="n">5 439,9 m³</td></tr>
+  <tr data-mark="perimeter"><td>Exponovaný obvod podlahy na zemině</td><td class="n">143,7 m</td></tr>
+</table>
+<div class="t h" style="left:60px;top:716px">VÝKAZ FASÁD</div>
+<table class="t env" style="left:60px;top:750px" data-mark="envelope">
+  <tr><td>Směr</td><td>Stěna 1 [m²]</td><td>Stěna 2 [m²]</td><td>Okna [m²]</td><td>U oken</td><td>Dveře [m²]</td></tr>
+  <tr><td>JV</td><td class="n">206,5</td><td class="n">5,1</td><td class="n">87,2</td><td class="n">1,10</td><td class="n">–</td></tr>
+  <tr><td>V</td><td class="n">75,1</td><td class="n">58,6</td><td class="n">22,0</td><td class="n">1,10</td><td class="n">–</td></tr>
+  <tr><td>SV</td><td class="n">102,7</td><td class="n">35,1</td><td class="n">38,8</td><td class="n">1,10</td><td class="n">4,2</td></tr>
+  <tr><td>S</td><td class="n">86,4</td><td class="n">20,1</td><td class="n">9,0</td><td class="n">1,30</td><td class="n">–</td></tr>
+  <tr data-mark="missing"><td>SZ</td><td class="n">63,7</td><td class="n">88,3</td><td class="n">17,5</td><td class="n">–</td><td class="n">–</td></tr>
+  <tr><td>Z</td><td class="n">168,7</td><td class="n">–</td><td class="n">69,5</td><td class="n">1,30</td><td class="n">–</td></tr>
+  <tr><td>JZ</td><td class="n">76,4</td><td class="n">32,9</td><td class="n">15,1</td><td class="n">1,30</td><td class="n">–</td></tr>
+  <tr><td>J</td><td class="n">–</td><td class="n">20,1</td><td class="n">–</td><td class="n">–</td><td class="n">–</td></tr>
+  <tr><td colspan="6">U stěny 1: 0,278 · stěny 2: 0,328 · dveří: 1,50 · střecha 597,7 m², U 0,218 · podlaha 597,7 m², U 0,449</td></tr>
 </table>
 <div class="stamp">
-  <div><b>Stavba</b>Rodinný dům se dvěma byty – stavební úpravy</div>
-  <div data-mark="address"><b>Místo</b>nám. Osvobození 213, 679 71 Lysice</div>
-  <div data-mark="parcel"><b>Pozemek</b>k. ú. Lysice [689661], parc. č. st. 112</div>
-  <div><b>Výkres</b>Půdorys 1. NP, řez A–A, tabulka ploch · M 1:100</div>
+  <div><b>Stavba</b>Bytový dům s 36 byty</div>
+  <div data-mark="address"><b>Místo</b>Bytový dům A · anonymizovaná ukázka</div>
+  <div data-mark="parcel"><b>Pozemek</b>v ukázce skryto</div>
+  <div><b>Výkres</b>Půdorys 2. NP, řez, tabulka ploch, výkaz fasád</div>
 </div>
 <div class="note" style="left:44px;bottom:36px">Ilustrační podklad vytvořený pro video PENB master</div>
 </div></body></html>

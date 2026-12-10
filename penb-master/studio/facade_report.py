@@ -86,7 +86,7 @@ class Graphic(Flowable):
         m = self.metadata
         offset = block(0, 664, m["street"], 323, 11)
         block(0, 655 - offset, m["parcel"], 324)
-        text(0, 601, "Bytový dům   ·   " + n(r["area"], 1) + " m²", 10, True)
+        text(0, 601, m["building"] + "   ·   " + n(r["area"], 1) + " m²", 10, True)
         if self.photo:
             c.drawImage(
                 str(self.photo), 335, 590, 154, 83, preserveAspectRatio=True, anchor="c"
@@ -205,12 +205,27 @@ class Graphic(Flowable):
             c.line(207, y, 489, y)
 
 
+def _font_path(bold=False):
+    candidates = (
+        [
+            Path("/System/Library/Fonts/Supplemental/Arial Bold.ttf"),
+            Path("C:/Windows/Fonts/arialbd.ttf"),
+            Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"),
+        ]
+        if bold
+        else [
+            Path("/System/Library/Fonts/Supplemental/Arial.ttf"),
+            Path("C:/Windows/Fonts/arial.ttf"),
+            Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"),
+        ]
+    )
+    return next((str(p) for p in candidates if p.is_file()), str(candidates[0]))
+
+
 def create(path, values, r, *, photo=None, sources=()):
-    for name, file in (("Rebuild", "Arial.ttf"), ("RebuildBold", "Arial Bold.ttf")):
+    for name, bold in (("Rebuild", False), ("RebuildBold", True)):
         if name not in pdfmetrics.getRegisteredFontNames():
-            pdfmetrics.registerFont(
-                TTFont(name, str(Path("/System/Library/Fonts/Supplemental") / file))
-            )
+            pdfmetrics.registerFont(TTFont(name, _font_path(bold)))
     styles = {
         key: ParagraphStyle(
             key,
@@ -288,7 +303,13 @@ def create(path, values, r, *, photo=None, sources=()):
     story.append(
         Graphic(
             r,
-            dict(street=values["identity.address"], parcel=values["identity.parcel"]),
+            dict(
+                street=values["identity.address"],
+                parcel=values["identity.parcel"],
+                building="Rodinný dům"
+                if "rodinn" in (values.get("zones.uses") or "").casefold()
+                else "Bytový dům",
+            ),
             photo,
         )
     )

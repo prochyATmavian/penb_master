@@ -10,15 +10,16 @@ vyfotí a FFmpeg z toho udělá MP4 s voiceoverem.
 | Cesta | Co obsahuje |
 |---|---|
 | `facts.md` | Každé číslo ve videu a jeho zdroj (reálné běhy aplikace), co je ilustrace, co je potřeba ověřit |
-| `STORYBOARD.md` | Rozpad 7 scén na záběry s časovými značkami (v2, produktové video) |
+| `STORYBOARD.md` | Rozpad 7 scén na záběry s časovými značkami (v3) a tabulka, jak film plní zadání |
 | `vo/script.txt` | Text voiceoveru (`## scene-NN`, ` \| ` = hranice titulku, `{zobrazeno\|vysloveno}`) |
 | `film/index.html`, `film.css` | Celý film: 7 scén, animace jako CSS `@keyframes` |
 | `film/engine.js` | Časování z voiceoveru (`@w:slovo`, `@s:n`), kamera, kurzor, počítadla, titulky, `seek(t)` |
 | `film/timing.js`, `film/boxes.js` | Generované: časy slov a scén, pozice prvků v zachycených obrazovkách |
 | `brand/screens/` | Snímky skutečné aplikace (Playwright, DPR 2, okno 1440×810) a stránky PDF |
 | `brand/docs/` | Ilustrační podklady pro režim S AI (výkres, technická zpráva, popis) a jejich SHA-256 |
-| `data/ai-mock.json`, `data/climate.json` | Ukázkový dotazník (kód aplikace `contract.form`), hodinová teplota MPO |
-| `data/variants.json` | Přepočty variant TZB na kopii databáze (G → B → A) |
+| `data/app-copy.json`, `data/climate.json` | Ukázkové projekty kopie aplikace, otisk a doba výpočtu; hodinová teplota MPO |
+| `data/variants.json` | Přepočty variant TZB pro Bytový dům A (D → B → A) |
+| `tools/house.py` | Dům z filmu: Bytový dům A, hodnoty z anonymizované ukázky aplikace |
 | `tools/` | Skripty pro build (níže) |
 
 ## Build
@@ -31,17 +32,18 @@ cd video/tools
 ../.venv/Scripts/python tts.py          # voiceover: Edge TTS cs-CZ-AntoninNeural + časy slov -> vo/
 ../.venv/Scripts/python timeline.py     # časová osa -> film/timing.js, mix -14 LUFS -> out/voiceover.wav
 ../.venv/Scripts/python make_docs.py    # ilustrační podklady -> brand/docs/ (PDF, PNG, SHA-256)
-../../.venv/Scripts/python mock_ai.py   # ukázkový dotazník S AI (Python aplikace) -> data/ai-mock.json
 ../.venv/Scripts/python make_climate.py # heatmapa 8 760 h z klimatických dat MPO -> brand/data/climate.png
-../.venv/Scripts/python capture_ui.py   # snímky aplikace (běží na http://127.0.0.1:8788, jen čtení)
-../.venv/Scripts/python capture_ai.py   # režim S AI s ukázkovými daty (odpovědi API jen v prohlížeči)
-../.venv/Scripts/python variants.py     # přepočet variant TZB na dočasné kopii DB
+../../.venv/Scripts/python app_copy.py <dočasná složka>   # aktuální aplikace s PRÁZDNÝMI daty, založí a spočítá dům, port 8789 (nechat běžet)
+../.venv/Scripts/python capture_ui.py   # snímky z kopie aplikace -> brand/screens/, film/boxes.js
+../../.venv/Scripts/python variants.py  # přepočet variant TZB pro film -> data/variants.json
 ../.venv/Scripts/python render.py --stills 12,40,95   # kontrolní snímky -> out/stills/
 ../.venv/Scripts/python render.py --draft             # 960x540 -> out/draft.mp4
 ../.venv/Scripts/python render.py --workers 2         # 1920x1080 master -> out/penb-master-obhajoba.mp4
 ```
 
-`capture_ui.py` povolí jen GET požadavky a `preview=true`; žádný zápis do projektů aplikace.
+Aplikace pro snímky běží nad vlastní prázdnou složkou, skutečné projekty se neotevírají. `make_docs.py` a `app_copy.py`
+znovu nespouštět bez důvodu: otisky podkladů i vstupů a doba výpočtu se změní a jsou vidět ve filmu. Na Windows potřebuje aplikace `PENB_FONT_DIR`
+(složka s `Regular.ttf` a `Bold.ttf`); `app_copy.py` ji nastaví sám.
 
 ## Náhled v prohlížeči
 

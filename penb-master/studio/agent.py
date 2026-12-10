@@ -37,7 +37,10 @@ def stop(job_id):
         for proc in _processes.get(job_id, ()):
             if proc.poll() is None:
                 try:
-                    os.killpg(proc.pid, signal.SIGTERM)
+                    if hasattr(os, "killpg"):
+                        os.killpg(proc.pid, signal.SIGTERM)
+                    else:
+                        proc.terminate()
                 except ProcessLookupError:
                     pass
 
@@ -122,13 +125,16 @@ def transform(job, prompt, schema, images, sources):
                 if store.get_job(job["id"]).get("cancel_requested"):
                     raise ValueError("Zpracování bylo zastaveno.")
                 proc = subprocess.Popen(
-                    cmd, cwd=work, stdin=subprocess.PIPE, stdout=log, stderr=log, start_new_session=True
+                    cmd, cwd=work, stdin=subprocess.PIPE, stdout=log, stderr=log, start_new_session=(os.name != "nt")
                 )
                 _processes.setdefault(job["id"], set()).add(proc)
             try:
                 proc.communicate(prompt.encode(), timeout=1200)
             except subprocess.TimeoutExpired as exc:
-                os.killpg(proc.pid, signal.SIGKILL)
+                if hasattr(os, "killpg"):
+                    os.killpg(proc.pid, signal.SIGKILL)
+                else:
+                    proc.kill()
                 proc.wait()
                 raise ValueError("Vypršel čas pro jeden převod. Dokončené extrakce jsou uložené.") from exc
             finally:

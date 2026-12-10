@@ -9,8 +9,9 @@
 <script src="engine.js"></script>
 </head>
 <body>
-<!-- v2 · app-first product film. The app is real (brand/screens, captured from http://127.0.0.1:8788);
-     AI-mode data and the documents are illustrative and labelled so on screen. Numbers: see ../facts.md. -->
+<!-- v3 · one scenario: documents -> AI and calculation -> certificate, then the two delighters.
+     The app is real (brand/screens, tools/capture_ui.py on a copy of the app's data); the source documents and the
+     analysis result are illustrative and labelled so on screen. Numbers: see ../facts.md. Shots: ../STORYBOARD.md. -->
 <svg width="0" height="0" style="position:absolute">
   <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/></symbol>
   <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></symbol>
@@ -30,369 +31,311 @@
 
 <div id="stage">
 
-<!-- ======================= SCENE 1 · Hook: today the papers, tomorrow the app ======================= -->
+<!-- ======================= SCENE 1 · Petr, how he does it today, what changes, why now ======================= -->
 <section class="scene" data-scene="scene-01">
   <div class="abs" style="inset:0" data-out="out-fade .45 @w:pé-0.45">
-    <div class="tag abs" style="left:110px;top:140px" data-in="fade .4 @0.3">Ilustrační podklady</div>
-    <div class="abs" style="left:110px;top:196px;width:620px;--fx:-260px;--fr:-6deg" data-in="from .9 @0.05">
-      <div class="sheet" style="position:relative;rotate:-3deg;--dy:7px" data-anim="k-idle 3.3 @0 soft inf alt">
-        <img src="../brand/docs/vykres-puvodni.png">
-        <div class="hl" style="left:54.9%;top:61.6%;width:31.5%;height:4.2%" data-in="ring .35 @w:přepisování-0.1"></div>
-        <div class="hl" style="left:54.9%;top:64.6%;width:31.5%;height:4.2%" data-in="ring .35 @w:zpráv-0.25"></div>
-        <div class="hl" style="left:62.5%;top:88.4%;width:36.4%;height:4.1%" data-in="ring .35 @w:fotek-0.35"></div>
-      </div>
-    </div>
-    <div class="abs" style="left:700px;top:420px;width:290px;--fx:-200px;--fr:8deg" data-in="from .9 @0.3">
-      <div class="sheet" style="rotate:5deg;--dy:-8px" data-anim="k-idle 3.7 @0 soft inf alt"><img src="../brand/docs/technicka-zprava.png"></div>
-    </div>
-    <div class="abs" style="left:170px;top:676px;width:360px;--fx:-220px;--fr:-6deg" data-in="from .9 @0.55">
-      <div class="sheet" style="rotate:-2deg;--dy:6px" data-anim="k-idle 3.1 @0 soft inf alt"><img src="../brand/docs/popis-majitele.png"></div>
-    </div>
-
-    <div class="abs" style="left:1070px;top:150px">
-      <div class="kicker" data-in="fade .5 @0.15">Průkaz energetické náročnosti budovy</div>
-      <div class="h1 mask" style="margin-top:14px"><span data-in="mask .8 @0.3">Příprava PENB</span></div>
-    </div>
-    <div class="abs chip" style="left:1070px;top:330px;font-size:26px" data-in="pop .45 @w:hodiny-0.1">
-      <svg class="icon" style="font-size:28px;color:var(--G)"><use href="#i-clock"/></svg>≈ 4–6 h ručního přepisu <span style="color:var(--muted);font-weight:500">· odhad</span></div>
-    <div class="abs card" style="left:1070px;top:420px;width:730px;padding:24px 30px 30px" data-in="rise .6 @w:hodiny+0.1">
-      <div class="row" style="gap:8px;color:var(--muted);font-size:19px;font-weight:600">
-        <i style="width:11px;height:11px;border-radius:50%;background:#c6d0df"></i><i style="width:11px;height:11px;border-radius:50%;background:#c6d0df"></i><i style="width:11px;height:11px;border-radius:50%;background:#c6d0df"></i>
-        <span style="margin-left:10px">Výpočetní program · ruční zadání</span></div>
-      <div class="row" style="margin-top:22px;gap:20px"><span class="small" style="width:270px">Vytápěná plocha</span>
-        <div style="width:380px;height:54px;border:1.5px solid #c3cfe0;border-radius:10px;padding:0 16px;display:flex;align-items:center;font-size:26px">
-          <span class="type" data-in="type .5 @w:přepisování+0.05 steps(8)">210,0 m²</span></div></div>
-      <div class="row" style="margin-top:14px;gap:20px"><span class="small" style="width:270px">Obestavěný prostor</span>
-        <div style="width:380px;height:54px;border:1.5px solid #c3cfe0;border-radius:10px;padding:0 16px;display:flex;align-items:center;font-size:26px">
-          <span class="type" data-in="type .4 @w:zpráv-0.1 steps(6)">655 m³</span></div></div>
-      <div class="row" style="margin-top:14px;gap:20px"><span class="small" style="width:270px">Adresa</span>
-        <div style="width:380px;height:54px;border:1.5px solid #c3cfe0;border-radius:10px;padding:0 16px;display:flex;align-items:center;font-size:26px">
-          <span class="type" data-in="type 1.2 @w:fotek-0.2 steps(19)">nám. Osvobození 213</span></div></div>
+    <div class="abs row card" style="left:96px;top:56px;gap:18px;padding:14px 26px 14px 16px" data-in="rise .5 @-0.3">
+      <div class="avatar">P</div><div><div class="h4" style="font-size:28px">Petr · energetický specialista</div><div class="small" style="font-size:18px">bytový dům s 36 byty · ilustrační persona a podklady</div></div></div>
+    <div class="abs" style="left:96px;top:200px;width:900px;--fx:-260px;--fr:-5deg" data-in="from .8 @-0.3">
+      <div class="sheet" style="position:relative;rotate:-1.6deg;--dy:6px" data-anim="k-idle 3.3 @0 soft inf alt"><img src="../brand/docs/vykres-puvodni.png">
+        <div class="hl" style="left:55.08%;top:61.90%;width:26.26%;height:3.63%" data-in="ring .3 @w:výkresů-0.1"></div><div class="hl" style="left:55.08%;top:64.93%;width:26.26%;height:3.63%" data-in="ring .3 @w:výkresů+0.4"></div><div class="hl" style="left:55.08%;top:67.95%;width:26.26%;height:3.63%" data-in="ring .3 @w:ručně-0.1"></div><div class="hl" style="left:3.41%;top:68.81%;width:23.00%;height:19.20%" data-in="ring .3 @w:tabulek-0.1"></div>
+      </div></div>
+    <div class="abs" style="left:838px;top:566px;width:256px;--fx:-160px;--fr:9deg" data-in="from .8 @0.1">
+      <div class="sheet" style="position:relative;rotate:4deg;--dy:-7px" data-anim="k-idle 3.7 @0 soft inf alt"><img src="../brand/docs/technicka-zprava.png">
+        <div class="hl" style="left:10.18%;top:42.86%;width:13.30%;height:2.29%" data-in="ring .3 @w:zpráv+0.1"></div></div></div>
+    <div class="abs chip" style="left:1130px;top:72px;font-size:27px" data-in="pop .45 @w:hodiny-0.1">
+      <svg class="icon" style="font-size:29px;color:var(--G)"><use href="#i-clock"/></svg>≈ 4–6 h ručního přepisu <span style="color:var(--muted);font-weight:500">· odhad</span></div>
+    <div class="abs" style="left:1130px;top:170px;width:700px;border-radius:16px;box-shadow:var(--shadow)" data-in="up .6 @w:bytový">
+      <div class="row" style="height:48px;gap:8px;padding:0 18px;background:#e8ebf0;border:1px solid #cfd6df;border-bottom:0;border-radius:14px 14px 0 0;color:var(--muted);font-size:18px;font-weight:600">
+        <svg class="icon" style="font-size:20px"><use href="#i-pen"/></svg>Tabulka pro výpočet · dnes ručně</div>
+      <div class="xls"><div class="n"></div><div class="h">Údaj</div><div class="h">Hodnota</div><div class="h">Odkud</div>
+        <div class="n">2</div><div>Vytápěná plocha</div><div class="v"><span class="type" data-in="type 0.45 @w:výkresů steps(10)">1 783,7 m²</span></div><div class="s"><span data-in="fade .2 @w:výkresů">výkres</span></div>
+        <div class="n">3</div><div>Obestavěný prostor</div><div class="v"><span class="type" data-in="type 0.4 @w:výkresů+0.5 steps(10)">5 439,9 m³</span></div><div class="s"><span data-in="fade .2 @w:výkresů+0.5">výkres</span></div>
+        <div class="n">4</div><div>Zdroj tepla</div><div class="v"><span class="type" data-in="type 0.55 @w:zpráv+0.45 steps(13)">dálkové teplo</span></div><div class="s"><span data-in="fade .2 @w:zpráv+0.45">zpráva</span></div>
+        <div class="n">5</div><div>Obvod</div><div class="v"><span class="type" data-in="type 0.4 @w:ručně steps(7)">143,7 m</span></div><div class="s"><span data-in="fade .2 @w:ručně">výkres</span></div>
+        <div class="n">6</div><div>Stěna 1 · jihovýchod</div><div class="v"><span class="type" data-in="type 0.45 @w:tabulek steps(8)">206,5 m²</span></div><div class="s"><span data-in="fade .2 @w:tabulek">výkres</span></div>
+        <div class="n">7</div><div>Stěna 1 · západ</div><div class="v"><span class="type" data-in="type 0.45 @w:tabulek+0.5 steps(8)">168,7 m²</span></div><div class="s"><span data-in="fade .2 @w:tabulek+0.5">výkres</span></div>
+        <div class="n">8</div><div>Stěna 1 · severovýchod</div><div class="v"><span class="type" data-in="type 0.45 @w:programu-0.2 steps(8)">102,7 m²</span></div><div class="s"><span data-in="fade .2 @w:programu-0.2">výkres</span></div>
+        <div class="n">9</div><div>Stěna 1 · sever</div><div class="v"><span class="type" data-in="type 0.45 @w:programu+0.35 steps(8)">86,4 m²</span></div><div class="s"><span data-in="fade .2 @w:programu+0.35">výkres</span></div></div>
     </div>
   </div>
 
-  <div class="viewport full">
-    <div class="world" data-cam="home @0; F1.stepper 1.3 @s:3-0.2 ~1.0; home @end-1.0 ~0.9">
-      <div class="browser" id="F1" style="left:96px;top:30px;--s:1.2;--fy:1000px" data-shot="ai-empty" data-in="from .9 @w:pé-0.6">
-        <div class="chrome"><i></i><i></i><i></i><b>127.0.0.1:8788 · PENB master</b></div>
-        <div class="view" style="--vh:810px"><div class="page" data-shot="ai-empty"><img src="../brand/screens/ai-empty.png">
-          <div class="ring abs" style="left:calc(var(--x) * 1px);top:219px;width:128px;height:40px;--x:190"
-               data-track="--x: 190 @0, 505 @w:hodinovou-0.25 ~0.45, 819 @w:metodou-0.2 ~0.45, 1134 @w:vyhlášky-0.25 ~0.45"
-               data-in="ring .4 @s:3" data-out="out-fade .4 @end-0.9"></div>
+  <!-- the same numbers, already in the app; then the result -->
+  <div class="abs" style="inset:0" data-out="out-fade .45 @w:Jde-0.35">
+    <div class="viewport full"><div class="world" data-cam="home @0; 1118 690 1.5 @w:master ~1.0; home @w:průkaz#2-0.35 ~0.7; 960 530 1.2 @w:spočítá+0.1 ~1.2">
+      <div class="browser" id="F1" style="left:96px;top:30px;--s:1.2;--fy:1000px" data-shot="form-zona" data-in="from .8 @w:pé-0.6"><div class="chrome"><i></i><i></i><i></i><b>127.0.0.1:8788 · PENB master</b></div>
+        <div class="view" style="--vh:810px">
+          <div class="page" data-shot="form-zona"><img src="../brand/screens/form-zona.png">
+            <div class="ring abs" data-box="form-zona.area" data-pad="5" data-in="ring .35 @w:čísla#2"></div>
+            <div class="ring abs" data-box="form-zona.volume" data-pad="5" data-in="ring .35 @w:přečte"></div>
+            <div class="ring abs" data-box="form-zona.perimeter" data-pad="5" data-in="ring .35 @w:něj-0.1"></div></div>
+          <div class="page" data-shot="result" data-in="show @w:rovnou"><img src="../brand/screens/result.png">
+            <div class="ring abs" data-box="result.badge" data-pad="8" data-in="ring .35 @w:spočítá" data-anim="k-pulse 1.0 @w:spočítá+0.3 soft inf"></div></div>
         </div></div>
+    </div></div>
+    <div class="abs chip solid" style="left:140px;top:868px;font-size:24px" data-in="rise .45 @w:čísla#2-0.2" data-out="out-fade .3 @w:rovnou-0.2"><svg class="icon" style="font-size:26px"><use href="#i-check"/></svg>přečteno z podkladů · ilustrační data</div>
+  </div>
+
+  <!-- why now, one sentence: AI reads scans · the decree works with an hourly step -->
+  <div class="abs" style="inset:0">
+    <div class="abs" style="inset:0;transform:translateX(calc(var(--x, 445) * 1px))" data-track="--x: 445 @0, 0 @w:vyhláška-0.95 ~0.8">
+    <div class="abs card" style="left:90px;top:150px;width:850px;padding:18px;--fy:120px" data-in="from .8 @w:Jde-0.3">
+      <div style="position:relative;height:576px;overflow:hidden;border-radius:10px;background:#dcd8ce">
+        <div class="docimg old" style="position:absolute;left:14px;top:6px;width:786px;rotate:1.4deg"><img src="../brand/docs/vykres-puvodni.png">
+          <div class="hl" style="left:55.08%;top:61.90%;width:26.26%;height:3.63%" data-in="ring .3 @w:naskenovaný+0.15"></div><div class="hl" style="left:55.08%;top:64.93%;width:26.26%;height:3.63%" data-in="ring .3 @w:naskenovaný+0.35"></div><div class="hl" style="left:3.41%;top:68.81%;width:23.00%;height:19.20%" data-in="ring .3 @w:výkres"></div></div>
+        <div class="scan" data-track="--scan: 0 @0, 1 @w:modely ~2.0" data-in="fade .3 @w:modely-0.1" data-out="out-fade .3 @w:výkres+0.3"></div>
       </div>
+      <div class="row" style="margin:16px 6px 2px;gap:12px;font-size:27px;font-weight:650"><svg class="icon" style="font-size:30px;color:var(--blue)"><use href="#i-spark"/></svg>AI čte i sken starého výkresu</div>
+    </div></div>
+    <div class="abs card" style="left:980px;top:150px;width:850px;padding:18px;--fx:160px" data-in="from .8 @w:vyhláška-0.75">
+      <div style="position:relative;height:576px;padding:34px 30px">
+        <div class="num" style="height:120px;font-size:112px;font-weight:760;letter-spacing:-.05em;line-height:1"><span data-count="12 8760 0 @w:počítá+0.1 ~1.3">12</span></div>
+        <div class="lead" style="position:relative;margin-top:6px;height:46px"><span class="abs" data-out="out-fade .2 @w:počítá+0.1">měsíčních kroků výpočtu</span><span class="abs" data-in="fade .3 @w:počítá+0.25">hodinových kroků výpočtu</span></div>
+        <div style="position:relative;height:282px;margin-top:34px;border-radius:8px;overflow:hidden;--px:0" data-track="--px: 0 @0, 100 @w:počítá+0.1 ~1.3">
+          <div style="position:absolute;inset:0;display:flex"><i style="width:8.493%;background:#759be1;border-right:2px solid #fff"></i><i style="width:7.671%;background:#81a5e5;border-right:2px solid #fff"></i><i style="width:8.493%;background:#9db9e9;border-right:2px solid #fff"></i><i style="width:8.219%;background:#d4d4d8;border-right:2px solid #fff"></i><i style="width:8.493%;background:#e6d3bf;border-right:2px solid #fff"></i><i style="width:8.219%;background:#efc89e;border-right:2px solid #fff"></i><i style="width:8.493%;background:#f3bd87;border-right:2px solid #fff"></i><i style="width:8.493%;background:#f1c191;border-right:2px solid #fff"></i><i style="width:8.219%;background:#e9d3bb;border-right:2px solid #fff"></i><i style="width:8.493%;background:#d1d8e5;border-right:2px solid #fff"></i><i style="width:8.219%;background:#a3bdea;border-right:2px solid #fff"></i><i style="width:8.493%;background:#83a6e5;border-right:2px solid #fff"></i></div>
+          <img src="../brand/data/climate.png" style="position:absolute;inset:0;width:100%;height:100%;clip-path:inset(0 calc(100% - var(--px) * 1%) 0 0)"></div>
+      </div>
+      <div class="row" style="margin:16px 6px 2px;gap:12px;font-size:27px;font-weight:650;white-space:nowrap"><svg class="icon" style="font-size:30px;color:var(--blue)"><use href="#i-law"/></svg>Vyhláška 264/2020 Sb. ve znění od 1. 9. 2024</div>
     </div>
   </div>
-  <div class="abs chip" style="left:140px;top:868px;font-size:24px" data-in="rise .5 @w:vyhlášky-0.5" data-out="out-fade .35 @end-0.6">
-    <svg class="icon" style="font-size:26px;color:var(--blue)"><use href="#i-law"/></svg>Hodinová metoda · vyhláška 264/2020 Sb. ve znění 222/2024 Sb.</div>
 </section>
 
-<!-- ======================= SCENE 2 · AI mode: upload, fingerprints, extraction, sources ======================= -->
+<!-- ======================= SCENE 2 · 1 Podklady: drag the files in, nothing is sorted or retyped ======================= -->
 <section class="scene" data-scene="scene-02" data-in="fade .5 @-0.25">
+  <div class="viewport full">
+    <div class="world" data-cam="home @0; 960 725 1.2 @w:Nic-0.5 ~1.0; home @w:vznikl-0.1 ~0.9">
+      <div class="browser" id="F2" style="left:96px;top:30px;--s:1.2" data-shot="ai-empty"><div class="chrome"><i></i><i></i><i></i><b>127.0.0.1:8788 · PENB master</b><div class="steps3"><span class=now>1 · Podklady</span><span>2 · AI a výpočet</span><span>3 · Průkaz</span></div></div>
+        <div class="view" style="--vh:810px">
+          <div class="page" data-shot="ai-empty"><img src="../brand/screens/ai-empty.png">
+            <div class="ring abs soft" data-box="ai-empty.drop" data-in="ring .35 @w:mu"></div></div>
+          <div class="page" data-shot="ai-files" data-in="show @w:výkres-0.1"><img src="../brand/screens/ai-files.png">
+            <div class="hchip" style="left:117px;top:690px;width:390px;height:58px;flex-direction:column;align-items:flex-start;gap:2px;padding:7px 14px" data-in="pop .35 @w:výkres"><span class="row" style="gap:7px;font-size:15px"><svg class="icon" style="color:var(--blue)"><use href="#i-file"/></svg>vykres-puvodni.pdf</span><span class="row" style="gap:6px;height:20px" data-in="fade .2 @w:kryptografický+0"><svg class="icon" style="color:var(--blue)"><use href="#i-lock"/></svg><span class="mono type nocaret" data-in="type .7 @w:kryptografický+0 steps(28)">SHA-256 621b34210ca98024…9f8788</span></span></div>
+            <div class="hchip" style="left:525px;top:690px;width:390px;height:58px;flex-direction:column;align-items:flex-start;gap:2px;padding:7px 14px" data-in="pop .35 @w:technickou"><span class="row" style="gap:7px;font-size:15px"><svg class="icon" style="color:var(--blue)"><use href="#i-file"/></svg>technicka-zprava.pdf</span><span class="row" style="gap:6px;height:20px" data-in="fade .2 @w:kryptografický+0.2"><svg class="icon" style="color:var(--blue)"><use href="#i-lock"/></svg><span class="mono type nocaret" data-in="type .7 @w:kryptografický+0.2 steps(28)">SHA-256 4bcc7ed113f4c088…bfbfd6</span></span></div>
+            <div class="hchip" style="left:933px;top:690px;width:390px;height:58px;flex-direction:column;align-items:flex-start;gap:2px;padding:7px 14px" data-in="pop .35 @w:popis"><span class="row" style="gap:7px;font-size:15px"><svg class="icon" style="color:var(--blue)"><use href="#i-file"/></svg>popis-spravce.txt</span><span class="row" style="gap:6px;height:20px" data-in="fade .2 @w:kryptografický+0.4"><svg class="icon" style="color:var(--blue)"><use href="#i-lock"/></svg><span class="mono type nocaret" data-in="type .7 @w:kryptografický+0.4 steps(28)">SHA-256 9736d84315bd1f8e…c7ffaa</span></span></div>
+            <div class="ring abs soft" data-box="ai-files.files" data-in="ring .4 @w:netřídí-0.1" data-out="out-fade .3 @w:Každý-0.2"></div>
+            <div class="ring abs" data-box="ai-files.process" data-in="ring .3 @end-0.65"></div></div>
+        </div></div>
+      <!-- the house manager's e-mail attachments, dragged into the app -->
+      <div class="abs" style="left:1400px;top:560px;transform-origin:205px 175px;--tx:-640px;--ty:-110px;--ts:.4;--to-op:.9" data-out="out-to .6 @w:správce+0.1; hide @w:výkres-0.1">
+        <div class="tag" data-in="fade .3 @0.0"><svg class="icon"><use href="#i-mail"/></svg>Přílohy od správce domu · ilustrace</div>
+        <div data-in="right .45 @0.0"><div class="fcard" style="margin-top:12px"><div class="th"><img src="../brand/docs/vykres-puvodni.png" style="width:64px"></div><div><b>vykres-puvodni.pdf</b><small>213 kB · výkres</small></div></div></div>
+        <div data-in="right .45 @0.1"><div class="fcard" style="margin-top:12px"><div class="th"><img src="../brand/docs/technicka-zprava.png" style="width:46px"></div><div><b>technicka-zprava.pdf</b><small>103 kB · technická zpráva</small></div></div></div>
+        <div data-in="right .45 @0.2"><div class="fcard" style="margin-top:12px"><div class="th"><svg class="icon" style="font-size:30px"><use href="#i-file"/></svg></div><div><b>popis-spravce.txt</b><small>1 kB · popis</small></div></div></div>
+      </div>
+      <div class="cursor" data-path="1760 1010 @0; 1605 735 @0.4 ~0.8; 1605 735 @w:co+0.0 ~0.2 click; 965 625 @w:správce+0.1 ~0.6; 965 625 @w:výkres-0.15 ~0.2 click; 1560 1000 @w:technickou ~0.9; F2:ai-files.process @w:průkaz-0.1 ~1.0; F2:ai-files.process @end-0.75 ~0.3 click"><svg><use href="#cursor"/></svg></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= SCENE 3 · 2 AI: numbers land in the form · delighter 1: every one links to its source ======================= -->
+<section class="scene" data-scene="scene-03" data-in="fade .5 @-0.25">
   <!-- the whole app shrinks to the right while the AI reads (--k), then grows back -->
   <div class="abs" style="inset:0;transform-origin:0 0;transform:translate(calc(var(--k, 0) * 825.6px), calc(var(--k, 0) * 179px)) scale(calc(1 - var(--k, 0) * .43333))"
-       data-track="--k: 0 @0, 1 @w:á-0.75 ~0.9, 0 @w:Každou-0.65 ~0.9">
+       data-track="--k: 0 @0, 1 @0.05 ~0.9, 0 @w:formuláři+0.35 ~0.9">
     <div class="viewport full">
-      <div class="world" data-cam="home @0; F2:ai-files.files 1.35 @w:aplikace+0.3 ~1.0; home @w:Pak-0.6 ~0.8; 960 606 1.55 @w:Každou-0.2 ~1.1; home @w:Co-0.45 ~0.4; F2:ai-q3.group 1.3 @w:chybí-0.6 ~0.9">
-        <div class="browser" id="F2" style="left:96px;top:30px;--s:1.2" data-shot="ai-empty">
-          <div class="chrome"><i></i><i></i><i></i><b>127.0.0.1:8788 · PENB master</b></div>
+      <div class="world" data-cam="home @0; 1118 750 1.55 @w:nic-0.3 ~1.0; F3:form-zona.sources 1.45 @w:A-0.5 ~0.9; 1118 642 1.7 @w:naslepo+0.2 ~0.9; home @w:Co-1.0 ~0.75; 1130 500 1.62 @w:Co+0.05 ~0.8">
+        <div class="browser" id="F3" style="left:96px;top:30px;--s:1.2" data-shot="ai-files"><div class="chrome"><i></i><i></i><i></i><b>127.0.0.1:8788 · PENB master</b><div class="steps3"><span>1 · Podklady</span><span class=now>2 · AI a výpočet</span><span>3 · Průkaz</span></div></div>
           <div class="view" style="--vh:810px">
-            <div class="page" data-shot="ai-empty"><img src="../brand/screens/ai-empty.png">
-              <div class="ring abs" data-box="ai-empty.title" data-in="ring .4 @w:Založí-0.1" data-out="out-fade .3 @w:přetáhne-0.4"></div>
-              <div class="ring abs soft" data-box="ai-empty.drop" data-in="ring .35 @w:přetáhne+0.25"></div></div>
-            <div class="page" data-shot="ai-files" data-in="show @w:přetáhne+0.75"><img src="../brand/screens/ai-files.png">
-              <div class="hchip" style="left:236px;top:530px" data-in="pop .35 @w:otisk-0.75"><svg class="icon" style="color:var(--blue)"><use href="#i-lock"/></svg>vykres-puvodni.pdf
-                <span class="mono type nocaret" data-in="type .55 @w:otisk-0.6 steps(24)">SHA-256 551d2b72ddf66154…771b4e</span></div>
-              <div class="hchip" style="left:236px;top:572px" data-in="pop .35 @w:otisk-0.5"><svg class="icon" style="color:var(--blue)"><use href="#i-lock"/></svg>technicka-zprava.pdf
-                <span class="mono type nocaret" data-in="type .55 @w:otisk-0.35 steps(24)">SHA-256 a275022df5532185…</span></div>
-              <div class="hchip" style="left:236px;top:614px" data-in="pop .35 @w:otisk-0.25"><svg class="icon" style="color:var(--blue)"><use href="#i-lock"/></svg>popis-majitele.txt
-                <span class="mono type nocaret" data-in="type .55 @w:otisk-0.1 steps(24)">SHA-256 ee902eacf4062dcb…</span></div>
-              <div class="ring abs" data-box="ai-files.process" data-in="ring .3 @w:rozbor-0.05"></div></div>
-            <div class="page" data-shot="ai-analyzing" data-in="show @w:rozbor"><img src="../brand/screens/ai-analyzing.png"></div>
-            <div class="page" data-shot="ai-q2" data-in="show @w:dotazník+0.1"><img src="../brand/screens/ai-q2.png">
-              <div class="ring abs soft" data-box="ai-q2.volume" data-pad="2" data-in="ring .35 @w:dotazník+0.25" data-out="out-fade .3 @w:Každou-0.3"></div>
-              <div class="ring abs soft" data-box="ai-q2.area" data-pad="2" data-in="ring .35 @w:dotazník+0.3" data-out="out-fade .3 @w:Každou-0.3"></div>
-              <div class="ring abs" style="left:209px;top:318px;width:424px;height:31px" data-in="ring .4 @w:odkazem-0.1"></div>
-              <div class="pop" style="left:470px;top:352px;width:520px" data-in="pop .35 @w:pochází-0.5" data-out="out-fade .3 @w:Co-0.5">
+            <div class="page" data-shot="ai-files"><img src="../brand/screens/ai-files.png"></div>
+            <div class="page" data-shot="ai-done" data-in="show @w:výpočet+0.15"><img src="../brand/screens/ai-done.png">
+              <div class="ring abs" data-box="ai-done.known" data-in="ring .35 @w:výpočet+0.3"></div>
+              <div class="ring abs" data-box="ai-done.manual" data-in="ring .3 @w:Plocha-1.15"></div></div>
+            <div class="page" data-shot="form-zona" data-in="show @w:Plocha-0.95"><img src="../brand/screens/form-zona.png">
+              <div class="patch" style="left:868px;top:434px;width:200px;height:28px" data-out="hide @w:Plocha+0.25"></div>
+              <div class="patch" style="left:394px;top:510px;width:200px;height:28px" data-out="hide @w:objem+0.3"></div>
+              <div class="patch" style="left:868px;top:663px;width:200px;height:28px" data-out="hide @w:stěny+0.45"></div>
+              <div class="ring abs soft" data-box="form-zona.nav_steny" data-pad="3" data-in="ring .3 @w:stěny+0.3" data-out="out-fade .3 @w:Petr-0.3"></div>
+              <div class="ring abs soft" style="left:853px;top:398px;width:472px;height:76px" data-in="ring .35 @w:Plocha+0.25" data-out="out-fade .3 @w:A-0.4"></div>
+              <div class="ring abs soft" style="left:380px;top:475px;width:472px;height:76px" data-in="ring .35 @w:objem+0.3" data-out="out-fade .3 @w:A-0.4"></div>
+              <div class="ring abs soft" style="left:853px;top:628px;width:472px;height:76px" data-in="ring .35 @w:stěny+0.45" data-out="out-fade .3 @w:A-0.4"></div>
+              <div class="hchip solid" style="left:1180px;top:436px" data-in="pop .35 @w:kontroluje-0.10" data-out="out-fade .3 @w:A-0.4"><svg class="icon"><use href="#i-check"/></svg>z výkresu</div>
+              <div class="hchip solid" style="left:707px;top:513px" data-in="pop .35 @w:kontroluje+0.05" data-out="out-fade .3 @w:A-0.4"><svg class="icon"><use href="#i-check"/></svg>z výkresu</div>
+              <div class="hchip solid" style="left:1180px;top:666px" data-in="pop .35 @w:kontroluje+0.20" data-out="out-fade .3 @w:A-0.4"><svg class="icon"><use href="#i-check"/></svg>z výkresu</div>
+              <div class="ring abs" data-box="form-zona.sources" data-in="ring .35 @w:nemusí"></div></div>
+            <div class="page" data-shot="form-zdroj" data-in="show @w:naslepo+0.15"><img src="../brand/screens/form-zdroj.png">
+              <div class="ring abs" style="left:399px;top:355px;width:424px;height:34px" data-in="ring .4 @w:odkaz-0.2"></div>
+              <div class="pop" style="left:560px;top:398px;width:620px" data-in="pop .35 @w:stránku+0.4">
                 <header><svg class="icon" style="color:var(--blue)"><use href="#i-file"/></svg>vykres-puvodni.pdf · str. 1 · Tabulka ploch</header>
-                <div style="position:relative;width:500px;height:182px;margin:8px 10px 10px;overflow:hidden">
-                  <img src="../brand/docs/vykres-puvodni.png" style="position:absolute;left:-826px;top:-531px;width:1515px">
-                  <div class="hl" style="left:11px;top:132px;width:469px;height:41px"></div></div></div></div>
-            <div class="page" data-shot="ai-q3" data-in="show @w:Co-0.1"><img src="../brand/screens/ai-q3.png">
-              <div class="ring abs" data-box="ai-q3.summary" data-in="ring .4 @w:chybí-0.1"></div>
-              <div class="ring abs" data-box="ai-q3.field" data-in="ring .4 @w:doplnění-0.1"></div></div>
+                <div style="position:relative;width:600px;height:232px;margin:8px 10px 10px;overflow:hidden">
+                  <img src="../brand/docs/vykres-puvodni.png" style="position:absolute;left:-894px;top:-608px;width:1647px">
+                  <div class="hl" style="left:17px;top:114px;width:425px;height:40px" data-in="ring .35 @w:pocházejí-0.1" data-anim="k-pulse 1.2 @w:pocházejí+0.3 soft inf"></div></div></div></div>
+            <div class="page" data-shot="form-okna" data-in="show @w:Co-0.15"><img src="../brand/screens/form-okna.png">
+              <div class="ring abs" data-box="form-okna.u" data-pad="4" data-in="ring .35 @w:podkladech#2"></div>
+              <div class="hchip" style="left:1010px;top:472px" data-in="pop .35 @w:chybí-0.1">v podkladech není</div>
+              <div class="ring abs soft" data-box="form-okna.catalog" data-pad="3" data-in="ring .3 @w:vybere-0.2"></div></div>
+            <div class="page" data-shot="katalog" data-in="show @w:vybere+0.2"><img src="../brand/screens/katalog.png">
+              <div class="ring abs" style="left:441px;top:326px;width:556px;height:95px" data-in="ring .35 @w:katalogu+0.5"></div></div>
+            <div class="page" data-shot="form-okna-kat" data-in="show @w:Součinitel-0.45"><img src="../brand/screens/form-okna-kat.png">
+              <div class="ring abs" data-box="form-okna-kat.u" data-pad="4" data-in="ring .4 @w:Součinitel-0.1" data-anim="k-pulse 1.1 @w:vyplní-0.2 soft inf"></div>
+              <div class="hchip solid" style="left:1010px;top:472px" data-in="pop .35 @w:vyplní-0.1"><svg class="icon"><use href="#i-check"/></svg>vyplněno z katalogu</div></div>
           </div>
         </div>
-        <!-- the owner's e-mail attachments, dragged into the app -->
-        <div class="abs" style="left:1370px;top:470px;transform-origin:205px 175px;--tx:-610px;--ty:-10px;--ts:.45;--to-op:.9" data-out="out-to .75 @w:přetáhne+0.0; hide @w:přetáhne+0.75">
-          <div class="tag" style="background:#fff" data-in="fade .4 @w:výkres-0.4"><svg class="icon"><use href="#i-mail"/></svg>Příloha e-mailu od majitele · ilustrace</div>
-          <div class="fcard" style="margin-top:12px" data-in="right .55 @w:výkres-0.2"><div class="th"><img src="../brand/docs/vykres-puvodni.png" style="width:64px"></div>
-            <div><b>vykres-puvodni.pdf</b><small>164 kB · výkres</small></div></div>
-          <div class="fcard" style="margin-top:12px" data-in="right .55 @w:technickou-0.2"><div class="th"><img src="../brand/docs/technicka-zprava.png" style="width:46px"></div>
-            <div><b>technicka-zprava.pdf</b><small>102 kB · technická zpráva</small></div></div>
-          <div class="fcard" style="margin-top:12px" data-in="right .55 @w:popis-0.2"><div class="th"><svg class="icon" style="font-size:30px"><use href="#i-file"/></svg></div>
-            <div><b>popis-majitele.txt</b><small>1 kB · popis</small></div></div>
-        </div>
-        <div class="cursor" data-path="1990 1000 @0; 1575 650 @w:přetáhne-1.25 ~0.9; 1575 650 @w:přetáhne-0.3 ~0.3 click; 965 640 @w:přetáhne+0.0 ~0.75; 965 640 @w:přetáhne+0.45 ~0.3 click; 1500 990 @w:přetáhne+1.1 ~0.9; F2:ai-files.process @w:rozbor-1.25 ~0.9; F2:ai-files.process @w:rozbor-0.3 ~0.3 click; 1990 1060 @w:rozbor+0.5 ~0.9; 600 478 @w:odkazem-0.5 ~0.9; 600 478 @w:pochází-0.8 ~0.3 click; F2:ai-q3.field @w:doplnění-0.9 ~0.8; F2:ai-q3.field @w:doplnění+0.1 ~0.3 click"><svg><use href="#cursor"/></svg></div>
+        <div class="cursor" data-path="F3:ai-files.process @0; 1500 900 @0.3 ~0.8; F3:ai-done.manual @w:Plocha-1.9 ~0.7; F3:ai-done.manual @w:Plocha-1.2 ~0.25 click; 1640 940 @w:Plocha-0.6 ~0.8; F3:form-zona.sources @w:A-0.2 ~0.8; F3:form-zona.sources @w:naslepo-0.15 ~0.3 click; 500 526 @w:naslepo+0.5 ~0.8; 500 526 @w:stránku+0.1 ~0.3 click; 860 900 @w:pocházejí+0.2 ~0.8; F3:form-zona.nav_okna @w:Co-1.3 ~0.8; F3:form-zona.nav_okna @w:Co-0.45 ~0.3 click; F3:form-okna.catalog @w:Co+0.1 ~0.75; F3:form-okna.catalog @w:vybere-0.1 ~0.3 click; 720 495 @w:vybere+0.35 ~0.8; 720 495 @w:Součinitel-0.75 ~0.3 click; 1500 705 @w:Součinitel ~0.8"><svg><use href="#cursor"/></svg></div>
       </div>
     </div>
   </div>
 
-  <div class="abs row card" style="left:120px;top:846px;gap:18px;padding:14px 26px 14px 16px" data-in="rise .5 @w:Petr-0.2" data-out="out-fade .4 @w:Založí-0.3">
-    <div class="avatar">P</div><div><div class="h4" style="font-size:26px">Petr · energetický specialista</div><div class="small" style="font-size:18px">ilustrační persona</div></div></div>
-
-  <!-- split: the AI reads the documents (left) and fills the questionnaire (right) -->
-  <div class="abs lanes" style="left:60px;top:62px" data-in="fade .4 @w:á-0.5" data-out="out-fade .4 @w:Každou-0.7">
+  <!-- split: the AI reads the documents (left) and fills the form (right) -->
+  <div class="abs lanes" style="left:60px;top:62px" data-in="fade .4 @0.2" data-out="out-fade .4 @w:formuláři+0.3">
     <div class="lane"><svg class="icon"><use href="#i-spark"/></svg>AI · čte podklady<div class="on"><svg class="icon"><use href="#i-spark"/></svg>AI · čte podklady</div></div>
-    <div class="lane"><svg class="icon"><use href="#i-cpu"/></svg>Jádro · počítá</div>
-  </div>
-  <div class="abs card" style="left:60px;top:150px;width:780px;padding:12px 16px 16px" data-in="left .7 @w:á-0.6" data-out="out-left .5 @w:Každou-0.75">
+    <div class="lane"><svg class="icon"><use href="#i-cpu"/></svg>Jádro · počítá</div></div>
+  <div class="abs card" style="left:60px;top:150px;width:780px;padding:12px 16px 16px" data-in="left .7 @0.15" data-out="out-left .5 @w:formuláři+0.25">
     <div class="row" style="gap:18px;height:40px;font-size:18px;font-weight:600;color:var(--muted)">
-      <span style="color:var(--blue);border-bottom:3px solid var(--blue);padding-bottom:6px">vykres-puvodni.pdf</span><span style="padding-bottom:9px">technicka-zprava.pdf</span><span style="padding-bottom:9px">popis-majitele.txt</span></div>
-    <div class="docimg" style="position:relative;margin-top:4px;border:1px solid var(--line);overflow:hidden">
-      <img src="../brand/docs/vykres-puvodni.png">
-      <div class="scan" data-track="--scan: 0 @0, 1 @w:á+0.1 ~2.3" data-in="fade .3 @w:á" data-out="out-fade .4 @w:á+2.4"></div>
-      <div class="hl" style="left:54.9%;top:61.6%;width:31.5%;height:4.2%" data-in="ring .3 @w:á+1.35"></div>
-      <div class="hl" style="left:54.9%;top:64.6%;width:31.5%;height:4.2%" data-in="ring .3 @w:á+1.45"></div>
-      <div class="hl" style="left:62.5%;top:88.4%;width:36.4%;height:4.1%" data-in="ring .3 @w:á+1.9"></div>
-    </div>
+      <span style="color:var(--blue);border-bottom:3px solid var(--blue);padding-bottom:6px">vykres-puvodni.pdf</span><span style="padding-bottom:9px">technicka-zprava.pdf</span><span style="padding-bottom:9px">popis-spravce.txt</span></div>
+    <div class="docimg" style="position:relative;margin-top:4px;border:1px solid var(--line);overflow:hidden"><img src="../brand/docs/vykres-puvodni.png">
+      <div class="scan" data-track="--scan: 0 @0, 1 @0.8 ~2.4" data-in="fade .3 @0.7" data-out="out-fade .4 @3.2"></div>
+      <div class="hl" style="left:55.08%;top:61.90%;width:26.26%;height:3.63%" data-in="ring .3 @w:najít+0.25"></div><div class="hl" style="left:55.08%;top:64.93%;width:26.26%;height:3.63%" data-in="ring .3 @w:najít+0.35"></div><div class="hl" style="left:55.08%;top:67.95%;width:26.26%;height:3.63%" data-in="ring .3 @w:najít+0.45"></div><div class="hl" style="left:3.41%;top:68.81%;width:23.00%;height:19.20%" data-in="ring .3 @w:najít+0.55"></div></div>
   </div>
-  <div class="tag abs" style="left:60px;top:782px;background:#fff" data-in="fade .4 @w:á-0.3" data-out="out-fade .4 @w:Každou-0.75">Ilustrační podklady a hodnoty</div>
-  <div class="valchip" style="left:735px;top:505px;--tx:256px;--ty:-97px;--ts:.72" data-in="pop .3 @w:údaje-0.35" data-out="out-to .8 @w:údaje+0.05"><svg class="icon"><use href="#i-spark"/></svg>210,0 m²</div>
-  <div class="valchip" style="left:735px;top:552px;--tx:256px;--ty:-252px;--ts:.72" data-in="pop .3 @w:údaje-0.25" data-out="out-to .8 @w:údaje+0.15"><svg class="icon"><use href="#i-spark"/></svg>655 m³</div>
+  <div class="tag abs" style="left:60px;top:786px" data-in="fade .4 @0.4" data-out="out-fade .4 @w:formuláři+0.25">Ilustrační podklady a hodnoty</div>
+  <div class="valchip" style="left:660px;top:498px;--tx:870px;--ty:2px;--ts:.5" data-in="pop .3 @w:čísla" data-out="out-to .75 @w:Plocha-0.45"><svg class="icon"><use href="#i-spark"/></svg>1 783,7 m²</div>
+  <div class="valchip" style="left:660px;top:554px;--tx:555px;--ty:0px;--ts:.5" data-in="pop .3 @w:čísla+0.12" data-out="out-to .75 @w:objem-0.4"><svg class="icon"><use href="#i-spark"/></svg>5 439,9 m³</div>
+  <div class="valchip" style="left:660px;top:610px;--tx:888px;--ty:46px;--ts:.5" data-in="pop .3 @w:čísla+0.24" data-out="out-to .75 @w:stěny-0.25"><svg class="icon"><use href="#i-spark"/></svg>143,7 m</div>
+  <div class="valchip" style="left:90px;top:660px;--tx:760px;--ty:-280px;--ts:.5" data-in="pop .3 @w:čísla+0.36" data-out="out-to .75 @w:stěny-0.4"><svg class="icon"><use href="#i-spark"/></svg>14 stěn · 1 039,7 m²</div>
 </section>
 
-<!-- ======================= SCENE 3 · Manual editor: check, type, catalogue, U ======================= -->
-<section class="scene" data-scene="scene-03" data-in="fade .5 @-0.25">
-  <div class="viewport full">
-    <div class="world" data-cam="home @0; F3:ed-budova.address 1.45 @w:Stejně-0.4 ~1.0; home @w:Geometrie-0.6 ~0.7; F3:katalog.dialog 1.2 @w:katalogu+0.05 ~0.7; 1092 822 1.4 @w:katalogu+1.5 ~0.9; F3:ed-steny-kat.u 1.7 @w:dopočítá-0.5 ~0.9">
-      <div class="browser" id="F3" style="left:96px;top:30px;--s:1.2" data-shot="ai-q1">
-        <div class="chrome"><i></i><i></i><i></i><b>127.0.0.1:8788 · PENB master</b></div>
-        <div class="view" style="--vh:810px">
-          <div class="page" data-shot="ai-q1"><img src="../brand/screens/ai-q1.png">
-            <div class="ring abs" data-box="ai-q1.summary" data-in="ring .4 @w:Převzaté-0.1" data-out="out-fade .3 @w:editoru-0.2"></div></div>
-          <div class="page" data-shot="ed-budova" data-in="show @w:editoru+0.2"><img src="../brand/screens/ed-budova.png">
-            <div class="abs" style="left:456px;top:476px;width:785px;height:35px;background:#fff;border-radius:7px;padding-left:11px;font:400 15px/35px Inter;color:#1c2b44" data-in="show @w:Stejně-0.1">
-              <span class="type" data-in="type 2.1 @w:Stejně+0.25 steps(34)">nám. Osvobození 213, 679 71 Lysice</span></div>
-            <div class="ring abs" data-box="ed-budova.address" data-pad="4" data-in="ring .35 @w:Stejně-0.1" data-out="out-fade .3 @w:Geometrie-0.5"></div>
-            <div class="ring abs soft" data-box="ed-budova.nav_zona" data-pad="7" data-in="ring .3 @w:Geometrie-0.1" data-out="out-fade .25 @w:obálka-0.15"></div>
-            <div class="ring abs soft" data-box="ed-budova.nav_obalka" data-pad="7" data-in="ring .3 @w:obálka-0.1" data-out="out-fade .25 @w:technické-0.15"></div>
-            <div class="ring abs soft" style="left:172px;top:760px;width:248px;height:62px" data-in="ring .3 @w:technické-0.1" data-out="out-fade .25 @w:sekce-0.3"></div>
-            <div class="ring abs" data-box="ed-budova.nav_steny" data-pad="7" data-in="ring .3 @w:sekce+0.3"></div></div>
-          <div class="page" data-shot="ed-steny" data-in="show @w:sekce+0.35"><img src="../brand/screens/ed-steny.png">
-            <div class="ring abs soft" data-box="ed-steny.catalog" data-in="ring .35 @w:stěny"></div></div>
-          <div class="page" data-shot="katalog" data-in="show @w:katalogu"><img src="../brand/screens/katalog.png">
-            <div class="ring abs" data-box="katalog.row" data-pad="5" data-in="ring .35 @w:katalogu+0.75"></div></div>
-          <div class="page" data-shot="ed-steny-kat" data-scroll="120" style="--scroll:0" data-track="--scroll: 0 @0, 120 @w:katalogu+1.75 ~0.6" data-in="show @w:katalogu+1.45">
-            <img src="../brand/screens/ed-steny-kat.png">
-            <div class="ring abs soft" data-box="ed-steny-kat.brick" data-pad="3" data-in="ring .35 @w:katalogu+2.0"></div>
-            <div class="ring abs soft" data-box="ed-steny-kat.eps" data-pad="3" data-in="ring .35 @w:katalogu+2.15"></div>
-            <div class="ring abs" data-box="ed-steny-kat.u" data-pad="4" data-in="ring .4 @w:dopočítá" data-anim="k-pulse 1.1 @w:dopočítá+0.3 soft inf"></div>
-            <div class="hchip solid" style="left:1004px;top:686px" data-in="pop .35 @w:součinitel"><svg class="icon"><use href="#i-check"/></svg>dopočteno ze skladby</div></div>
-        </div>
-      </div>
-      <div class="cursor" data-path="1700 900 @0; F3:ai-q1.manual @w:editoru-0.9 ~0.85; F3:ai-q1.manual @w:editoru-0.1 ~0.3 click; 1300 1010 @w:editoru+0.6 ~0.8; F3:ed-budova.nav_zona @w:Geometrie-0.6 ~0.6; F3:ed-budova.nav_obalka @w:obálka-0.45 ~0.45; F3:ed-budova.nav_heat @w:technické-0.45 ~0.5; F3:ed-budova.nav_steny @w:sekce-0.6 ~0.65; F3:ed-budova.nav_steny @w:sekce+0.05 ~0.3 click; F3:ed-steny.catalog @w:U-0.5 ~0.9; F3:ed-steny.catalog @w:katalogu-0.3 ~0.3 click; F3:katalog.row @w:katalogu+0.35 ~0.75; F3:katalog.row @w:katalogu+1.15 ~0.3 click; 1560 1010 @w:katalogu+1.8 ~0.8"><svg><use href="#cursor"/></svg></div>
+<!-- ======================= SCENE 4 · 2 Výpočet: AI stops, the deterministic core computes 8 760 h ======================= -->
+<section class="scene" data-scene="scene-04" data-in="fade .4 @-0.2">
+  <div class="abs" style="inset:0;transform:translateY(calc(var(--y, 0) * 1px))" data-track="--y: 0 @0, 150 @w:končí-0.05 ~0.9, 0 @w:Projde-1.2 ~0.7" data-anim="k-dim .5 @w:Projde-0.45 soft">
+    <div class="abs" style="inset:0;transform-origin:0 0;transform:translate(calc(var(--k, 0) * 31.2px), calc(var(--k, 0) * 141px)) scale(calc(1 - var(--k, 0) * .7))"
+         data-track="--k: 0 @0, 1 @w:končí-0.05 ~0.9">
+      <div class="viewport full"><div class="world" data-cam="1130 500 1.62 @0; home @-0.1 ~0.75">
+        <div class="browser" id="F4" style="left:96px;top:30px;--s:1.2" data-shot="form-okna-kat"><div class="chrome"><i></i><i></i><i></i><b>127.0.0.1:8788 · PENB master</b><div class="steps3"><span>1 · Podklady</span><span class=now>2 · AI a výpočet</span><span>3 · Průkaz</span></div></div>
+          <div class="view" style="--vh:810px"><div class="page" data-shot="form-okna-kat"><img src="../brand/screens/form-okna-kat.png">
+            <div class="ring abs" data-box="form-okna-kat.calc" data-in="ring .3 @w:á+0.05"></div></div></div></div>
+        <div class="cursor" data-path="1500 705 @0; F4:form-okna-kat.calc @0.05 ~0.8; F4:form-okna-kat.calc @w:á-0.2 ~0.25 click" data-out="hide @w:končí+0.1"><svg><use href="#cursor"/></svg></div>
+      </div></div>
+    </div>
+    <div class="abs chip" style="left:60px;top:476px;font-size:20px" data-in="fade .4 @w:Energetickou-0.1" data-out="out-fade .3 @w:Projde-1.2">Zkontrolované vstupy</div>
+    <svg class="abs" style="left:592px;top:290px" width="96" height="24" data-in="fade .3 @w:Energetickou+0.2"><path d="M2 12h80" stroke="#1552bd" stroke-width="3" stroke-dasharray="8 6" data-anim="k-flow .6 @0 lin inf"/><path d="m80 4 10 8-10 8" fill="none" stroke="#1552bd" stroke-width="3"/></svg>
+    <div class="abs card" style="left:700px;top:150px;width:520px;height:306px;padding:30px 32px" data-in="rise .6 @w:Energetickou-0.1">
+      <div class="row" style="gap:18px"><div style="width:72px;height:72px;border-radius:18px;background:var(--blue);display:grid;place-items:center;color:#fff"><svg class="icon" style="font-size:42px"><use href="#i-cpu"/></svg></div>
+        <div><div class="h4">Deterministické jádro</div><div class="small">Python · hodinová metoda</div></div></div>
+      <div class="small" style="margin-top:26px;font-size:18px;font-weight:600" data-in="fade .3 @w:počítá-0.2">Otisk vstupů</div>
+      <div class="mono" style="font-size:22px;color:var(--deep);margin-top:2px"><span class="type nocaret" data-in="type .7 @w:počítá steps(25)">e1d190a67a17a255…4d0aa64d</span></div>
+      <div style="position:relative;height:6px;margin-top:24px;border-radius:3px;background:var(--mist);overflow:hidden" data-in="fade .3 @w:počítá-0.2"><i style="position:absolute;left:0;top:0;width:30%;height:100%;border-radius:3px;background:var(--blue)" data-anim="k-slide 1.1 @w:počítá soft inf"></i></div>
+    </div>
+    <svg class="abs" style="left:1228px;top:290px" width="96" height="24" data-in="fade .3 @w:Tu+0.15"><path d="M2 12h80" stroke="#1552bd" stroke-width="3" stroke-dasharray="8 6" data-anim="k-flow .6 @0 lin inf"/><path d="m80 4 10 8-10 8" fill="none" stroke="#1552bd" stroke-width="3"/></svg>
+    <div class="abs card" style="left:1330px;top:150px;width:530px;height:306px;padding:26px 30px" data-in="rise .6 @w:Tu+0.1">
+      <div class="small" style="font-size:18px;font-weight:600">Neobnovitelná primární energie · kWh/(m²·rok)</div>
+      <div class="row" style="margin-top:22px;justify-content:space-between" data-in="left .45 @w:jádro"><span class="lead" style="font-size:26px">Výpočet v aplikaci</span><b class="num" style="font-size:40px">123,72</b></div>
+      <div class="row" style="margin-top:12px;justify-content:space-between" data-in="left .45 @w:vstupy"><span class="lead" style="font-size:26px">Opakovaný výpočet</span><b class="num" style="font-size:40px">123,72</b></div>
+      <div class="chip" style="margin-top:20px;font-size:21px;color:var(--A);border-color:#b8dfc5;background:#effaf2" data-in="pop .4 @w:výsledek-0.1"><svg class="icon" style="font-size:24px"><use href="#i-check"/></svg>stejné vstupy → stejný výsledek</div>
     </div>
   </div>
-  <div class="abs chip" style="left:140px;top:868px;font-size:24px" data-in="rise .5 @w:ručně-0.4" data-out="out-fade .35 @w:Geometrie-0.4">
-    <svg class="icon" style="font-size:26px;color:var(--blue)"><use href="#i-user"/></svg>Ruční zadání · bez AI</div>
+  <div class="abs lanes" style="left:60px;top:62px" data-in="fade .4 @w:končí+0.35">
+    <div class="lane"><svg class="icon"><use href="#i-spark"/></svg>AI · čte podklady<div class="on" data-out="out-fade .35 @w:končí+0.75"><svg class="icon"><use href="#i-spark"/></svg>AI · čte podklady</div><i class="strike" data-in="grow .45 @w:končí+0.85"></i></div>
+    <div class="lane"><svg class="icon"><use href="#i-cpu"/></svg>Jádro · počítá<div class="on" data-in="fade .35 @w:Tu-0.1"><svg class="icon"><use href="#i-cpu"/></svg>Jádro · počítá</div></div></div>
+  <!-- 8 760 hours of the normative MPO climate, for the rated house and the reference building -->
+  <div class="abs card" style="left:60px;top:500px;width:1800px;height:440px" data-in="up .8 @w:Projde-0.6">
+    <div class="abs" style="left:40px;top:38px;width:320px">
+      <div class="num" style="font-size:104px;font-weight:770;letter-spacing:-.05em;line-height:1" data-count="0 8760 0 @w:všech ~3.9">0</div>
+      <div class="lead" style="margin-top:4px">hodin roku</div>
+      <div class="row" style="gap:12px;margin-top:26px;font-size:24px;font-weight:620" data-in="left .45 @w:průmyslu+0.2"><svg class="icon" style="font-size:28px;color:var(--A)"><use href="#i-check"/></svg>Hodnocený dům</div>
+      <div class="row" style="gap:12px;margin-top:8px;font-size:24px;font-weight:620" data-in="left .45 @w:průmyslu+0.5"><svg class="icon" style="font-size:28px;color:var(--A)"><use href="#i-check"/></svg>Referenční budova</div>
+      <div class="chip" style="margin-top:20px;font-size:23px;color:var(--A);border-color:#b8dfc5;background:#effaf2" data-in="pop .4 @w:deset-0.1"><svg class="icon" style="font-size:25px"><use href="#i-clock"/></svg>hotovo za 10 s</div></div>
+    <div class="abs row" style="left:390px;top:30px;width:1380px;justify-content:space-between" data-in="fade .5 @w:klimatickými-0.3">
+      <div class="row small" style="gap:10px;font-size:20px;font-weight:600"><svg class="icon" style="font-size:24px;color:var(--blue)"><use href="#i-thermo"/></svg>Venkovní teplota po hodinách · klimatická data MPO</div>
+      <div class="row small" style="gap:10px;font-size:18px">−8,7 °C<i style="width:200px;height:12px;border-radius:6px;background:linear-gradient(90deg,#1045b5,#78a0e6 21%,#e2e9f4 45%,#fbc478 69%,#e86537)"></i>33,2 °C</div></div>
+    <div class="abs" style="left:326px;top:84px;width:54px;height:318px;font-size:15px;color:var(--muted);text-align:right;white-space:nowrap">
+      <div class="abs" style="right:0;top:-4px">0 h</div><div class="abs" style="right:0;top:148px">12 h</div><div class="abs" style="right:0;top:300px">23 h</div></div>
+    <div class="abs" style="left:390px;top:84px;width:1380px;height:318px;--px:0" data-track="--px: 0 @0, 100 @w:všech ~3.9">
+      <div style="position:absolute;inset:0;border-radius:6px;background:#eef1f5"></div>
+      <img src="../brand/data/climate.png" style="position:absolute;left:0;top:0;width:1380px;height:318px;border-radius:6px;clip-path:inset(0 calc(100% - var(--px) * 1%) 0 0)">
+      <i style="position:absolute;top:-8px;bottom:-8px;left:calc(var(--px) * 1%);width:3px;margin-left:-1.5px;border-radius:2px;background:var(--ink)" data-out="out-fade .3 @w:průmyslu+0.1"></i>
+      <div class="row small" style="position:absolute;left:0;top:326px;width:100%;font-size:16px"><span style="width:8.49%;text-align:center">led</span><span style="width:7.67%;text-align:center">úno</span><span style="width:8.49%;text-align:center">bře</span><span style="width:8.22%;text-align:center">dub</span><span style="width:8.49%;text-align:center">kvě</span><span style="width:8.22%;text-align:center">čvn</span><span style="width:8.49%;text-align:center">čvc</span><span style="width:8.49%;text-align:center">srp</span><span style="width:8.22%;text-align:center">zář</span><span style="width:8.49%;text-align:center">říj</span><span style="width:8.22%;text-align:center">lis</span><span style="width:8.49%;text-align:center">pro</span></div></div>
+  </div>
 </section>
 
-<!-- ======================= SCENE 4 · Recalculate: the deterministic core, 8 760 h, result ======================= -->
-<section class="scene" data-scene="scene-04" data-in="fade .5 @-0.25">
-  <div class="abs" style="inset:0" data-out="out-fade .45 @w:Za-0.45">
-    <div class="abs" style="inset:0" data-anim="k-dim .5 @w:Jádro-0.35 soft">
-      <!-- the editor shrinks to a small card on the left: its inputs go to the core -->
-      <div class="abs" style="inset:0;transform-origin:0 0;transform:translate(calc(var(--k, 0) * 31.2px), calc(var(--k, 0) * 141px)) scale(calc(1 - var(--k, 0) * .7))"
-           data-track="--k: 0 @0, 1 @w:Přepočítat+0.55 ~0.9">
-        <div class="viewport full">
-          <div class="world" data-cam="F4:ed-steny-kat.u 1.7 @0; home @0.05 ~0.9">
-            <div class="browser" id="F4" style="left:96px;top:30px;--s:1.2" data-shot="ed-steny-kat">
-              <div class="chrome"><i></i><i></i><i></i><b>127.0.0.1:8788 · PENB master</b></div>
-              <div class="view" style="--vh:810px"><div class="page" data-shot="ed-steny-kat" data-scroll="120" style="--scroll:120"><img src="../brand/screens/ed-steny-kat.png">
-                <div class="ring abs" data-box="ed-steny-kat.recalc" data-in="ring .3 @w:Přepočítat+0.3"></div></div></div>
-            </div>
-            <div class="cursor" data-path="1500 900 @0; F4:ed-steny-kat.recalc @w:Přepočítat-0.9 ~0.85; F4:ed-steny-kat.recalc @w:Přepočítat+0.0 ~0.3 click" data-out="hide @w:Přepočítat+0.5"><svg><use href="#cursor"/></svg></div>
-          </div>
-        </div>
-      </div>
-      <div class="abs chip" style="left:60px;top:476px;font-size:20px" data-in="fade .4 @w:Přepočítat+1.3">Ruční editor · vstupy</div>
-      <svg class="abs" style="left:592px;top:290px" width="96" height="24" data-in="fade .3 @w:Tady"><path d="M2 12h80" stroke="#1857da" stroke-width="3" stroke-dasharray="8 6" data-anim="k-flow .6 @0 lin inf"/><path d="m80 4 10 8-10 8" fill="none" stroke="#1857da" stroke-width="3"/></svg>
-      <div class="abs card" style="left:700px;top:150px;width:520px;height:306px;padding:30px 32px" data-in="rise .6 @w:Tady-0.2">
-        <div class="row" style="gap:18px"><div style="width:72px;height:72px;border-radius:18px;background:var(--blue);display:grid;place-items:center;color:#fff"><svg class="icon" style="font-size:42px"><use href="#i-cpu"/></svg></div>
-          <div><div class="h4">Deterministické jádro</div><div class="small">Python · hodinová metoda</div></div></div>
-        <div class="small" style="margin-top:26px;font-size:18px;font-weight:600" data-in="fade .3 @w:Výpočet">Otisk vstupů</div>
-        <div class="mono" style="font-size:22px;color:var(--deep);margin-top:2px"><span class="type nocaret" data-in="type .7 @w:deterministickém steps(25)">82d8294d403ef92c…9864e009</span></div>
-        <div style="position:relative;height:6px;margin-top:24px;border-radius:3px;background:var(--mist);overflow:hidden" data-in="fade .3 @w:Výpočet"><i style="position:absolute;left:0;top:0;width:30%;height:100%;border-radius:3px;background:var(--blue)" data-anim="k-slide 1.1 @w:Výpočet soft inf"></i></div>
-      </div>
-      <svg class="abs" style="left:1228px;top:290px" width="96" height="24" data-in="fade .3 @w:končí"><path d="M2 12h80" stroke="#1857da" stroke-width="3" stroke-dasharray="8 6" data-anim="k-flow .6 @0 lin inf"/><path d="m80 4 10 8-10 8" fill="none" stroke="#1857da" stroke-width="3"/></svg>
-      <div class="abs card" style="left:1330px;top:150px;width:530px;height:306px;padding:26px 30px" data-in="rise .6 @w:končí+0.1">
-        <div class="small" style="font-size:18px;font-weight:600">Neobnovitelná primární energie · kWh/(m²·rok)</div>
-        <div class="row" style="margin-top:22px;justify-content:space-between" data-in="left .45 @w:stejné-0.1"><span class="lead" style="font-size:26px">Výpočet v aplikaci</span><b class="num" style="font-size:40px">257,81</b></div>
-        <div class="row" style="margin-top:12px;justify-content:space-between" data-in="left .45 @w:výsledek-0.6"><span class="lead" style="font-size:26px">Opakovaný výpočet</span><b class="num" style="font-size:40px">257,81</b></div>
-        <div class="chip" style="margin-top:20px;font-size:21px;color:var(--A);border-color:#b8dfc5;background:#effaf2" data-in="pop .4 @w:výsledek+0.05"><svg class="icon" style="font-size:24px"><use href="#i-check"/></svg>stejné vstupy → stejný výsledek</div>
-      </div>
-    </div>
-    <div class="abs lanes" style="left:60px;top:62px" data-in="fade .4 @w:Přepočítat+1.0">
-      <div class="lane"><svg class="icon"><use href="#i-spark"/></svg>AI · čte podklady<div class="on" data-out="out-fade .35 @w:končí-0.2"><svg class="icon"><use href="#i-spark"/></svg>AI · čte podklady</div><i class="strike" data-in="grow .45 @w:končí-0.1"></i></div>
-      <div class="lane"><svg class="icon"><use href="#i-cpu"/></svg>Jádro · počítá<div class="on" data-in="fade .35 @w:Výpočet-0.3"><svg class="icon"><use href="#i-cpu"/></svg>Jádro · počítá</div></div>
-    </div>
-    <!-- 8 760 hours of the normative MPO climate, for the rated house and the reference building -->
-    <div class="abs card" style="left:60px;top:500px;width:1800px;height:440px" data-in="up .8 @w:Jádro-0.4">
-      <div class="abs" style="left:40px;top:44px;width:320px">
-        <div class="num" style="font-size:104px;font-weight:770;letter-spacing:-.05em;line-height:1" data-count="0 8760 0 @w:osm-0.5 ~4.6">0</div>
-        <div class="lead" style="margin-top:4px">hodin roku</div>
-        <div class="row" style="gap:12px;margin-top:40px;font-size:24px;font-weight:620" data-in="left .45 @w:hodnocený-0.15"><svg class="icon" style="font-size:28px;color:var(--A)"><use href="#i-check"/></svg>Hodnocený dům</div>
-        <div class="row" style="gap:12px;margin-top:14px;font-size:24px;font-weight:620" data-in="left .45 @w:referenční-0.15"><svg class="icon" style="font-size:28px;color:var(--A)"><use href="#i-check"/></svg>Referenční budova</div>
-      </div>
-      <div class="abs row" style="left:390px;top:30px;width:1380px;justify-content:space-between" data-in="fade .5 @w:normovými-0.2">
-        <div class="row small" style="gap:10px;font-size:20px;font-weight:600"><svg class="icon" style="font-size:24px;color:var(--blue)"><use href="#i-thermo"/></svg>Venkovní teplota po hodinách · klimatická data MPO</div>
-        <div class="row small" style="gap:10px;font-size:18px">−8,7 °C<i style="width:200px;height:12px;border-radius:6px;background:linear-gradient(90deg,#1045b5,#78a0e6 21%,#e2e9f4 45%,#fbc478 69%,#e86537)"></i>33,2 °C</div>
-      </div>
-      <div class="abs" style="left:326px;top:84px;width:54px;height:318px;font-size:15px;color:var(--muted);text-align:right;white-space:nowrap">
-        <div class="abs" style="right:0;top:-4px">0 h</div><div class="abs" style="right:0;top:148px">12 h</div><div class="abs" style="right:0;top:300px">23 h</div></div>
-      <div class="abs" style="left:390px;top:84px;width:1380px;height:318px;--px:0" data-track="--px: 0 @0, 100 @w:osm-0.5 ~4.6">
-        <div style="position:absolute;inset:0;border-radius:6px;background:#eef2f8"></div>
-        <img src="../brand/data/climate.png" style="position:absolute;left:0;top:0;width:1380px;height:318px;border-radius:6px;clip-path:inset(0 calc(100% - var(--px) * 1%) 0 0)">
-        <i style="position:absolute;top:-8px;bottom:-8px;left:calc(var(--px) * 1%);width:3px;margin-left:-1.5px;border-radius:2px;background:var(--ink)" data-out="out-fade .3 @w:hodnocený-0.3"></i>
-        <div class="row small" style="position:absolute;left:0;top:326px;width:100%;font-size:16px">
-          <span style="width:8.49%;text-align:center">led</span><span style="width:7.67%;text-align:center">úno</span><span style="width:8.49%;text-align:center">bře</span><span style="width:8.22%;text-align:center">dub</span><span style="width:8.49%;text-align:center">kvě</span><span style="width:8.22%;text-align:center">čvn</span><span style="width:8.49%;text-align:center">čvc</span><span style="width:8.49%;text-align:center">srp</span><span style="width:8.22%;text-align:center">zář</span><span style="width:8.49%;text-align:center">říj</span><span style="width:8.22%;text-align:center">lis</span><span style="width:8.49%;text-align:center">pro</span></div>
-      </div>
-    </div>
-  </div>
-
-  <!-- result: the real result screen of the hero run -->
+<!-- ======================= SCENE 5 · 3 Průkaz: class D and why, the PDF draft ======================= -->
+<section class="scene" data-scene="scene-05" data-in="fade .3 @-0.15">
   <div class="viewport full">
-    <div class="world" data-cam="home @0; 960 694 1.4 @w:zateplená-0.45 ~1.0">
-      <div class="browser" id="F4r" style="left:96px;top:30px;--s:1.2;--fy:1000px" data-shot="result" data-in="from .9 @w:Za-0.6">
-        <div class="chrome"><i></i><i></i><i></i><b>127.0.0.1:8788 · PENB master</b></div>
+    <div class="world" data-cam="home @0; 960 540 1.2 @w:třída-0.2 ~0.9; 960 680 1.2 @w:dodaná-0.4 ~0.8; home @w:Třináctistránkový-0.9 ~0.8">
+      <div class="browser" id="F5" style="left:96px;top:30px;--s:1.2;--fy:900px" data-shot="result" data-in="from .7 @-0.15"><div class="chrome"><i></i><i></i><i></i><b>127.0.0.1:8788 · PENB master</b><div class="steps3"><span>1 · Podklady</span><span>2 · AI a výpočet</span><span class=now>3 · Průkaz</span></div></div>
         <div class="view" style="--vh:810px"><div class="page" data-shot="result"><img src="../brand/screens/result.png">
-          <div class="ring abs" data-box="result.delivered" data-pad="3" data-in="ring .4 @w:zateplená+0.1" data-out="out-fade .3 @w:elektrokotel-0.15"></div>
-          <div class="ring abs" data-box="result.primary" data-pad="3" data-in="ring .4 @w:elektrokotel"></div>
-          <div class="hchip" style="left:470px;top:676px;font-size:15px" data-in="pop .4 @w:primární+0.2">122,77 × 2,1 <span style="color:var(--muted);font-weight:500">(faktor elektřiny)</span> = <b style="color:var(--G)">257,81</b></div>
-          <div class="ring abs" style="left:1153px;top:355px;width:66px;height:55px" data-in="ring .4 @w:G-0.25" data-anim="k-pulse 1.1 @w:G+0.1 soft inf"></div>
-        </div></div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- ======================= SCENE 5 · Outputs: unsigned PDF, inputs, JSON ======================= -->
-<section class="scene" data-scene="scene-05" data-in="fade .5 @-0.25">
-  <div class="viewport full">
-    <div class="world" data-cam="960 694 1.4 @0; home @0.05 ~0.8; 960 680 1.35 @w:čísla-0.6 ~0.9">
-      <div class="browser" id="F5" style="left:96px;top:30px;--s:1.2" data-shot="result">
-        <div class="chrome"><i></i><i></i><i></i><b>127.0.0.1:8788 · PENB master</b></div>
-        <div class="view" style="--vh:810px">
-          <div class="page" data-shot="result"><img src="../brand/screens/result.png">
-            <div class="ring abs" data-box="result.download" data-in="ring .3 @1.3"></div></div>
-          <div class="page" data-shot="ed-budova" data-in="show @w:A-0.15"><img src="../brand/screens/ed-budova.png">
-            <div class="ring abs" data-box="ed-budova.preview" data-in="ring .3 @w:Vstupech+0.7"></div></div>
-          <div class="page" data-shot="vstupy" data-in="show @w:Vstupech+0.75"><img src="../brand/screens/vstupy.png">
-            <div class="ring abs soft" style="left:197px;top:372px;width:1046px;height:436px" data-in="ring .4 @w:čísla-0.1"></div>
-            <div class="ring abs" data-box="vstupy.json" data-in="ring .3 @w:staženým+0.05"></div>
-            <div class="hchip" style="left:930px;top:352px;padding:10px 14px;gap:12px" data-in="down .45 @w:staženým+0.15">
-              <svg class="icon" style="font-size:30px;color:var(--blue)"><use href="#i-json"/></svg>
-              <div><div style="font-size:15px">vstupy.json</div><div style="font-size:12px;color:var(--muted);font-weight:500">otisk vstupů <span class="mono type nocaret" style="font-size:12px" data-in="type .6 @w:džejsn-0.2 steps(25)">82d8294d403ef92c…9864e009</span></div></div></div>
-          </div>
-        </div>
-      </div>
-      <div class="cursor" data-path="1500 1000 @0; F5:result.download @0.25 ~0.8; F5:result.download @1.0 ~0.3 click; 1300 900 @1.7 ~0.6; F5:result.edit @w:A-1.15 ~0.9; F5:result.edit @w:A-0.45 ~0.3 click; F5:ed-budova.preview @w:A+0.0 ~0.75; F5:ed-budova.preview @w:Vstupech+0.45 ~0.3 click; 1300 980 @w:Vstupech+1.0 ~0.8; F5:vstupy.json @w:staženým-1.0 ~0.8; F5:vstupy.json @w:staženým-0.25 ~0.3 click"><svg><use href="#cursor"/></svg></div>
+          <div class="ring abs" data-box="result.badge" data-pad="8" data-in="ring .4 @w:dé-0.1" data-out="out-fade .3 @w:dodaná-0.3"></div>
+          <div class="ring abs" data-box="result.delivered" data-pad="2" data-in="ring .4 @w:dodaná+0.1" data-out="out-fade .3 @w:primární-0.15"></div>
+          <div class="ring abs" data-box="result.primary" data-pad="2" data-in="ring .4 @w:primární" data-out="out-fade .3 @w:Třináctistránkový-0.6"></div>
+          <div class="hchip" style="left:560px;top:646px;font-size:17px" data-in="pop .4 @w:tepla-0.1" data-out="out-fade .3 @w:Třináctistránkový-0.6">teplo 104,77 + elektřina 18,95 = <b>123,72</b></div>
+          <div class="ring abs" data-box="result.download" data-in="ring .3 @w:Třináctistránkový+0.3"></div>
+        </div></div></div>
+      <div class="cursor" data-path="1700 1060 @0; 1500 980 @w:elektřiny+0.5 ~0.8; F5:result.download @w:Třináctistránkový-0.85 ~0.85; F5:result.download @w:Třináctistránkový+0.05 ~0.3 click; 1560 960 @w:Třináctistránkový+0.7 ~0.8"><svg><use href="#cursor"/></svg></div>
     </div>
   </div>
   <!-- the unsigned PDF draft fans out of the download button (real pages 1, 3, 4) -->
-  <div class="abs" style="inset:0" data-out="out-fade .45 @w:A-0.7">
-    <div class="abs" style="left:1240px;top:150px;width:470px;--fx:-26px;--fy:-123px;--fs:.12" data-in="from .8 @1.55">
-      <div class="sheet" style="rotate:8deg"><img src="../brand/screens/pdf-p4.png"></div></div>
-    <div class="abs" style="left:1010px;top:120px;width:500px;--fx:194px;--fy:-108px;--fs:.12" data-in="from .8 @1.45">
-      <div class="sheet" style="rotate:3deg"><img src="../brand/screens/pdf-p3.png"></div></div>
-    <div class="abs" style="left:770px;top:80px;width:540px;--fx:424px;--fy:-106px;--fs:.12" data-in="from .8 @1.35">
-      <div class="sheet" style="position:relative;rotate:-2deg"><img src="../brand/screens/pdf-p1.png">
-        <div class="ring abs" data-pdfbox="pdf-p1.g_class" data-pad="0.008" data-in="ring .4 @w:pé-0.1"></div></div></div>
-    <div class="abs chip solid" style="left:800px;top:880px;font-size:22px" data-in="rise .45 @w:nepodepsaný-0.1"><svg class="icon"><use href="#i-file"/></svg>PENB-nepodepsany.pdf · nepodepsaný návrh · 13 stran</div>
-  </div>
+  <div class="abs" style="left:1180px;top:150px;width:470px;--fx:153px;--fy:-148px;--fs:.12" data-in="from .8 @w:návrh-0.55">
+    <div class="sheet" style="rotate:8deg"><img src="../brand/screens/pdf-p4.png"></div></div>
+  <div class="abs" style="left:930px;top:120px;width:500px;--fx:388px;--fy:-139px;--fs:.12" data-in="from .8 @w:návrh-0.65">
+    <div class="sheet" style="rotate:3deg"><img src="../brand/screens/pdf-p3.png"></div></div>
+  <div class="abs" style="left:660px;top:80px;width:540px;--fx:638px;--fy:-128px;--fs:.12" data-in="from .8 @w:návrh-0.75">
+    <div class="sheet" style="rotate:-2deg"><img src="../brand/screens/pdf-p1.png"></div></div>
+  <div class="abs chip solid" style="left:690px;top:872px;font-size:24px" data-in="rise .45 @w:hotový"><svg class="icon"><use href="#i-file"/></svg>PENB-nepodepsany.pdf · 13 stran · nepodepsaný návrh</div>
 </section>
 
-<!-- ======================= SCENE 6 · What if: heat pump, PV + battery, recovery ======================= -->
+<!-- ======================= SCENE 6 · Delighter 2: what would a heat pump do? ======================= -->
 <section class="scene" data-scene="scene-06" data-in="fade .5 @-0.25">
-  <div class="viewport" style="left:0;top:0;width:1380px;height:1080px;border-radius:0">
-  <div class="world" data-cam="home @0; 703 590 1.4 @w:Petr-0.4 ~1.0; home @w:Dům-0.5 ~0.9">
-  <div class="browser" id="F6" style="left:60px;top:50px;--s:.9" data-shot="ed-heat">
-    <div class="chrome"><i></i><i></i><i></i><b>127.0.0.1:8788 · PENB master</b></div>
-    <div class="view" style="--vh:990px">
+  <div class="abs" style="left:60px;top:60px;width:1300px;height:850px;border-radius:18px;box-shadow:var(--shadow);--ox:-240px" data-out="out-left .45 @w:Správce#2-0.8">
+  <div class="viewport" style="left:0;top:0;width:1300px;height:850px">
+  <div class="world" data-cam="home @0; 782 315 1.35 @w:nezačíná-0.2 ~1.0; home @w:tepla-0.05 ~0.65">
+  <div class="browser" id="F6" style="left:-70px;top:0;--s:1;border:0;border-radius:0;box-shadow:none" data-shot="ed-heat"><div class="chrome" style="padding:0 90px"><i></i><i></i><i></i><b>127.0.0.1:8788 · PENB master</b></div>
+    <div class="view" style="--vh:810px">
       <div class="page" data-shot="ed-heat"><img src="../brand/screens/ed-heat.png">
-        <div class="ring abs soft" data-box="ed-heat.source" data-pad="4" data-in="ring .35 @w:technické"></div></div>
-      <div class="page" data-shot="ed-heat-hp" data-in="show @w:tepelné#2-0.2"><img src="../brand/screens/ed-heat-hp.png">
-        <div class="ring abs" data-box="ed-heat-hp.source" data-pad="4" data-in="ring .35 @w:tepelné#2-0.1"></div>
-        <div class="ring abs" data-box="ed-heat-hp.cop" data-pad="4" data-in="ring .35 @w:tepelné#2+0.1"></div></div>
-      <div class="page" data-shot="ed-pv" data-in="show @w:fotovoltaiku+0.1"><img src="../brand/screens/ed-pv.png">
-        <div class="ring abs" data-box="ed-pv.mode" data-pad="4" data-in="ring .35 @w:fotovoltaiku+0.2"></div>
-        <div class="ring abs" data-box="ed-pv.kwp" data-pad="4" data-in="ring .35 @w:fotovoltaiku+0.3"></div>
-        <div class="ring abs" data-box="ed-pv.battery" data-pad="4" data-in="ring .35 @w:baterií-0.1"></div>
-        <div class="ring abs" data-box="ed-pv.capacity" data-pad="4" data-in="ring .35 @w:baterií+0.05"></div></div>
-      <div class="page" data-shot="ed-vent" data-in="show @w:rekuperaci+0.1"><img src="../brand/screens/ed-vent.png">
-        <div class="ring abs" data-box="ed-vent.mode" data-pad="4" data-in="ring .35 @w:rekuperaci+0.2"></div>
-        <div class="ring abs" data-box="ed-vent.recovery" data-pad="4" data-in="ring .35 @w:rekuperaci+0.35"></div>
-        <div class="ring abs" data-box="ed-vent.recalc" data-in="ring .3 @w:Přepočet+0.1"></div></div>
-    </div>
-  </div>
-  <div class="cursor" data-path="1300 1000 @0; F6:ed-heat.source @w:Petr+0.2 ~0.9; F6:ed-heat.source @w:tepelné#2-0.5 ~0.3 click; F6:ed-heat-hp.nav_pv @w:tepelné#2+0.05 ~0.75; F6:ed-heat-hp.nav_pv @w:fotovoltaiku-0.2 ~0.3 click; F6:ed-pv.nav_vent @w:fotovoltaiku+0.3 ~0.6; F6:ed-pv.nav_vent @w:rekuperaci-0.2 ~0.3 click; F6:ed-vent.recalc @w:rekuperaci+0.9 ~0.9; F6:ed-vent.recalc @w:Přepočet-0.2 ~0.3 click; 1250 760 @w:Přepočet+0.7 ~0.9"><svg><use href="#cursor"/></svg></div>
-  </div></div>
+        <div class="ring abs soft" data-box="ed-heat.source" data-pad="4" data-in="ring .35 @w:znovu"></div></div>
+      <div class="page" data-shot="ed-heat-hp" data-in="show @w:zdroj+0.05"><img src="../brand/screens/ed-heat-hp.png">
+        <div class="ring abs" data-box="ed-heat-hp.source" data-pad="4" data-in="ring .35 @w:zdroj+0.1"></div>
+        <div class="ring abs" data-box="ed-heat-hp.cop" data-pad="4" data-in="ring .35 @w:zdroj+0.25"></div>
+        <div class="hchip solid" style="left:1010px;top:211px;font-size:21px;padding:8px 15px" data-in="pop .35 @w:tepla">COP 3,4 · teplá voda 2,6</div>
+        <div class="ring abs" data-box="ed-heat-hp.calc" data-in="ring .3 @w:přepočítat+0.15" data-out="out-fade .3 @w:Z"></div></div>
+      <div class="page" data-shot="ed-pv" data-in="show @w:fotovoltaiku-0.05"><img src="../brand/screens/ed-pv.png">
+        <div class="ring abs" data-box="ed-pv.kwp" data-pad="4" data-in="ring .35 @w:fotovoltaiku+0.1"></div>
+        <div class="hchip solid" style="left:1010px;top:258px;font-size:21px;padding:8px 15px" data-in="pop .35 @w:fotovoltaiku+0.2">panely 30 kWp</div>
+        <div class="ring abs" data-box="ed-pv.capacity" data-pad="4" data-in="ring .35 @w:baterií-0.1"></div>
+        <div class="hchip solid" style="left:1010px;top:532px;font-size:21px;padding:8px 15px" data-in="pop .35 @w:baterií">baterie 30 kWh</div>
+        <div class="ring abs" data-box="ed-pv.calc" data-in="ring .3 @w:nejlepší+0.05" data-out="out-fade .3 @w:Správce#2-0.9"></div></div>
+    </div></div>
+  <div class="cursor" data-path="1240 830 @0; F6:ed-heat.source @w:Petr+0.2 ~0.9; F6:ed-heat.source @w:zdroj-0.25 ~0.3 click; F6:ed-heat-hp.calc @w:tepla+0.1 ~0.65; F6:ed-heat-hp.calc @w:přepočítat-0.05 ~0.25 click; 900 720 @w:přepočítat+0.7 ~0.9; F6:ed-heat-hp.nav_pv @w:Přidá-0.5 ~0.8; F6:ed-heat-hp.nav_pv @w:fotovoltaiku-0.2 ~0.3 click; F6:ed-pv.calc @w:baterií ~0.65; F6:ed-pv.calc @w:nejlepší-0.2 ~0.3 click; 900 700 @w:nejlepší+0.7 ~0.9"><svg><use href="#cursor"/></svg></div>
+  </div></div></div>
 
-  <div class="abs" style="left:1410px;top:60px;width:450px">
-    <div class="row" style="gap:14px;align-items:flex-end" data-in="rise .5 @w:Majitel-0.15">
-      <div class="avatar">M</div><div class="bubble">A co by udělalo tepelné čerpadlo?</div></div>
-    <div class="small" style="margin:8px 0 0 78px;font-size:17px" data-in="fade .4 @w:Majitel">Majitel · ilustrace</div>
+  <div class="abs" style="inset:0;transform-origin:1640px 620px;transform:translate(calc(var(--r, 0) * -690px), calc(var(--r, 0) * -125px)) scale(calc(1 + var(--r, 0) * .16))" data-track="--r: 0 @0, 1 @w:Správce#2-0.35 ~0.9">
+  <div class="abs" style="left:1410px;top:60px;width:460px" data-out="out-fade .35 @w:Správce#2-0.75">
+    <div class="row" style="gap:14px;align-items:flex-end" data-in="rise .5 @w:správce-0.2"><div class="avatar">S</div><div class="bubble">Co by udělalo tepelné čerpadlo?</div></div>
+    <div class="small" style="margin:8px 0 0 78px;font-size:17px" data-in="fade .4 @w:správce">Správce domu · ilustrace</div></div>
+  <div class="abs" style="left:1410px;top:238px;width:450px" data-in="fade .3 @w:přepočítat" data-out="out-fade .35 @w:Správce#2-0.75">
+    <div class="row small" style="justify-content:space-between;font-size:19px;font-weight:600">
+      <span>Přepočet varianty <span data-in="pop .35 @w:přepočítat+2.5" data-out="hide @w:nejlepší; show @w:nejlepší+0.75"><svg class="icon" style="color:var(--A);font-size:20px;vertical-align:-3px"><use href="#i-check"/></svg></span></span>
+      <span class="num"><span style="position:relative;display:inline-block"><span data-count="0 8760 0 @w:přepočítat+0.2 ~2.3" data-out="hide @w:nejlepší">0</span><span class="abs" style="right:0;top:0" data-count="0 8760 0 @w:nejlepší+0.05 ~0.65" data-in="show @w:nejlepší">0</span></span> h</span></div>
+    <div style="height:8px;margin-top:8px;border-radius:4px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;width:calc(var(--p, 0) * 100%);background:var(--blue)" data-track="--p: 0 @0, 1 @w:přepočítat+0.2 ~2.3, 0 @w:nejlepší-0.05 ~0.05, 1 @w:nejlepší+0.05 ~0.65"></i></div></div>
+  <div class="abs small" style="left:1410px;top:306px;font-size:17px;font-weight:600" data-in="fade .5 @0.4">Neobnovitelná primární energie · kWh/(m²·rok)</div>
+  <div class="abs" style="left:1410px;top:340px;width:450px" data-in="fade .5 @0.4">
+    <div class="col" style="gap:10px"><div class="gbar" style="width:130px;background:var(--A)">A</div><div class="gbar" style="width:155px;background:var(--B)">B</div><div class="gbar dark" style="width:180px;background:var(--C)">C</div><div class="gbar dark" style="width:205px;background:var(--D)">D</div><div class="gbar dark" style="width:230px;background:var(--E)">E</div><div class="gbar" style="width:255px;background:var(--F)">F</div><div class="gbar" style="width:280px;background:var(--G)">G</div></div>
+    <div class="marker today" style="top:186px" data-in="fade .5 @w:Z+0.9"><span class="num">123,72</span> dnes</div>
+    <div class="marker" style="top:calc(var(--row) * 62px);--row:3" data-track="--row: 3 @0, 1 @w:Z+0.1 ~1.3, 0 @w:á-0.05 ~0.7" data-in="pop .45 @0.7">
+      <span class="num" data-count="123.72 71.88 2 @w:Z+0.1 ~1.3" data-out="hide @w:á-0.05">123,72</span>
+      <span class="num abs" style="left:16px;top:9px" data-count="71.88 50.09 2 @w:á-0.05 ~0.7" data-in="show @w:á-0.05">71,88</span></div>
+    <div class="col" style="gap:10px;margin-top:20px;align-items:flex-start">
+      <div class="chip" style="font-size:20px" data-in="left .45 @w:bé+0.15"><b style="color:var(--B)">B</b> tepelné čerpadlo</div>
+      <div class="chip" style="font-size:20px" data-in="left .45 @w:á+0.5"><b style="color:var(--A)">A</b> + fotovoltaika a baterie</div></div></div>
+  <div class="abs chip solid" style="left:1410px;top:900px;font-size:24px" data-in="pop .45 @w:Správce#2-0.1">123,72 → 50,09 · o 60 % méně</div>
   </div>
-  <div class="abs" style="left:1410px;top:238px;width:450px" data-in="fade .3 @w:Přepočet">
-    <div class="row small" style="justify-content:space-between;font-size:19px;font-weight:600"><span>Přepočet varianty <svg class="icon" style="color:var(--A);font-size:20px;vertical-align:-3px" data-in="pop .35 @w:Přepočet+2.0"><use href="#i-check"/></svg></span><span class="num"><span data-count="0 8760 0 @w:Přepočet+0.1 ~1.8">0</span> h</span></div>
-    <div style="height:8px;margin-top:8px;border-radius:4px;background:var(--line);overflow:hidden"><i style="display:block;height:100%;width:calc(var(--p, 0) * 100%);background:var(--blue)" data-track="--p: 0 @0, 1 @w:Přepočet+0.1 ~1.8"></i></div>
-  </div>
-  <div class="abs small" style="left:1410px;top:300px;font-size:17px;font-weight:600" data-in="fade .5 @1.0">Neobnovitelná primární energie · kWh/(m²·rok)</div>
-  <div class="abs" style="left:1410px;top:334px;width:450px" data-in="fade .5 @1.0">
-    <div class="col" style="gap:10px">
-      <div class="gbar" style="width:130px;background:var(--A)">A</div>
-      <div class="gbar" style="width:155px;background:var(--B)">B</div>
-      <div class="gbar dark" style="width:180px;background:var(--C)">C</div>
-      <div class="gbar dark" style="width:205px;background:var(--D)">D</div>
-      <div class="gbar dark" style="width:230px;background:var(--E)">E</div>
-      <div class="gbar" style="width:255px;background:var(--F)">F</div>
-      <div class="gbar" style="width:280px;background:var(--G)">G</div>
-    </div>
-    <div class="marker" style="top:calc(var(--row) * 62px);--row:6" data-track="--row: 6 @0, 1 @w:Dům+0.35 ~1.2, 0 @w:A#3-0.55 ~0.7" data-in="pop .45 @1.3">
-      <span class="num" data-count="257.81 58.20 2 @w:Dům+0.35 ~1.2" data-out="hide @w:A#3-0.55">257,81</span>
-      <span class="num abs" style="left:16px;top:9px" data-count="58.20 49.32 2 @w:A#3-0.55 ~0.7" data-in="show @w:A#3-0.55">58,20</span>
-      </div>
-    <div class="col" style="gap:10px;margin-top:22px">
-      <div class="chip" style="font-size:20px" data-in="left .45 @w:B-0.1"><b style="color:var(--B)">B</b> tepelné čerpadlo + FVE + baterie</div>
-      <div class="chip" style="font-size:20px" data-in="left .45 @w:A#3-0.4"><b style="color:var(--A)">A</b> + rekuperace</div>
-    </div>
-  </div>
-  <div class="tag abs" style="left:1410px;top:900px;background:#fff" data-in="fade .4 @w:Dům-0.2">Varianta · stejný dům · změněny jen TZB · neuloženo</div>
+  <div class="tag abs" style="left:60px;top:917px;font-size:16px" data-in="fade .4 @w:přepočítat">Varianta · stejný dům · změněny jen technické systémy · neuloženo · průběh zrychlen</div>
 </section>
 
-<!-- ======================= SCENE 7 · What stays with the specialist + lockup ======================= -->
+<!-- ======================= SCENE 7 · What stays with Petr + lockup ======================= -->
 <section class="scene" data-scene="scene-07" data-in="fade .5 @-0.25">
-  <div class="viewport full" data-out="out-fade .5 @w:specialistovi+1.1">
-    <div class="world" data-cam="home @0; 955 780 1.8 @w:Podpis-0.15 ~1.2">
-      <div class="abs" style="left:610px;top:45px;width:700px" data-in="up .8 @0.1">
+  <div class="viewport full" data-out="out-fade .5 @w:něm+0.9">
+    <div class="world" data-cam="home @0; 955 780 1.8 @w:Kontrola-0.2 ~1.2">
+      <div class="abs" style="left:610px;top:45px;width:700px" data-in="up .7 @-0.1">
         <div class="sheet" style="position:relative"><img src="../brand/screens/pdf-p1.png">
-          <div class="ring abs" style="left:7%;top:25.3%;width:41.5%;height:42.4%" data-in="ring .4 @w:výpočet-0.1" data-out="out-fade .3 @w:Podpis-0.2"></div>
-          <div class="ring abs" data-pdfbox="pdf-p1.sign_block" data-pad="0.004" data-in="ring .45 @w:Podpis+0.6"></div>
+          <div class="ring abs" style="left:7%;top:23.4%;width:41.5%;height:42.7%" data-in="ring .4 @w:počítání-0.1" data-out="out-fade .3 @w:Kontrola-0.2"></div>
+          <div class="ring abs" data-pdfbox="pdf-p1.sign_block" data-pad="0.004" data-in="ring .45 @w:Kontrola+0.5"></div>
+          <div class="ring abs soft" data-pdfbox="pdf-p1.sign_row" data-pad="0.002" data-in="ring .35 @w:podpis"></div>
           <div class="ring abs soft" data-pdfbox="pdf-p1.enex_row" data-pad="0.002" data-in="ring .35 @w:enex-0.15"></div>
-          <div class="ring abs soft" data-pdfbox="pdf-p1.sign_row" data-pad="0.002" data-in="ring .35 @w:specialistovi-0.2"></div>
-          <div class="hchip solid" style="left:62%;top:85.6%;font-size:13px" data-in="pop .4 @w:specialistovi"><svg class="icon"><use href="#i-pen"/></svg>energetický specialista</div>
-        </div>
-      </div>
-    </div>
+          <div class="hchip solid" style="left:66%;top:85.6%;font-size:13px" data-in="pop .4 @w:zůstávají"><svg class="icon"><use href="#i-pen"/></svg>vyplní a podepíše Petr</div>
+        </div></div></div>
   </div>
-  <div class="abs chip solid" style="left:1340px;top:80px;font-size:22px" data-in="rise .45 @0.5" data-out="out-fade .3 @w:Podpis-0.3"><svg class="icon"><use href="#i-file"/></svg>PENB-nepodepsany.pdf · strana 1</div>
-
-  <div class="abs col" style="left:0;right:0;top:400px;align-items:center" data-in="rise .7 @w:specialistovi+1.3">
-    <div class="row" style="gap:26px"><img src="../brand/mark.svg" style="width:118px;height:118px">
-      <div style="font-size:104px;font-weight:780;letter-spacing:-.055em">PENB <b style="color:var(--blue);font-weight:550">master</b></div></div>
-    <div class="lead" style="margin-top:22px;color:var(--muted)" data-in="fade .6 @w:specialistovi+1.8">Podklady · kontrola · hodinový výpočet · návrh PENB</div>
-  </div>
+  <div class="abs chip solid" style="left:1340px;top:80px;font-size:22px" data-in="rise .45 @0.3" data-out="out-fade .3 @w:Kontrola-0.3"><svg class="icon"><use href="#i-file"/></svg>PENB-nepodepsany.pdf · strana 1</div>
+  <div class="abs col" style="left:0;right:0;top:410px;align-items:center" data-in="rise .7 @w:něm+1.1">
+    <div class="wordmark" style="font-size:132px;line-height:1.1">PENB <b>master</b></div>
+    <div class="lead" style="margin-top:18px;color:var(--muted)" data-in="fade .6 @w:něm+1.6">Podklady · kontrola · hodinový výpočet · návrh průkazu</div></div>
 </section>
 
 <div id="subs"><span></span></div>

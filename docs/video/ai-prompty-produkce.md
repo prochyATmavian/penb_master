@@ -1,6 +1,6 @@
 # Zadání a prompty pro tvorbu videa v Claude Code
 
-Tento soubor slouží jako přímý **brief a technická specifikace pro Claude Code**, aby dokázal vytvořit, nastylovat a vyrenderovat celé obhajobové video pro projekt **PENB master** (pomocí **Remotion** / React video kompozic, čisté české typografie, přesných design tokenů aplikace a synchronizovaného hlasu).
+Tento soubor slouží jako přímý **brief a technická specifikace pro Claude Code**, aby dokázal vytvořit, nastylovat a vyrenderovat celé obhajobové video pro projekt **PENB master** (pomocí React video kompozic, čisté české typografie, přesných design tokenů aplikace a synchronizovaného hlasu).
 
 ---
 
@@ -17,7 +17,7 @@ Než začneš kódovat, přečti si prosím kompletní zadání a scénář v:
 - docs/video/ai-prompty-produkce.md
 
 Požadavky na realizaci:
-1. Vytvoř samostatný video projekt ve složce `video/` pomocí Remotion (TypeScript + React) tak, aby nezasahoval do backendu ani frontendu aplikace.
+1. Vytvoř samostatný video projekt ve složce `video/`tak, aby nezasahoval do backendu ani frontendu aplikace.
 2. Použij přesné vizuální design tokeny a styl aplikace PENB master z `penb-master/frontend/style.css` (font `Inter` z `penb-master/frontend/assets/inter.woff2`, logo `penb-master/frontend/assets/mark.svg`, barvy `#f3f6fb`, `#14233e`, `#334560`, `#62728a`, `#1857da`, `#1045b5`, `#dce4ef`).
 3. Rozděl video přesně do 6 scén podle `docs/video/video-flow-scenar.md` (Scéna 1: Hook + Split-screen Před/Po bez úvodní logo animace; Scéna 2: Hero Case Petr v Lysicích + Why Now; Scéna 3: Vstup -> Magie -> Výsledek na reálném domě nám. Osvobození 213, Lysice; Scéna 4: 2x Aha moment včetně animovaného skoku třídy G -> A; Scéna 5: Architektura + Běží naživo vs. Prototyp + Srovnání s DEKSOFT/Energie/Excel; Scéna 6: Validace + Iterace + Závěr).
 4. Všechny UI karty, stupnice A–G, tabulky energií a schémata vykresli čistě programaticky v Reactu/SVG (100 % ostrá česká diakritika), případně vlož připravené obrázky ze složky `video/public/assets/` (pokud existují).

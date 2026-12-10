@@ -1,7 +1,10 @@
 """Local HTTP interface and deterministic PENB project lifecycle."""
 
 import asyncio
-import fcntl
+try:
+    import fcntl
+except ImportError:
+    fcntl = None
 import hashlib
 import io
 import json
@@ -35,21 +38,37 @@ WEB = ENGINE / "web"
 @asynccontextmanager
 async def lifespan(app):
     DATA.mkdir(parents=True, exist_ok=True)
-    with (DATA / "server.lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        store.init()
-        with store.connect() as db:
-            db.execute("CREATE TABLE IF NOT EXISTS studio_samples(project_id TEXT PRIMARY KEY)")
-        if os.environ.get("PENB_CODEX_PLUGIN_ID"):
-            from . import codex_mcp
+    with (DATA / "server.lock").open("a+") as lock:
+        if fcntl is not None:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        elif os.name == "nt":
+            import msvcrt
 
-            codex_mcp.recover()
-        app.state.locks = {}
-        yield
-        for doc in store.list_projects():
-            job = latest(doc["id"])
-            if job and job["status"] in ACTIVE and job["kind"] in (ANALYSIS, PREPARE, WORK_MAP):
-                agent.stop(job["id"])
+            lock.seek(0)
+            msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK, 1)
+        try:
+            store.init()
+            with store.connect() as db:
+                db.execute("CREATE TABLE IF NOT EXISTS studio_samples(project_id TEXT PRIMARY KEY)")
+            if os.environ.get("PENB_CODEX_PLUGIN_ID"):
+                from . import codex_mcp
+
+                codex_mcp.recover()
+            app.state.locks = {}
+            yield
+            for doc in store.list_projects():
+                job = latest(doc["id"])
+                if job and job["status"] in ACTIVE and job["kind"] in (ANALYSIS, PREPARE, WORK_MAP):
+                    agent.stop(job["id"])
+        finally:
+            if fcntl is None and os.name == "nt":
+                import msvcrt
+
+                lock.seek(0)
+                try:
+                    msvcrt.locking(lock.fileno(), msvcrt.LK_UNLCK, 1)
+                except OSError:
+                    pass
 
 
 app = FastAPI(title="PENB master", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
