@@ -3,3 +3,4 @@ out/
 __pycache__/
 vo/*.speech*.mp3
 brand/screens/explore/
+vo/gemini/

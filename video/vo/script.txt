@@ -9,7 +9,7 @@
 #   [[pause=s]]      silence between two spoken parts of a scene (time for a click in the picture)
 
 ## scene-01
-Petr připravuje energetický průkaz pro bytový dům s {36|třiceti šesti} byty. | Dnes ho to stojí hodiny: | čísla z výkresů a zpráv přepisuje ručně do tabulek a výpočetního programu.
+Petr připravuje energetický průkaz pro bytový dům s {36|třiceti šesti} byty. | Dnes ho to stojí hodiny: | čísla z výkresů a zpráv přepisuje ručně.
 [[pause=0.5]]
 {PENB|Pé e en bé} master ta čísla přečte za něj a průkaz rovnou spočítá.
 [[pause=0.4]]
@@ -37,7 +37,7 @@ Tady práce {AI|á í} končí. | Energetickou třídu neodhaduje. Tu počítá 
 Projde všech {8 760|osm tisíc sedm set šedesát} hodin roku | nad klimatickými daty ministerstva průmyslu. | A Petr čeká jen deset sekund.
 
 ## scene-05
-Výsledek je třída {D|dé} | a Petr hned vidí proč: | dodaná energie vychází ve třídě {C|cé}, | ale primární energie z tepla a elektřiny sráží dům do třídy {D|dé}.
+Výsledek je třída {D|dé} | a Petr hned vidí proč: | dodaná energie je ve třídě {C|cé}, | ale primární energie z tepla a elektřiny sráží dům do třídy {D|dé}.
 [[pause=0.6]]
 Třináctistránkový návrh průkazu je hotový v {PDF|pé dé ef}, | takže ho Petr nemusí sestavovat ručně.
 

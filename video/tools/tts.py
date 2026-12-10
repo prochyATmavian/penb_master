@@ -1,22 +1,29 @@
 """Voiceover: vo/script.txt -> vo/scene-NN.wav + vo/scene-NN.json (word times + subtitle chunks).
 
-Uses Edge TTS (cs-CZ-AntoninNeural). Word boundaries drive subtitles and visual cues.
-Usage: python tools/tts.py [scene-03 ...]   (no args = all scenes; cached unless the text changed)
+Voice: Gemini 3.8 Flash TTS, a native Czech voice from its library (free tier, key in video/.env, see gemini.py).
+A few scenes share one request (the free tier allows about ten a day). The recording is then cut at the silences
+between the spoken parts, brought to one speaking tempo and loudness, and the word times that drive the subtitles
+and the picture are aligned locally against the known text (align.py).
+Usage: python tools/tts.py            (recordings are cached in vo/gemini; only changed text costs a request)
 """
-import asyncio
-import hashlib
 import json
 import re
 import subprocess
-import sys
 
-import edge_tts
-
+import align
+import gemini
 from common import FFMPEG, VO, duration
 
-VOICE = "cs-CZ-AntoninNeural"
-RATE = "+8%"
-WORD = re.compile(r"[0-9A-Za-zÀ-ž]+")
+VOICE = "cs-cz-advisor-1"
+STYLE = ("engaged, confident Czech narrator of a modern product video, natural lively conversational pace, "
+         "varied intonation, forward energy, only short pauses between sentences")
+GROUPS = [["scene-01"], ["scene-02", "scene-03"], ["scene-04", "scene-05"], ["scene-06", "scene-07"]]
+TAKE = {}             # {"scene-02": 1} asks for another reading of that group
+REFERENCE = "scene-01"  # the reading whose natural tempo the user approved; the other groups are matched to it
+HEAD, TAIL = 0.10, 0.90  # silence kept around every spoken part; [[pause=s]] comes on top of it
+LOUDNESS = -18
+WORD = align.WORD
+VOWELS = "aeiouyáéíóúůýě"
 
 
 def parse(path):
@@ -43,75 +50,103 @@ def split_line(line):
     return out
 
 
-async def synth(text, mp3):
-    com = edge_tts.Communicate(text, VOICE, rate=RATE, boundary="WordBoundary")
-    words, audio = [], bytearray()
-    async for chunk in com.stream():
-        if chunk["type"] == "audio":
-            audio += chunk["data"]
-        elif chunk["type"] == "WordBoundary":
-            words.append(dict(t=chunk["offset"] / 1e7, d=chunk["duration"] / 1e7, w=chunk["text"]))
-    mp3.write_bytes(bytes(audio))
-    return words
+def syllables(text):
+    total = 0
+    for w in WORD.findall(text.lower()):
+        n = len(re.findall(rf"ou|au|eu|[{VOWELS}]", w)) + len(re.findall(rf"(?<=[^{VOWELS}])[rl](?=[^{VOWELS}rl]|$)", w))
+        total += max(n, 1) if len(w) > 1 else int(w in VOWELS)
+    return total
 
 
-def build(scene, lines):
-    """A scene is one or more spoken segments; "[[pause=1.5]]" on its own line inserts silence between them,
+def segments(lines):
+    """A scene is one or more spoken parts; "[[pause=1.5]]" on its own line inserts silence between them,
     so the picture has time for a click or a recalculation before the voice goes on."""
-    segments = [dict(pause=0.0, chunks=[])]
+    out = [dict(pause=0.0, chunks=[])]
     for line in lines:
         m = re.fullmatch(r"\[\[pause=([\d.]+)\]\]", line)
         if m:
-            segments.append(dict(pause=float(m.group(1)), chunks=[]))
+            out.append(dict(pause=float(m.group(1)), chunks=[]))
         else:
-            segments[-1]["chunks"] += split_line(line)
-    segments = [g for g in segments if g["chunks"] or g["pause"]]
-    plan = [(g["pause"], " ".join(c["spoken"] for c in g["chunks"])) for g in segments]
-    key = hashlib.sha256((VOICE + RATE + json.dumps(plan, ensure_ascii=False)).encode()).hexdigest()[:16]
-    meta_path = VO / f"{scene}.json"
-    if meta_path.exists() and json.loads(meta_path.read_text(encoding="utf-8")).get("key") == key:
-        print(scene, "cached")
-        return
-    words, subs, inputs, labels, t = [], [], [], [], 0.0
-    for k, g in enumerate(segments):
-        if g["pause"]:
-            inputs += ["-f", "lavfi", "-t", str(g["pause"]), "-i", "anullsrc=r=48000:cl=mono"]
-            labels.append(f"[{len(labels)}:a]")
+            out[-1]["chunks"] += split_line(line)
+    for g in out:
+        g["text"] = " ".join(c["spoken"] for c in g["chunks"])
+    return out
+
+
+def rate(path, text):
+    """Syllables a second while the voice is actually speaking."""
+    quiet = sum(b - a for a, b in align.silences(path))
+    return syllables(text) / (duration(path) - quiet)
+
+
+def record(group, scenes):
+    text = "\n\n".join(" ".join(g["text"] for g in scenes[name]) for name in group)
+    return gemini.synth(text, VOICE, STYLE, take=TAKE.get(group[0], 0)), text
+
+
+def level(raw, tempo):
+    """Same tempo and loudness for every group; a stretch under 2 % is left alone."""
+    out = raw.with_suffix(".level.wav")
+    info = subprocess.run([FFMPEG, "-hide_banner", "-i", str(raw), "-af", "ebur128", "-f", "null", "-"],
+                          capture_output=True, text=True).stderr
+    gain = LOUDNESS - float(re.findall(r"I:\s+(-[\d.]+) LUFS", info)[-1])
+    stretch = f"rubberband=tempo={tempo:.4f}:formant=preserved:pitchq=quality," if abs(tempo - 1) >= 0.02 else ""
+    subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-i", str(raw), "-af",
+                    f"aresample=48000,{stretch}volume={gain:.2f}dB,alimiter=limit=0.89:level=disabled",
+                    "-ar", "48000", "-ac", "1", "-c:a", "pcm_s16le", str(out)], check=True)
+    return out
+
+
+def build(group, scenes, target):
+    raw, text = record(group, scenes)
+    tempo = target / rate(raw, text)
+    wav = level(raw, tempo)
+    quiet = align.silences(wav)
+    parts = [(name, g) for name in group for g in scenes[name]]
+    cuts = align.boundaries(wav, [g["text"] for _, g in parts], quiet)
+    total = duration(wav)
+    first = quiet[0][1] if quiet and quiet[0][0] < 0.05 else 0.0
+    last = quiet[-1][0] if quiet and quiet[-1][1] > total - 0.05 else total
+    spans = list(zip([first] + [b for _, b in cuts], [a for a, _ in cuts] + [last]))
+    print(f"{'+'.join(group)}: {raw.name}, tempo x{tempo:.3f}")
+    for name in group:
+        mine = [(g, s) for (n, g), s in zip(parts, spans) if n == name]
+        t, ws, subs, chain, labels = 0.0, [], [], [], []
+        for k, (g, (a, b)) in enumerate(mine):
             t += g["pause"]
-        if not g["chunks"]:
-            continue
-        mp3 = VO / f"{scene}.speech-{k}.mp3"
-        spoken = " ".join(c["spoken"] for c in g["chunks"])
-        seg_words = asyncio.run(synth(spoken, mp3))
-        i = 0
-        for c in g["chunks"]:  # align subtitle chunks to word boundaries by token count
-            n = len(WORD.findall(c["spoken"]))
-            seg = seg_words[i:i + n]
-            if len(seg) != n:
-                raise SystemExit(f"{scene}: ran out of word boundaries at {c['spoken']!r}")
-            for want, got in zip(WORD.findall(c["spoken"]), seg):
-                if want.lower() != got["w"].lower().strip(".,:;?!–-"):
-                    print(f"  warn {scene}: expected {want!r}, boundary says {got['w']!r}")
-            subs.append(dict(start=t + seg[0]["t"], end=t + seg[-1]["t"] + seg[-1]["d"], text=c["shown"]))
-            i += n
-        if i != len(seg_words):
-            print(f"  warn {scene}: {len(seg_words) - i} extra word boundaries: {[w['w'] for w in seg_words[i:]]}")
-        words += [dict(t=round(w["t"] + t, 3), d=round(w["d"], 3), w=w["w"]) for w in seg_words]
-        inputs += ["-i", str(mp3)]
-        labels.append(f"[{len(labels)}:a]")
-        t += duration(mp3)
-    wav = VO / f"{scene}.wav"
-    filt = "".join(labels) + f"concat=n={len(labels)}:v=0:a=1,aresample=48000[a]"
-    subprocess.run([FFMPEG, "-y", "-loglevel", "error", *inputs, "-filter_complex", filt, "-map", "[a]",
-                    "-ac", "1", "-c:a", "pcm_s16le", str(wav)], check=True)
-    dur = duration(wav)
-    meta = dict(key=key, voice=VOICE, rate=RATE, duration=round(dur, 3), words=words,
-                subs=[dict(s, start=round(s["start"], 3), end=round(s["end"], 3)) for s in subs])
-    meta_path.write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"{scene}: {dur:.2f} s, {len(words)} words, {len(subs)} subtitles")
+            lo, hi = max(0.0, a - 0.06), min(total, b + 0.12)  # keep the soft onset and the decay of the last sound
+            found = align.words(wav, lo, hi, g["text"], quiet)
+            lead = HEAD - 0.06
+            at = t + lead
+            i = 0
+            for c in g["chunks"]:
+                n = len(WORD.findall(c["spoken"]))
+                seg = found[i:i + n]
+                subs.append(dict(start=round(at + seg[0]["t"], 3), end=round(at + seg[-1]["t"] + seg[-1]["d"], 3), text=c["shown"]))
+                i += n
+            assert i == len(found)
+            ws += [dict(t=round(at + w["t"], 3), d=round(w["d"], 3), w=w["w"]) for w in found]
+            weak = [w["w"] for w in found if w["p"] < 0.15]
+            length = hi - lo
+            chain.append(f"[0:a]atrim={lo:.4f}:{hi:.4f},asetpts=PTS-STARTPTS,afade=t=in:d=0.02,"
+                         f"afade=t=out:st={length - 0.05:.4f}:d=0.05,adelay={int((g['pause'] + lead) * 1000)},apad=pad_dur={TAIL}[p{k}]")
+            labels.append(f"[p{k}]")
+            t = at + length + TAIL
+            print(f"  {name}.{k}  {length:5.2f} s  {syllables(g['text']) / length:.2f} syl/s" + (f"  unsure: {weak}" if weak else ""))
+        out = VO / f"{name}.wav"
+        subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-i", str(wav), "-filter_complex",
+                        ";".join(chain) + ";" + "".join(labels) + f"concat=n={len(labels)}:v=0:a=1[a]",
+                        "-map", "[a]", "-ac", "1", "-ar", "48000", "-c:a", "pcm_s16le", str(out)], check=True)
+        dur = duration(out)
+        assert abs(dur - t) < 0.06, (dur, t)
+        meta = dict(voice=f"{gemini.FLASH} · {VOICE}", tempo=round(tempo, 3), duration=round(dur, 3), words=ws, subs=subs)
+        (VO / f"{name}.json").write_text(json.dumps(meta, ensure_ascii=False, indent=1), encoding="utf-8", newline="\n")
+        print(f"  {name}: {dur:.2f} s, {len(ws)} words, {len(subs)} subtitles")
 
 
 if __name__ == "__main__":
-    scenes = parse(VO / "script.txt")
-    for name in sys.argv[1:] or scenes:
-        build(name, scenes[name])
+    scenes = {name: segments(lines) for name, lines in parse(VO / "script.txt").items()}
+    target = rate(*record(next(g for g in GROUPS if REFERENCE in g), scenes))
+    print(f"reference tempo {target:.2f} syl/s while speaking")
+    for group in GROUPS:
+        build(group, scenes, target)

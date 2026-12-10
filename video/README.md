@@ -19,17 +19,19 @@ vyfotí a FFmpeg z toho udělá MP4 s voiceoverem.
 | `brand/docs/` | Ilustrační podklady pro režim S AI (výkres, technická zpráva, popis) a jejich SHA-256 |
 | `data/app-copy.json`, `data/climate.json` | Ukázkové projekty kopie aplikace, otisk a doba výpočtu; hodinová teplota MPO |
 | `data/variants.json` | Přepočty variant TZB pro Bytový dům A (D → B → A) |
+| `tools/gemini.py`, `tools/align.py` | Volání Gemini TTS (nahrávky se ukládají do `vo/gemini/`, stejný text nestojí další požadavek) a zarovnání slov na známý text |
 | `tools/house.py` | Dům z filmu: Bytový dům A, hodnoty z anonymizované ukázky aplikace |
 | `tools/` | Skripty pro build (níže) |
 
 ## Build
 
-Python prostředí: `python -m venv .venv` a `.venv/Scripts/pip install playwright edge-tts pillow`,
+Python prostředí: `python -m venv .venv` a `.venv/Scripts/pip install playwright pillow faster-whisper`,
 pak `.venv/Scripts/playwright install chromium`. FFmpeg musí být v PATH (nebo winget Gyan.FFmpeg).
+Hlas potřebuje bezplatný klíč z https://aistudio.google.com/apikey v souboru `video/.env` (`GEMINI_API_KEY=...`, git ho ignoruje).
 
 ```
 cd video/tools
-../.venv/Scripts/python tts.py          # voiceover: Edge TTS cs-CZ-AntoninNeural + časy slov -> vo/
+../.venv/Scripts/python tts.py          # voiceover: Gemini 3.8 Flash TTS, český hlas cs-cz-advisor-1, časy slov lokálně přes faster-whisper -> vo/
 ../.venv/Scripts/python timeline.py     # časová osa -> film/timing.js, mix -14 LUFS -> out/voiceover.wav
 ../.venv/Scripts/python make_docs.py    # ilustrační podklady -> brand/docs/ (PDF, PNG, SHA-256)
 ../.venv/Scripts/python make_climate.py # heatmapa 8 760 h z klimatických dat MPO -> brand/data/climate.png
