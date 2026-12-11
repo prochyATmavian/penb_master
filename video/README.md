@@ -47,6 +47,21 @@ Aplikace pro snímky běží nad vlastní prázdnou složkou, skutečné projekt
 znovu nespouštět bez důvodu: otisky podkladů i vstupů a doba výpočtu se změní a jsou vidět ve filmu. Na Windows potřebuje aplikace `PENB_FONT_DIR`
 (složka s `Regular.ttf` a `Bold.ttf`); `app_copy.py` ji nastaví sám.
 
+## Druhý film: architektura
+
+Stejné nástroje, jiný projekt. Přepíná je proměnná `FILM_PROJECT=architektura` (složka `architektura/`, nastavení v `project.json`,
+mezivýstupy v `out/architektura/`). Scénář a zdroje tvrzení jsou v `architektura/SCENAR.md`.
+
+```
+cd video
+export FILM_PROJECT=architektura
+.venv/Scripts/python tools/tts.py            # hlas -> architektura/vo/
+.venv/Scripts/python tools/timeline.py       # časová osa a mix
+../.venv/Scripts/python tools/make_core.py <složka s vypocet.json a vstupy.json> <prázdná složka>   # matice a rok vytápění ze skutečného jádra -> architektura/data/ (PENB_FONT_DIR = složka s fonty aplikace)
+.venv/Scripts/python architektura/build.py   # diagram -> architektura/film/index.html
+.venv/Scripts/python tools/render.py         # -> out/penb-master-architektura.mp4
+```
+
 ## Náhled v prohlížeči
 
 ```

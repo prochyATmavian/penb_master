@@ -20,7 +20,7 @@ import time
 
 from playwright.sync_api import sync_playwright
 
-from common import FFMPEG, FFPROBE, FPS, H, OUT, ROOT, W, duration
+from common import CONFIG, FFMPEG, FFPROBE, FILM, FPS, H, OUT, ROOT, W, duration
 
 ARGS = ["--force-color-profile=srgb", "--font-render-hinting=none", "--hide-scrollbars",
         "--disable-gpu-vsync", "--run-all-compositor-stages-before-draw"]
@@ -35,7 +35,7 @@ def serve():
     handler = functools.partial(Quiet, directory=str(ROOT))
     srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=srv.serve_forever, daemon=True).start()
-    return f"http://127.0.0.1:{srv.server_address[1]}/film/index.html"
+    return f"http://127.0.0.1:{srv.server_address[1]}/{FILM.relative_to(ROOT).as_posix()}/index.html"
 
 
 def open_film(p, url, scale):
@@ -97,10 +97,10 @@ def main():
     if a.stills:
         return stills(url, [float(x) for x in a.stills.split(",")], 0.5 if a.draft else 1)
 
-    total = json.loads((ROOT / "film/timing.js").read_text(encoding="utf-8").split("=", 1)[1].rstrip().rstrip(";"))["total"]
+    total = json.loads((FILM / "timing.js").read_text(encoding="utf-8").split("=", 1)[1].rstrip().rstrip(";"))["total"]
     f0, f1 = round(a.t0 * FPS), math.ceil((a.t1 or total) * FPS)
     scale, crf, preset = (0.5, 22, "veryfast") if a.draft else (1, 16, "medium")
-    name = a.out or ("draft.mp4" if a.draft else "penb-master-obhajoba.mp4")
+    name = a.out or ("draft.mp4" if a.draft else CONFIG.get("out", "penb-master-obhajoba.mp4"))
     parts_dir = OUT / "parts"
     parts_dir.mkdir(parents=True, exist_ok=True)
     n = max(1, min(a.workers, (f1 - f0) // 60 or 1))

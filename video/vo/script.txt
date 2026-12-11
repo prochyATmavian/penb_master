@@ -13,7 +13,7 @@ Petr připravuje energetický průkaz pro bytový dům s {36|třiceti šesti} by
 [[pause=0.5]]
 {PENB|Pé e en bé} master ta čísla přečte za něj a průkaz rovnou spočítá.
 [[pause=0.4]]
-Jde to až teď, protože nové modely {AI|á í} přečtou i naskenovaný výkres | a vyhláška od září {2024|dva tisíce dvacet čtyři} počítá s hodinovým výpočtem.
+Jde to až teď, | protože nové modely umělé inteligence přečtou i naskenovaný výkres | a vyhláška od září {2024|dva tisíce dvacet čtyři} počítá s hodinovým výpočtem.
 
 ## scene-02
 Petr jen přetáhne, co mu poslal správce domu: | výkres, technickou zprávu a krátký popis. | Nic netřídí a nic nepřepisuje.
@@ -21,7 +21,7 @@ Petr jen přetáhne, co mu poslal správce domu: | výkres, technickou zprávu a
 Každý soubor dostane kryptografický otisk, | takže Petr kdykoli doloží, z čeho průkaz vznikl.
 
 ## scene-03
-{AI|Á í} má jediný úkol: | najít v podkladech čísla pro výpočet.
+Umělá inteligence má jediný úkol: | najít v podkladech čísla pro výpočet.
 [[pause=1.3]]
 Plocha, objem i stěny jsou rovnou ve formuláři. | Petr nic neopisuje, jen kontroluje.
 [[pause=0.7]]
@@ -32,7 +32,7 @@ Co v podkladech chybí, vybere z katalogu.
 Součinitel prostupu tepla se vyplní sám.
 
 ## scene-04
-Tady práce {AI|á í} končí. | Energetickou třídu neodhaduje. Tu počítá vlastní jádro, | takže stejné vstupy dají vždy stejný výsledek.
+Tady práce umělé inteligence končí. | Energetickou třídu neodhaduje. Tu počítá vlastní jádro, | takže stejné vstupy dají vždy stejný výsledek.
 [[pause=0.4]]
 Projde všech {8 760|osm tisíc sedm set šedesát} hodin roku | nad klimatickými daty ministerstva průmyslu. | A Petr čeká jen deset sekund.
 

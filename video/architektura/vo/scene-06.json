@@ -1,0 +1,114 @@
+{
+ "voice": "gemini-3.8-flash-tts · cs-cz-advisor-1",
+ "tempo": 1.02,
+ "duration": 9.45,
+ "words": [
+  {
+   "t": 0.04,
+   "d": 0.48,
+   "w": "Stejný"
+  },
+  {
+   "t": 0.52,
+   "d": 0.28,
+   "w": "dům"
+  },
+  {
+   "t": 0.8,
+   "d": 0.56,
+   "w": "spočítá"
+  },
+  {
+   "t": 1.36,
+   "d": 0.32,
+   "w": "ještě"
+  },
+  {
+   "t": 1.68,
+   "d": 0.4,
+   "w": "jednou"
+  },
+  {
+   "t": 2.08,
+   "d": 0.16,
+   "w": "s"
+  },
+  {
+   "t": 2.24,
+   "d": 0.7,
+   "w": "referenčními"
+  },
+  {
+   "t": 2.94,
+   "d": 0.6,
+   "w": "vlastnostmi"
+  },
+  {
+   "t": 3.54,
+   "d": 0.3,
+   "w": "podle"
+  },
+  {
+   "t": 3.84,
+   "d": 0.54,
+   "w": "vyhlášky"
+  },
+  {
+   "t": 4.38,
+   "d": 0.18,
+   "w": "a"
+  },
+  {
+   "t": 4.56,
+   "d": 0.34,
+   "w": "normy"
+  },
+  {
+   "t": 5.18,
+   "d": 0.68,
+   "w": "Poměr"
+  },
+  {
+   "t": 5.86,
+   "d": 0.3,
+   "w": "obou"
+  },
+  {
+   "t": 6.16,
+   "d": 0.58,
+   "w": "výsledků"
+  },
+  {
+   "t": 6.74,
+   "d": 0.66,
+   "w": "určí"
+  },
+  {
+   "t": 7.4,
+   "d": 0.68,
+   "w": "energetickou"
+  },
+  {
+   "t": 8.08,
+   "d": 0.32,
+   "w": "třídu"
+  }
+ ],
+ "subs": [
+  {
+   "start": 0.04,
+   "end": 2.08,
+   "text": "Stejný dům spočítá ještě jednou"
+  },
+  {
+   "start": 2.08,
+   "end": 4.9,
+   "text": "s referenčními vlastnostmi podle vyhlášky a normy."
+  },
+  {
+   "start": 5.18,
+   "end": 8.4,
+   "text": "Poměr obou výsledků určí energetickou třídu."
+  }
+ ]
+}

@@ -1,12 +1,22 @@
-"""Shared paths for the film tools."""
+"""Shared paths for the film tools.
+
+The tools serve two films. Without a switch they work on the product film (vo/, film/, out/).
+FILM_PROJECT=architektura selects the second one: architektura/vo, architektura/film, out/architektura
+and its settings in architektura/project.json.
+"""
+import json
+import os
 import shutil
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]          # video/
 REPO = ROOT.parent                                   # penb_master/
-VO = ROOT / "vo"
-FILM = ROOT / "film"
-OUT = ROOT / "out"
+PROJECT = os.environ.get("FILM_PROJECT", "")
+BASE = ROOT / PROJECT
+VO = BASE / "vo"
+FILM = BASE / "film"
+OUT = ROOT / "out" / PROJECT
+CONFIG = json.loads((BASE / "project.json").read_text(encoding="utf-8")) if PROJECT else {}
 BRAND = ROOT / "brand"
 DATA = ROOT / "data"
 

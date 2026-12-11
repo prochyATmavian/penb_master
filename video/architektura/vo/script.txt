@@ -1,0 +1,33 @@
+# Voiceover for the second film: the architecture of PENB master (max 2:00).
+# Syntax as in ../../vo/script.txt. Technical names (Vue, FastAPI, SQLite, SHA-256...) are only on screen: the voice mispronounces them.
+
+## scene-01
+{PENB|Pé e en bé} master má čtyři části: | rozhraní v prohlížeči, server, umělou inteligenci | a vlastní výpočetní jádro.
+[[pause=0.3]]
+Každý krok řídí server. | Umělá inteligence mu jen vrací data.
+
+## scene-02
+Na začátku jsou podklady: výkresy, zprávy a fotografie. | Server uloží originály, | jejich otisky zapíše do databáze | a ze stránek vytáhne text a obrázky.
+
+## scene-03
+Stránky pak čte umělá inteligence, až tři najednou. | Odpověď má předepsaný tvar | a u každého údaje je místo, odkud pochází.
+[[pause=0.3]]
+Na webu hledat nemůže | a do projektu sama nic nezapíše.
+
+## scene-04
+Server zkontroluje jednotky, rozsahy a povinné údaje. | Když se dva podklady liší, rozhodne člověk.
+[[pause=0.3]]
+Potvrzené odpovědi umělá inteligence přepíše do číselného výkazu | a server ho znovu ověří. | Tím její práce končí.
+
+## scene-05
+Dál počítá jen jádro. | Z ukázkového domu sestaví {97|devadesát sedm} rovnic | a vyřeší je pro každou hodinu roku.
+[[pause=0.8]]
+V každé hodině ověří energetickou bilanci. | Když nesedí, výpočet se zastaví. | Z potřeby tepla pak dopočítá zdroje, teplou vodu a osvětlení.
+
+## scene-06
+Stejný dům spočítá ještě jednou | s referenčními vlastnostmi podle vyhlášky a normy. | Poměr obou výsledků určí energetickou třídu.
+
+## scene-07
+Výstupem je návrh průkazu v {PDF|pé dé ef} | a soubory se vstupy a výpočtem. | Když se některý dodatečně změní, aplikace výsledek neukáže.
+[[pause=0.5]]
+Umělá inteligence čte, člověk potvrzuje a jádro počítá.

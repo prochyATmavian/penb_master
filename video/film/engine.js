@@ -6,13 +6,15 @@
  *
  * Time expressions (relative to the element's scene):
  *   1.2 | w:slovo | w:slovo#2 | s:3 (subtitle 3 starts) | e:3 (ends) | end | voice   with optional +0.3 / -0.3
+ *   5/w:slovo   the same expression read in scene-05 (for elements that live across scenes)
+ *   data-at="scene-03" on an ancestor: times are relative to that scene, but the element stays visible in all of them
  * Attributes:
  *   data-in="preset [dur] @expr [ease]"        entrance (fill both). Several separated by ';'
  *   data-out="preset [dur] @expr [ease]"       exit (fill forwards)
  *   data-anim="keyframes dur @expr [ease] [inf] [alt]"   any other keyframes
  *   data-track="--prop: v@expr ~dur, v@expr ~dur"       custom property, eased between keys
  *   data-count="from to decimals @expr ~dur"   number counter (Czech formatting)
- *   data-cam="x y zoom @expr ~dur; frame.mark zoom @expr ~dur; home @expr ~dur"   camera on a .world
+ *   data-cam="x y zoom @expr ~dur; frame.mark zoom @expr ~dur; home @expr ~dur"   camera on a .world (data-free: may look past its edges)
  *   data-path="x y @expr ~dur [click]; frame.mark @expr ~dur click"              cursor
  *   data-box="frame.mark" | data-box="shot.mark"   place a ring over a captured UI element
  *   frame:shot.mark   a mark of one of several app states (.page[data-shot]) shown in the same browser frame
@@ -40,18 +42,21 @@
   const norm = (w) => w.toLowerCase().normalize("NFC").replace(/[^\p{L}\p{N}]/gu, "");
   const smooth = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
   const sceneOf = (el) => {
-    const s = el.closest("[data-scene]");
-    const sc = s && T.scenes.find((x) => x.id === s.dataset.scene);
+    const s = el.closest("[data-at],[data-scene]");
+    const sc = s && T.scenes.find((x) => x.id === (s.dataset.at || s.dataset.scene));
     if (!sc) ERR.push("no scene for " + el.outerHTML.slice(0, 80));
     return sc || T.scenes[0];
   };
 
   function at(expr, sc) { // -> absolute seconds
     expr = String(expr).trim();
-    if (/^[+-]?\d*\.?\d+$/.test(expr)) return sc.start + parseFloat(expr);
-    const m = expr.match(/^(w:[^#+\-\s]+(?:#\d+)?|s:\d+|e:\d+|end|voice)([+-]\d*\.?\d+)?$/);
+    const other = expr.match(/^(\d+)\/(.+)$/);
+    if (other) return at(other[2], T.scenes[other[1] - 1]);
+    const sum = (x) => (x.match(/[+-]?\d*\.?\d+/g) || []).reduce((a, b) => a + parseFloat(b), 0);
+    if (/^[+-]?\d*\.?\d+(?:[+-]\d*\.?\d+)*$/.test(expr)) return sc.start + sum(expr);
+    const m = expr.match(/^(w:[^#+\-\s]+(?:#\d+)?|s:\d+|e:\d+|end|voice)((?:[+-]\d*\.?\d+)*)$/);
     if (!m) { ERR.push(`bad time "${expr}" in ${sc.id}`); return sc.start; }
-    const off = m[2] ? parseFloat(m[2]) : 0;
+    const off = sum(m[2]);
     const base = m[1];
     let rel = 0;
     if (base === "end") rel = sc.dur;
@@ -202,7 +207,7 @@
         if (v[0].includes(".")) { const [x, y] = worldPoint(v[0]); return [x, y, parseFloat(v[1] || 1)]; }
         return v.map(Number);
       });
-      live.cams.push({ el, ks, vw, vh });
+      live.cams.push({ el, ks, vw, vh, free: "free" in el.dataset });
     });
     document.querySelectorAll("[data-path]").forEach((el) => {
       const sc = sceneOf(el);
@@ -227,7 +232,7 @@
       interp = (a, b, e, j) => (j === 2 ? Math.exp(Math.log(a) + (Math.log(b) - Math.log(a)) * e) : a + (b - a) * e);
       let [x, y, z] = sample(k, t);
       interp = (a, b, e) => a + (b - a) * e;
-      if (z >= 1) { // never show past the edges of the captured screen
+      if (z >= 1 && !c.free) { // never show past the edges of the captured screen
         const hw = c.vw / (2 * z), hh = c.vh / (2 * z);
         x = Math.min(Math.max(x, hw), c.vw - hw);
         y = Math.min(Math.max(y, hh), c.vh - hh);
@@ -308,7 +313,7 @@
     fit();
     addEventListener("resize", fit);
     seek(from);
-    const audio = new Audio("../out/voiceover.wav");
+    const audio = new Audio(window.AUDIO || "../out/voiceover.wav");
     const hud = document.getElementById("hud");
     let t0 = performance.now() - from * 1000, paused = false, pausedAt = from;
     audio.currentTime = from;

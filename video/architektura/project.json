@@ -1,0 +1,8 @@
+{
+ "groups": [["scene-01", "scene-02", "scene-03"], ["scene-04", "scene-05"], ["scene-06", "scene-07"]],
+ "patch": {"scene-01.0": "PENB master má čtyři části: rozhraní v prohlížeči, server, umělou inteligenci a vlastní výpočetní jádro."},
+ "tempo": 5.441,
+ "lead": {"scene-01": 0.0},
+ "tail": {"scene-01": 2.1, "scene-07": 3.4},
+ "out": "../penb-master-architektura.mp4"
+}

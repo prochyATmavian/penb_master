@@ -51,7 +51,7 @@ The variants say nothing about price, roof space or whether leaving district hea
 | Form filled from the documents ("· převzato"), "Doložené údaje k tomuto oddílu" with the link "vykres-puvodni.pdf, str. 1 · Tabulka ploch · Celkem vytápěná plocha" | as above | rendered by the app from an example extraction (`app_copy.py`) |
 | Catalogue pick for "Okna schodiště" | "Dvojsklo · izolační" → U 1,3 and g 0,63 | real editor behaviour; the calculated project uses the same pick |
 | "Vyhláška 264/2020 Sb. ve znění od 1. 9. 2024"; voice: "vyhláška od září 2024 počítá s hodinovým výpočtem" | amendment 222/2024 Sb., effective 1 Sep 2024, text "v hodinovém kroku výpočtu" | https://www.tzb-info.cz/docu/clanky/0272/027225_v222-2024.pdf. We do NOT claim the monthly method is banned |
-| "nové modely AI přečtou i naskenovaný výkres" | general statement about multimodal models | no measured accuracy is claimed |
+| "nové modely umělé inteligence přečtou i naskenovaný výkres" | general statement about multimodal models | no measured accuracy is claimed |
 | Hourly outdoor temperature (heat map) | 8 760 h, −8,7 … 33,2 °C | `validation/penb/mpo-2022/ENB2023-klima_data-csv.csv` → `tools/make_climate.py` |
 | 12 monthly columns in scene 1 | monthly means of the same climate data, same colour scale | computed from the same CSV |
 

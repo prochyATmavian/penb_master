@@ -1,0 +1,111 @@
+{
+ "0_actual": {
+  "form_changes": {},
+  "energy_class": "D",
+  "nrpe": 123.72,
+  "nrpe_class": "D",
+  "delivered": 89.61,
+  "delivered_class": "C",
+  "mean_u": 0.406,
+  "mean_u_class": "D",
+  "heating_need": 43.76,
+  "carriers_per_m2": {
+   "district_other": 80.5891,
+   "electricity": 9.0244
+  },
+  "factors": {
+   "ambient": 0.0,
+   "district_other": 1.3,
+   "electricity": 2.1,
+   "onsite_solar": 0.0
+  },
+  "pv_kwh": 0.0,
+  "hours": 8760,
+  "primary_limits": [
+   55.1,
+   82.7,
+   110.2,
+   158.5,
+   206.7,
+   254.9
+  ],
+  "seconds": 9.3
+ },
+ "1_heat_pump": {
+  "form_changes": {
+   "carrier": "heat_pump",
+   "heating_cop": 3.4,
+   "dhw_cop": 2.6
+  },
+  "energy_class": "B",
+  "nrpe": 71.88,
+  "nrpe_class": "B",
+  "delivered": 88.0,
+  "delivered_class": "C",
+  "mean_u": 0.406,
+  "mean_u_class": "D",
+  "heating_need": 43.76,
+  "carriers_per_m2": {
+   "ambient": 53.7738,
+   "electricity": 34.228
+  },
+  "factors": {
+   "ambient": 0.0,
+   "electricity": 2.1,
+   "onsite_solar": 0.0
+  },
+  "pv_kwh": 0.0,
+  "hours": 8760,
+  "primary_limits": [
+   55.1,
+   82.7,
+   110.2,
+   158.5,
+   206.7,
+   254.9
+  ],
+  "seconds": 8.0
+ },
+ "2_heat_pump_pv_battery": {
+  "form_changes": {
+   "carrier": "heat_pump",
+   "heating_cop": 3.4,
+   "dhw_cop": 2.6,
+   "pv_mode": "yes",
+   "installed_pv_kwp": 30,
+   "installed_pv_inverter": 30,
+   "battery_mode": "yes",
+   "battery_kwh": 30,
+   "battery_kw": 15
+  },
+  "energy_class": "A",
+  "nrpe": 50.09,
+  "nrpe_class": "A",
+  "delivered": 88.0,
+  "delivered_class": "C",
+  "mean_u": 0.406,
+  "mean_u_class": "D",
+  "heating_need": 43.76,
+  "carriers_per_m2": {
+   "ambient": 53.7738,
+   "electricity": 23.8519,
+   "onsite_solar": 10.376
+  },
+  "factors": {
+   "ambient": 0.0,
+   "electricity": 2.1,
+   "onsite_solar": 0.0
+  },
+  "pv_kwh": 31491.6,
+  "hours": 8760,
+  "primary_limits": [
+   55.1,
+   82.7,
+   110.2,
+   158.5,
+   206.7,
+   254.9
+  ],
+  "seconds": 8.1
+ }
+}

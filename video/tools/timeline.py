@@ -6,12 +6,14 @@ Scene 1 starts its voice at frame 0 (no intro, per the brief).
 import json
 import subprocess
 
-from common import FFMPEG, FILM, OUT, VO
+from common import CONFIG, FFMPEG, FILM, OUT, VO
 
 SCENES = [f"scene-0{i}" for i in range(1, 8)]
 LEAD = {"scene-01": 0.0}
 TAIL = {"scene-04": 1.2, "scene-06": 1.6, "scene-07": 4.0}
 DEFAULT_LEAD, DEFAULT_TAIL = 0.4, 0.7
+if CONFIG:
+    LEAD, TAIL = CONFIG.get("lead", {}), CONFIG.get("tail", {})
 
 
 MAX_LINE = 68  # longer subtitle chunks are shown as two consecutive lines (cue indices s:n stay unchanged)
@@ -61,7 +63,7 @@ def build():
 
 def mix(timing):
     """Place each scene's voice at its start, then loudness-normalise (two-pass) to -14 LUFS, TP -1.5."""
-    OUT.mkdir(exist_ok=True)
+    OUT.mkdir(parents=True, exist_ok=True)
     raw, final = OUT / "voiceover.raw.wav", OUT / "voiceover.wav"
     args, labels = [], []
     for i, s in enumerate(timing["scenes"]):

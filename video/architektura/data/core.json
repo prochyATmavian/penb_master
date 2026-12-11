@@ -1,0 +1,209 @@
+{
+ "equations": 97,
+ "nonzero": 841,
+ "surfaces": 24,
+ "windows": 8,
+ "hours": 8760,
+ "warmup": 744,
+ "solves": 9504,
+ "balance_error_w": 1.9686570229919078e-09,
+ "heating_need_kwh": 78050.4,
+ "peak_kw": 40.6,
+ "heated_hours": 4118,
+ "coldest": {
+  "hour": 729,
+  "outdoor": -8.7,
+  "air": 19.9,
+  "power_kw": 40.2,
+  "nodes": {
+   "outdoors": [
+    -8.9,
+    -4.1,
+    5.6,
+    15.2,
+    20.1
+   ],
+   "window": [
+    -8.2,
+    17.0
+   ],
+   "ground": [
+    12.0,
+    12.5,
+    15.0,
+    19.1,
+    21.1
+   ]
+  }
+ },
+ "area": 1783.7,
+ "primary": 123.71712995441672,
+ "limits": [
+  55.119595188935016,
+  82.67939278340252,
+  110.23919037787003,
+  158.46883616818815,
+  206.69848195850628,
+  254.92812774882444
+ ],
+ "reference": 68.89949398616876,
+ "energy_class": "D",
+ "delivered": 89.61352871943802,
+ "end_uses": {
+  "heating": 104233,
+  "dhw": 39720,
+  "lighting": 15891
+ },
+ "elements": [
+  {
+   "kind": "wall",
+   "orientation": "N",
+   "area": 20.1,
+   "u": 0.328
+  },
+  {
+   "kind": "wall",
+   "orientation": "SE",
+   "area": 206.5,
+   "u": 0.278
+  },
+  {
+   "kind": "wall",
+   "orientation": "NE",
+   "area": 102.7,
+   "u": 0.278
+  },
+  {
+   "kind": "wall",
+   "orientation": "S",
+   "area": 20.1,
+   "u": 0.328
+  },
+  {
+   "kind": "wall",
+   "orientation": "E",
+   "area": 75.1,
+   "u": 0.278
+  },
+  {
+   "kind": "wall",
+   "orientation": "SW",
+   "area": 76.4,
+   "u": 0.278
+  },
+  {
+   "kind": "wall",
+   "orientation": "NW",
+   "area": 63.7,
+   "u": 0.278
+  },
+  {
+   "kind": "wall",
+   "orientation": "N",
+   "area": 86.4,
+   "u": 0.278
+  },
+  {
+   "kind": "wall",
+   "orientation": "E",
+   "area": 58.6,
+   "u": 0.328
+  },
+  {
+   "kind": "wall",
+   "orientation": "W",
+   "area": 168.7,
+   "u": 0.278
+  },
+  {
+   "kind": "wall",
+   "orientation": "NE",
+   "area": 35.1,
+   "u": 0.328
+  },
+  {
+   "kind": "wall",
+   "orientation": "SW",
+   "area": 32.9,
+   "u": 0.328
+  },
+  {
+   "kind": "wall",
+   "orientation": "SE",
+   "area": 5.1,
+   "u": 0.328
+  },
+  {
+   "kind": "wall",
+   "orientation": "NW",
+   "area": 88.3,
+   "u": 0.328
+  },
+  {
+   "kind": "window",
+   "orientation": "E",
+   "area": 22.0,
+   "u": 1.1
+  },
+  {
+   "kind": "window",
+   "orientation": "N",
+   "area": 9.0,
+   "u": 1.3
+  },
+  {
+   "kind": "window",
+   "orientation": "SE",
+   "area": 87.2,
+   "u": 1.1
+  },
+  {
+   "kind": "window",
+   "orientation": "SW",
+   "area": 15.1,
+   "u": 1.3
+  },
+  {
+   "kind": "window",
+   "orientation": "NW",
+   "area": 17.5,
+   "u": 1.3
+  },
+  {
+   "kind": "window",
+   "orientation": "W",
+   "area": 69.5,
+   "u": 1.3
+  },
+  {
+   "kind": "window",
+   "orientation": "NE",
+   "area": 38.8,
+   "u": 1.1
+  },
+  {
+   "kind": "roof",
+   "orientation": "horizontal",
+   "area": 597.7,
+   "u": 0.218
+  },
+  {
+   "kind": "ground",
+   "orientation": "horizontal",
+   "area": 597.7,
+   "u": 0.449
+  },
+  {
+   "kind": "door",
+   "orientation": "NE",
+   "area": 4.2,
+   "u": 1.5
+  }
+ ],
+ "scenario": "9f7268a6224d22c699c7b0286fe09639dc7c0f967fda67eea4860a1514d4fe29",
+ "files": {
+  "penb.pdf": "fcae788a8253bebf1f809970b3eb3c127b1223c1992872d71143809a522a9744",
+  "vstupy.json": "dda7a6bc974f526bb5614d0dcf47f8b25dc2b5a07f03e6400ba13575c92487b7",
+  "vypocet.json": "5fbba331863e66eb391f3b58cf0f030289277d098a791713620905f4ebda6ee5"
+ }
+}
