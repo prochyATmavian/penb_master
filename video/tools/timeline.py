@@ -14,6 +14,7 @@ TAIL = {"scene-04": 1.2, "scene-06": 1.6, "scene-07": 4.0}
 DEFAULT_LEAD, DEFAULT_TAIL = 0.4, 0.7
 if CONFIG:
     LEAD, TAIL = CONFIG.get("lead", {}), CONFIG.get("tail", {})
+    SCENES = [name for group in CONFIG["groups"] for name in group]
 
 
 MAX_LINE = 68  # longer subtitle chunks are shown as two consecutive lines (cue indices s:n stay unchanged)

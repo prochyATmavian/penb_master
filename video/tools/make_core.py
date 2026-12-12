@@ -3,7 +3,8 @@
 Runs the app's own hourly solver on the sample house (Bytový dům A) and only listens: the matrix it factorises,
 the node temperatures it solves and the heating power of every hour. Nothing here is drawn by hand.
 
-  python tools/make_core.py <folder with the calculated project: vstupy.json, vypocet.json> <empty scratch folder>
+  python tools/make_core.py <folder with the calculated project: vstupy.json, vypocet.json> <empty scratch folder> [target folder]
+The target defaults to architektura/data; the third film passes stav/data for its family house.
 """
 import hashlib
 import json
@@ -24,7 +25,7 @@ from studio import comparison as cp, facades  # noqa: E402
 core = cp.epb_research
 from PIL import Image  # noqa: E402
 
-TARGET = ROOT / "architektura" / "data"
+TARGET = Path(sys.argv[3]) if len(sys.argv) > 3 else ROOT / "architektura" / "data"
 inputs = json.loads((source / "vstupy.json").read_text(encoding="utf-8"))
 result = json.loads((source / "vypocet.json").read_text(encoding="utf-8"))
 _, _, (zone, *_) = facades.prepare_case(

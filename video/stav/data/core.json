@@ -1,0 +1,131 @@
+{
+ "equations": 41,
+ "nonzero": 231,
+ "surfaces": 11,
+ "windows": 5,
+ "hours": 8760,
+ "warmup": 744,
+ "solves": 9504,
+ "balance_error_w": 2.3305801732931286e-10,
+ "heating_need_kwh": 13262.7,
+ "peak_kw": 6.0,
+ "heated_hours": 4580,
+ "coldest": {
+  "hour": 729,
+  "outdoor": -8.7,
+  "air": 20.2,
+  "power_kw": 6.0,
+  "nodes": {
+   "outdoors": [
+    -8.9,
+    -4.1,
+    5.4,
+    15.0,
+    19.8
+   ],
+   "window": [
+    -8.1,
+    16.3
+   ],
+   "ground": [
+    8.9,
+    9.6,
+    12.8,
+    17.9,
+    20.5
+   ]
+  }
+ },
+ "area": 189.0,
+ "primary": 127.99298216062851,
+ "limits": [
+  53.496935380687574,
+  80.24540307103135,
+  106.99387076137515,
+  153.80368921947672,
+  200.61350767757835,
+  247.42332613568
+ ],
+ "reference": 66.87116922585946,
+ "energy_class": "D",
+ "delivered": 117.56040003694596,
+ "end_uses": {
+  "heating": 16466,
+  "dhw": 4098,
+  "lighting": 1655
+ },
+ "elements": [
+  {
+   "kind": "wall",
+   "orientation": "S",
+   "area": 50.4,
+   "u": 0.32
+  },
+  {
+   "kind": "wall",
+   "orientation": "N",
+   "area": 57.2,
+   "u": 0.32
+  },
+  {
+   "kind": "wall",
+   "orientation": "E",
+   "area": 48.6,
+   "u": 0.32
+  },
+  {
+   "kind": "wall",
+   "orientation": "W",
+   "area": 48.6,
+   "u": 0.32
+  },
+  {
+   "kind": "window",
+   "orientation": "S",
+   "area": 12.6,
+   "u": 1.2
+  },
+  {
+   "kind": "window",
+   "orientation": "N",
+   "area": 3.6,
+   "u": 1.2
+  },
+  {
+   "kind": "window",
+   "orientation": "E",
+   "area": 5.4,
+   "u": 1.2
+  },
+  {
+   "kind": "window",
+   "orientation": "W",
+   "area": 5.4,
+   "u": 1.2
+  },
+  {
+   "kind": "door",
+   "orientation": "N",
+   "area": 2.2,
+   "u": 1.7
+  },
+  {
+   "kind": "roof",
+   "orientation": "horizontal",
+   "area": 94.5,
+   "u": 0.22
+  },
+  {
+   "kind": "ground",
+   "orientation": "horizontal",
+   "area": 94.5,
+   "u": 0.45
+  }
+ ],
+ "scenario": "00d10d90a0a7215c4cc47289e52118388f4b50cf774fae55e297515f111ab8a7",
+ "files": {
+  "penb.pdf": "b61419a01a6773ba1e8e390d687434bf4c925210d284e4633f168269aaa40efd",
+  "vstupy.json": "789a0e13b25004b442fb6af0eec9aea49037f6e32c0b764c6d84fd48683821b6",
+  "vypocet.json": "c9a03925da4fd682ea1d036f613557b56bf4fba9985bc10eb89bf170880a67d8"
+ }
+}

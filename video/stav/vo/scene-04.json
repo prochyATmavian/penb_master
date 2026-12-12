@@ -1,0 +1,239 @@
+{
+ "voice": "gemini-3.8-flash-tts · cs-cz-advisor-1",
+ "tempo": 0.968,
+ "duration": 18.698,
+ "words": [
+  {
+   "t": 0.04,
+   "d": 0.16,
+   "w": "S"
+  },
+  {
+   "t": 0.2,
+   "d": 0.52,
+   "w": "reálnými"
+  },
+  {
+   "t": 0.72,
+   "d": 0.52,
+   "w": "uživateli"
+  },
+  {
+   "t": 1.24,
+   "d": 0.26,
+   "w": "jsme"
+  },
+  {
+   "t": 1.5,
+   "d": 0.6,
+   "w": "aplikaci"
+  },
+  {
+   "t": 2.1,
+   "d": 0.34,
+   "w": "zatím"
+  },
+  {
+   "t": 2.44,
+   "d": 0.72,
+   "w": "netestovali"
+  },
+  {
+   "t": 3.46,
+   "d": 0.62,
+   "w": "Ověřovali"
+  },
+  {
+   "t": 4.08,
+   "d": 0.18,
+   "w": "jsme"
+  },
+  {
+   "t": 4.26,
+   "d": 0.08,
+   "w": "ji"
+  },
+  {
+   "t": 4.34,
+   "d": 0.12,
+   "w": "na"
+  },
+  {
+   "t": 4.46,
+   "d": 0.5,
+   "w": "vstupech"
+  },
+  {
+   "t": 5.209,
+   "d": 0.151,
+   "w": "na"
+  },
+  {
+   "t": 5.36,
+   "d": 0.42,
+   "w": "různých"
+  },
+  {
+   "t": 5.78,
+   "d": 0.4,
+   "w": "sadách"
+  },
+  {
+   "t": 6.18,
+   "d": 0.64,
+   "w": "výkresů"
+  },
+  {
+   "t": 6.98,
+   "d": 0.4,
+   "w": "zpráv"
+  },
+  {
+   "t": 7.38,
+   "d": 0.1,
+   "w": "a"
+  },
+  {
+   "t": 7.48,
+   "d": 0.72,
+   "w": "fotografií"
+  },
+  {
+   "t": 8.2,
+   "d": 0.42,
+   "w": "i"
+  },
+  {
+   "t": 8.62,
+   "d": 0.18,
+   "w": "na"
+  },
+  {
+   "t": 8.8,
+   "d": 0.38,
+   "w": "ručně"
+  },
+  {
+   "t": 9.18,
+   "d": 0.44,
+   "w": "zadaných"
+  },
+  {
+   "t": 9.62,
+   "d": 0.38,
+   "w": "domech"
+  },
+  {
+   "t": 10.6,
+   "d": 0.32,
+   "w": "Jádro"
+  },
+  {
+   "t": 10.92,
+   "d": 0.44,
+   "w": "přitom"
+  },
+  {
+   "t": 11.36,
+   "d": 0.14,
+   "w": "v"
+  },
+  {
+   "t": 11.5,
+   "d": 0.38,
+   "w": "každé"
+  },
+  {
+   "t": 11.88,
+   "d": 0.4,
+   "w": "hodině"
+  },
+  {
+   "t": 12.28,
+   "d": 0.76,
+   "w": "kontroluje"
+  },
+  {
+   "t": 13.04,
+   "d": 0.78,
+   "w": "energetickou"
+  },
+  {
+   "t": 13.82,
+   "d": 0.48,
+   "w": "bilanci"
+  },
+  {
+   "t": 14.3,
+   "d": 0.56,
+   "w": "a"
+  },
+  {
+   "t": 14.86,
+   "d": 0.16,
+   "w": "ze"
+  },
+  {
+   "t": 15.02,
+   "d": 0.38,
+   "w": "stejných"
+  },
+  {
+   "t": 15.4,
+   "d": 0.4,
+   "w": "vstupů"
+  },
+  {
+   "t": 15.8,
+   "d": 0.54,
+   "w": "spočítá"
+  },
+  {
+   "t": 16.34,
+   "d": 0.36,
+   "w": "vždy"
+  },
+  {
+   "t": 16.7,
+   "d": 0.42,
+   "w": "stejný"
+  },
+  {
+   "t": 17.12,
+   "d": 0.54,
+   "w": "výsledek"
+  }
+ ],
+ "subs": [
+  {
+   "start": 0.04,
+   "end": 3.16,
+   "text": "S reálnými uživateli jsme aplikaci zatím netestovali."
+  },
+  {
+   "start": 3.46,
+   "end": 4.96,
+   "text": "Ověřovali jsme ji na vstupech:"
+  },
+  {
+   "start": 5.209,
+   "end": 8.2,
+   "text": "na různých sadách výkresů, zpráv a fotografií"
+  },
+  {
+   "start": 8.2,
+   "end": 10.0,
+   "text": "i na ručně zadaných domech."
+  },
+  {
+   "start": 10.6,
+   "end": 14.3,
+   "text": "Jádro přitom v každé hodině kontroluje energetickou bilanci"
+  },
+  {
+   "start": 14.3,
+   "end": 17.66,
+   "text": "a ze stejných vstupů spočítá vždy stejný výsledek."
+  }
+ ]
+}

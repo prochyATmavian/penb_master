@@ -62,6 +62,11 @@ export FILM_PROJECT=architektura
 .venv/Scripts/python tools/render.py         # -> out/penb-master-architektura.mp4
 ```
 
+## Třetí film: stav a ověření
+
+`FILM_PROJECT=stav`, složka `stav/`. Co běží naživo, omezení umělé inteligence, vyřazený 3D model a jak se aplikace
+ověřovala. Scénář, zdroje tvrzení a postup stavby jsou v `stav/SCENAR.md`; výsledek `out/penb-master-stav.mp4`.
+
 ## Náhled v prohlížeči
 
 ```

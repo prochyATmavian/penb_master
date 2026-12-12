@@ -8,3 +8,4 @@ architektura/vo/gemini/
 # the repo ignores every data/ folder, but the films are built from these
 !data/
 data/app-copy.json
+stav/vo/gemini/

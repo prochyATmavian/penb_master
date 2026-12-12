@@ -1,0 +1,19 @@
+# Voiceover for the third film: what runs, the limits and how PENB master was checked (about 1:10).
+# Syntax as in ../../vo/script.txt. Technical names (Codex, RoomPlan, API...) are on screen; the voice says them only phonetically.
+
+## scene-01
+Co z toho dnes opravdu běží? | Ruční zadání, kontroly, | výpočet i návrh průkazu fungují naplno.
+
+## scene-02
+Umělá inteligence ale zatím funguje jen s jedním placeným předplatným, | které musí mít každý uživatel. | To je dnes výrazné omezení. | Do budoucna chceme přidat další předplatná | a hlavně přímé napojení přes {API|á pé í}.
+
+## scene-03
+V první verzi jsme z náčrtů, fotek a skenů místností | skládali {3D|trojdé} model budovy. | Vstupů bylo moc a často si odporovaly. | Stěny na sebe nenavazovaly | a některé úplně chyběly.
+[[pause=0.6]]
+Proto jsme ho z této verze vyřadili | a soustředili se na to hlavní: | správný výpočet a dokument, | který specialistovi ušetří práci.
+
+## scene-04
+S reálnými uživateli jsme aplikaci zatím netestovali. | Ověřovali jsme ji na vstupech: | na různých sadách výkresů, zpráv a fotografií | i na ručně zadaných domech. | Jádro přitom v každé hodině kontroluje energetickou bilanci | a ze stejných vstupů spočítá vždy stejný výsledek.
+
+## scene-05
+{PENB|Pé e en bé} master je nástroj pro energetické specialisty. | Podklady a výpočet za ně připraví aplikace, | kontrola a podpis průkazu ale zůstávají na nich.

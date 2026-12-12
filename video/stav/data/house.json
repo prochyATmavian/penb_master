@@ -1,0 +1,162 @@
+{
+ "name": "Rodinný dům B",
+ "values": {
+  "identity.address": "Rodinný dům B · smyšlený dům pro video",
+  "identity.parcel": "Ukázkový dům, parcela neexistuje.",
+  "identity.period": "Dům dokončený v roce 1998, v roce 2016 vyměněná okna a zateplený strop pod půdou.",
+  "identity.heritage": "none",
+  "purpose.reason": "voluntary",
+  "purpose.date": "2026-12-12",
+  "purpose.project": "no",
+  "purpose.designers": "Ukázkový dům bez projektanta.",
+  "zones.uses": "Rodinný dům",
+  "zones.flats": 1,
+  "reference_area.area": 189.0,
+  "geometry.volume": 567.0,
+  "net_floor_area_m2": 151.2,
+  "clear_height_m": 2.6,
+  "air_volume_m3": 393.1,
+  "perimeter_m": 39.0,
+  "envelope_area": 423.0,
+  "bridge_delta_u": 0.05,
+  "carrier": "gas",
+  "heating_generation_pct": 95.0,
+  "heating_distribution_pct": 95.0,
+  "heating_emission_pct": 90.0,
+  "heating_auxiliary_w": 30.0,
+  "heating.equipment": "Plynový kondenzační kotel, radiátory s termostatickými ventily.",
+  "dhw_carrier": "same",
+  "water_m3_year": 60.0,
+  "dhw_generation_pct": 90.0,
+  "dhw_distribution_pct": 85.0,
+  "dhw.details": "Ohřev vody plynovým kotlem v zásobníku.",
+  "lit_area": 151.2,
+  "illuminance_lx": 41.0,
+  "illuminance_basis": "zone_average",
+  "light_type_factor": 1.7,
+  "light_control_factor": 1.0,
+  "light_maintenance_factor": 1.0,
+  "light_daylight_factor": 1.0,
+  "windowed_floor_fraction": 0.6,
+  "alternatives.options": "Posouzení alternativních systémů se u ukázkového domu neprovádí.",
+  "alternatives.measures": "Zateplení obvodových stěn."
+ },
+ "elements": [
+  {
+   "kind": "wall",
+   "orientation": "S",
+   "area": 50.4,
+   "u": 0.32
+  },
+  {
+   "kind": "wall",
+   "orientation": "N",
+   "area": 57.2,
+   "u": 0.32
+  },
+  {
+   "kind": "wall",
+   "orientation": "E",
+   "area": 48.6,
+   "u": 0.32
+  },
+  {
+   "kind": "wall",
+   "orientation": "W",
+   "area": 48.6,
+   "u": 0.32
+  },
+  {
+   "kind": "window",
+   "orientation": "S",
+   "area": 12.6,
+   "u": 1.2
+  },
+  {
+   "kind": "window",
+   "orientation": "N",
+   "area": 3.6,
+   "u": 1.2
+  },
+  {
+   "kind": "window",
+   "orientation": "E",
+   "area": 5.4,
+   "u": 1.2
+  },
+  {
+   "kind": "window",
+   "orientation": "W",
+   "area": 5.4,
+   "u": 1.2
+  },
+  {
+   "kind": "door",
+   "orientation": "N",
+   "area": 2.2,
+   "u": 1.7
+  },
+  {
+   "kind": "roof",
+   "orientation": "horizontal",
+   "area": 94.5,
+   "u": 0.22
+  },
+  {
+   "kind": "ground",
+   "orientation": "horizontal",
+   "area": 94.5,
+   "u": 0.45
+  }
+ ],
+ "runs": [
+  {
+   "project": "26762f8e-d42a-48fb-b29f-e33077f53f15",
+   "run": "dcd5ed5e-c70e-4f78-a965-783d8c3c1cfd",
+   "input_hash": "154125b3ddf6965030aa466736cf8c06ab77ef81668df8d72b3d8c9b92c228a0",
+   "seconds": 8.2,
+   "folder": "studio/26762f8e-d42a-48fb-b29f-e33077f53f15/facades/dcd5ed5e-c70e-4f78-a965-783d8c3c1cfd",
+   "files": {
+    "penb.pdf": "b61419a01a6773ba1e8e390d687434bf4c925210d284e4633f168269aaa40efd",
+    "vstupy.json": "789a0e13b25004b442fb6af0eec9aea49037f6e32c0b764c6d84fd48683821b6",
+    "vypocet.json": "c9a03925da4fd682ea1d036f613557b56bf4fba9985bc10eb89bf170880a67d8"
+   }
+  },
+  {
+   "project": "e8900d32-53bd-4792-9585-31efb5444359",
+   "run": "a5e96b69-a553-4e5d-aa16-c0db0c57a1cd",
+   "input_hash": "154125b3ddf6965030aa466736cf8c06ab77ef81668df8d72b3d8c9b92c228a0",
+   "seconds": 7.1,
+   "folder": "studio/e8900d32-53bd-4792-9585-31efb5444359/facades/a5e96b69-a553-4e5d-aa16-c0db0c57a1cd",
+   "files": {
+    "penb.pdf": "57b92706e0431df10a3bc3afa25da4bfaae43d5f4709a44724de2e023a263bbe",
+    "vstupy.json": "789a0e13b25004b442fb6af0eec9aea49037f6e32c0b764c6d84fd48683821b6",
+    "vypocet.json": "c9a03925da4fd682ea1d036f613557b56bf4fba9985bc10eb89bf170880a67d8"
+   }
+  }
+ ],
+ "result": {
+  "energy_class": "D",
+  "area": 189.0,
+  "primary_per_m2": 127.99298216062851,
+  "delivered_per_m2": 117.56040003694596,
+  "annual_heating_need_kwh": 13262.71780077363,
+  "scenario_sha256": "00d10d90a0a7215c4cc47289e52118388f4b50cf774fae55e297515f111ab8a7",
+  "thermal_input_sha256": "35c5191a24b92014cceb31ff1b7c64aa8fd5e2038b8371103b96d11cd5bdba27",
+  "primary_limits": [
+   53.496935380687574,
+   80.24540307103135,
+   106.99387076137515,
+   153.80368921947672,
+   200.61350767757835,
+   247.42332613568
+  ]
+ },
+ "same_files": [
+  "vstupy.json",
+  "vypocet.json"
+ ],
+ "different_files": [
+  "penb.pdf"
+ ]
+}
