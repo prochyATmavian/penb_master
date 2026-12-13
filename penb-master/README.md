@@ -18,14 +18,9 @@ Otevřete [PENB master](http://127.0.0.1:8788). Při dalším spuštění stač�
 
 Rozbor a převod vyžadují přihlášený Codex CLI a přístup ke službě OpenAI. Přihlášení lze zkontrolovat pomocí `codex login status`. Backend najde CLI v systému nebo v místní aplikaci ChatGPT. Model lze nastavit pomocí `PENB_CODEX_MODEL`. Nahrané soubory se nejprve uloží lokálně. Tlačítko **Zpracovat podklady** zahájí odesílání obsahu do Codexu. Diktování používá rozpoznání řeči prohlížeče, text lze také napsat.
 
-## Beta test na penb.sunio.cz
+## Průchod testera na webu
 
-1. Přijměte pozvánku do soukromého repozitáře a stáhněte jej přes GitHub Desktop. V desktopové aplikaci ChatGPT otevřete v režimu Codex kořen staženého repozitáře jako projekt. Po restartu aplikace vyberte v adresáři pluginů zdroj **PENBMaster Beta** a nainstalujte **PENBMaster**.
-2. Na [penb.sunio.cz](https://penb.sunio.cz/) se zaregistrujte. Správce schvaluje účet a zapíná pro něj pilot Codexu.
-3. V portálu založte projekt **BD Třeboňská 672** a zvolte **Zpracovat s AI**. Nahrajte všech 21 souborů ze složky [BD - Třeboňská 672](testovac%C3%AD%20vzorek/BD%20-%20T%C5%99ebo%C5%88sk%C3%A1%20672) včetně souborů z podsložek `PD` a `Sketch`. Referenční průkaz v sousední složce si ponechte pro porovnání výsledku.
-4. Klikněte na **Zpracovat v Codexu** a odešlete připravené zadání. Při prvním použití propojte svůj účet PENBMaster. Po dokončení rozboru otevřete původní projekt a zkontrolujte hodnoty a zdroje v dotazníku.
-
-Správce beta nasazení nastaví `PENB_CODEX_PLUGIN_ID=penbmaster@penbmaster-beta` a přidá schválené testovací účty do `PENB_CODEX_PLUGIN_LOGINS`. Plugin v repozitáři komunikuje s https://penb.sunio.cz/mcp.
+Po schválení registrace otevřete **Moje projekty**, zvolte **Založit projekt** a **Zpracovat s AI**. Nahrajte podklady, klikněte na **Zpracovat podklady**, doplňte zbývající odpovědi a spusťte výpočet. Výsledný návrh PENB se stáhne z projektu. [Otevřít PENB master](https://penb.sunio.cz/)
 
 ## Test na e‑INFRA v Brně
 
@@ -49,11 +44,13 @@ Ukázka pracuje pouze s předem sestavenými soubory v `studio/demo_data`. Neukl
 
 ### Serverový Codex a měsíční limity
 
-Na webu může každý schválený účet zahájit jeden nový AI projekt za kalendářní měsíc (UTC). Místo se obsadí při přijetí první úlohy. Dotazník, oprava po chybě a další kroky stejného projektu mohou pokračovat i další měsíc. Ruční zadání a ukázka jsou bez limitu. Projekty rozpracované před zavedením kvóty lze dokončit bez čerpání nového místa.
+Každý účet může mít tři rozpracované projekty a dokončit tři různé projekty za kalendářní měsíc (UTC). Počítá se první úspěšný výsledný výpočet v ručním nebo AI režimu. Při opravě již dokončeného projektu se další místo neodečítá. Na jeden projekt připadá nejvýše 60 dokumentů včetně příloh zákaznického dotazníku. Originály jsou v úložišti aplikace na serveru.
 
-Vlastní projekty správce `penb` mohou používat jeho Codex na serveru. Ostatní uživatelé připojují vlastní Codex. Web předává jednorázový projektový kód přes skupinově omezený unixový socket. Přihlášení je uložené v soukromém domovském adresáři samostatného systémového účtu `penb-codex`. Tento účet čte přidělené části podkladů přes projektové rozhraní.
+Registrace uvádí kontaktní e-mail a umožňuje doplnit organizaci a telefon. Vyžaduje potvrzení podmínek pilotu a informací o zpracování osobních údajů. Volby pro vývoj a pro diplomovou práci jsou samostatné a dobrovolné. Uživatel je může změnit přes **Soukromí**. Portál eviduje verzi a čas každého rozhodnutí. [Informace k pilotu](https://penb.sunio.cz/ochrana-udaju)
 
-Pro nasazení slouží [socket](deploy/penb-codex.socket) a [služba pracovníka](deploy/penb-codex@.service). Služba očekává oficiální binární soubor v `/opt/penb/codex-0.177.4/codex`. Na připraveném Macu otevřete [přihlášení serverového Codexu](deploy/Prihlasit-serverovy-Codex.command) a potvrďte účet ve svém prohlížeči. Po přihlášení spusťte socket a nastavte webové službě `PENB_OWNER_CODEX_SOCKET=/run/penb-owner-codex.sock`.
+V uzavřeném pilotu mohou schválení testeři zpracovat vlastní projekty přes serverový Codex. Po registraci musí správce schválit každý účet. Tester spouští rozbor a přípravu přímo ve webu. Web předává jednorázový projektový kód přes skupinově omezený unixový socket. Přihlášení je uložené v soukromém domovském adresáři samostatného systémového účtu `penb-codex`. Tento účet čte přidělené části podkladů přes projektové rozhraní.
+
+Pro nasazení slouží [socket](deploy/penb-codex.socket) a [služba pracovníka](deploy/penb-codex@.service). Služba očekává oficiální binární soubor v `/opt/penb/codex-0.177.4/codex`. Na připraveném Macu otevřete [přihlášení serverového Codexu](deploy/Prihlasit-serverovy-Codex.command) a potvrďte účet ve svém prohlížeči. Po přihlášení spusťte socket a nastavte webové službě `PENB_OWNER_CODEX_SOCKET=/run/penb-owner-codex.sock`. Volba `PENB_SERVER_CODEX_ACCESS=approved` povolí serverové zpracování schváleným účtům. Výchozí režim jej nabízí pouze správci `penb`.
 
 Pracovník pouští nejvýše jeden proces `codex exec` současně a standardně 100 spuštění za kalendářní měsíc (UTC). Počítá také neúspěšné pokusy. Jedna extrakce dokumentu může vyžadovat více spuštění, každé může mít jinou spotřebu. Limit lze změnit ve službě pomocí `PENB_OWNER_MONTHLY_CALLS`. Pro okamžité pozastavení osobního konektoru zastavte socket i aktivní instance služby. Odcizené přihlášení lze použít mimo server. Případné automatické nákupy kreditů spravuje vlastník v nastavení OpenAI.
 

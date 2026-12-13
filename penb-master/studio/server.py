@@ -6,6 +6,7 @@ import hashlib
 import io
 import json
 import threading
+import sqlite3
 import os
 from contextlib import asynccontextmanager
 from fastapi import Request, FastAPI, File, Form, HTTPException, UploadFile
@@ -57,6 +58,7 @@ async def lifespan(app):
 app = FastAPI(title="PENB master", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
 app.add_exception_handler(ValueError, native.invalid)
+app.add_exception_handler(sqlite3.IntegrityError, ai_quota.database_error)
 app.add_exception_handler(KeyError, native.missing)
 
 
@@ -396,6 +398,11 @@ def catalog(request: Request = None):
     )
 
 
+@app.get("/ochrana-udaju")
+def privacy_notice():
+    return FileResponse(UI / "privacy.html", media_type="text/html")
+
+
 @app.get("/studio/projects")
 def projects(request: Request):
     # Projects can share a name. Read only the fields needed to identify each run.
@@ -443,10 +450,16 @@ def projects(request: Request):
 
 @app.post("/studio/projects")
 def create(body: NewProject, request: Request):
-    doc = native.create(native.Create(name=body.name.strip() or "Nová budova"))
+    model = native.Create(name=body.name.strip() or "Nová budova")
     if getattr(request.state, "hosted", False):
-        with store.connect() as db:
-            db.execute("INSERT INTO owners VALUES (?,?)", (doc.id, request.state.account["id"]))
+        uid = request.state.account["id"]
+        with ai_quota.creation_lock:
+            ai_quota.check_open(uid)
+            doc = native.create(model)
+            with store.connect() as db:
+                db.execute("INSERT INTO owners VALUES (?,?)", (doc.id, uid))
+    else:
+        doc = native.create(model)
     return project_view(doc)
 
 
@@ -738,7 +751,7 @@ def start_agent(doc, kind, request=None, review_only=False):
     owner = False
     hosted = request is not None and getattr(request.state, "hosted", False)
     if hosted:
-        ai_quota.check(request.state.account["id"], doc.id)
+        ai_quota.check_processing(request.state.account["id"], doc.id)
         from . import codex_mcp
 
         owner = owner_codex.enabled(request.state.account)
@@ -754,10 +767,7 @@ def start_agent(doc, kind, request=None, review_only=False):
         raise HTTPException(503, "Připojení ke Codexu není nastavené.")
     elif not codex and not agent.binary():
         raise ValueError("Codex CLI není k dispozici. Zkontrolujte jeho instalaci.")
-    if hosted:
-        job = ai_quota.new_job(doc, kind, request.state.account["id"])
-    else:
-        job = store.new_job(doc.id, kind, doc.revision)
+    job = store.new_job(doc.id, kind, doc.revision)
     if review_only:
         job["review_only"] = True
     job["desktop"] = desktop

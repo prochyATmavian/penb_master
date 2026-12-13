@@ -241,3 +241,27 @@ def test_document_package_from_customer_to_analysis(client, monkeypatch):
     note = next(page for page in inventory if page["filename"] == intake.NAME)
     content = server.agent.extract.blocks(doc, note)[1][0][0]
     assert "Dokumentace k budově" in content and "Půdorys: 1.NP.pdf" in content
+
+def test_sixty_documents_across_project_and_saved_customer_uploads(client):
+    from studio import intake
+    c = client
+    auth(c)
+    pid = c.post(ROOT, json={"name":"Limit příloh"}).json()["id"]
+    path = ROOT + "/" + pid
+    invite = {"X-Penb-Intake": c.post(path+"/intake/link",json={}).json()["token"]}
+    public = TestClient(portal.app, base_url=BASE, headers={"Origin":BASE})
+    def direct(n, revision, start=0):
+        return c.post(path+"/files",data={"revision":str(revision)},
+                      files=[("files",(f"d{i}.txt",b"podklad")) for i in range(start,start+n)])
+    def survey(action, version, files, keep=()):
+        fields = {"action":action,"version":str(version),"keep":json.dumps(keep),"answers":json.dumps(dict.fromkeys(intake.FIELDS, None))}
+        return public.post("/intake/submit",headers=invite,
+                           files=[(key,(None,val)) for key,val in fields.items()] + files)
+    direct(59,1).raise_for_status()
+    draft = survey("save",0,[("files",("stitek.txt",b"zakaznik"))]).json()["draft"]
+    assert direct(1,2,70).status_code == 422
+    assert survey("save",1,[("files",("extra.txt",b"druhy"))],[draft["files"][0]["id"]]).status_code == 422
+    survey("submit",1,[],[draft["files"][0]["id"]]).raise_for_status()
+    from studio.evidence import document_count
+    assert document_count(store.get(pid)) == 60
+    assert direct(1,3,80).status_code == 422

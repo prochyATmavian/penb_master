@@ -196,7 +196,7 @@ def transform(job, prompt, schema, images, sources):
                    reader=reader, kind=job["kind"])
     with cv:
         if not online(pid):
-            raise ValueError("Připojte Codex k projektu a akci zopakujte.")
+            raise ValueError("Zpracování se nepodařilo připojit. Zkuste akci znovu.")
         link = links[pid]
         task = tasks[key] = dict(data=payload, sources=sources, link=link, pid=pid, done=False, reader=digest(reader))
     deadline = time.monotonic() + 1250
@@ -204,18 +204,18 @@ def transform(job, prompt, schema, images, sources):
         while True:
             with cv:
                 if links.get(pid) is not link or not online(pid):
-                    raise ValueError("Spojení s počítačem bylo přerušeno. Znovu připojte Codex.")
+                    raise ValueError("Zpracování bylo přerušeno. Zkuste akci znovu.")
                 if task["done"]:
                     break
                 if time.monotonic() > deadline:
-                    raise ValueError("Vypršel čas pro zpracování v Codexu.")
+                    raise ValueError("Vypršel čas na zpracování podkladů.")
                 cv.wait(2)
             if store.get_job(job["id"]).get("cancel_requested"):
                 raise ValueError("Zpracování bylo zastaveno.")
         if task["error"] and task.get("monthly_limit"):
-            raise ValueError("Serverový Codex dosáhl měsíčního limitu spuštění. Pokračovat můžete příští měsíc.")
+            raise ValueError("Kapacita pilotu pro tento měsíc je vyčerpaná.")
         if task["error"]:
-            raise ValueError("Codex nedokončil úlohu. Zkontrolujte hlášení v okně konektoru.")
+            raise ValueError("Zpracování podkladů se nepodařilo dokončit.")
         try:
             jsonschema.validate(task["answer"], schema)
         except jsonschema.ValidationError as exc:

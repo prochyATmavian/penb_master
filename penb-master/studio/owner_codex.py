@@ -6,8 +6,11 @@ from fastapi import HTTPException
 
 
 def enabled(account):
-    return bool(account and account.get("admin") and account["login"] == "penb"
-                and os.getenv("PENB_OWNER_CODEX_SOCKET"))
+    if not os.getenv("PENB_OWNER_CODEX_SOCKET") or not account or account.get("status") != "active":
+        return False
+    if os.getenv("PENB_SERVER_CODEX_ACCESS") == "approved":
+        return True
+    return bool(account.get("admin") and account["login"] == "penb")
 
 
 def attach(pid, request):
@@ -29,4 +32,4 @@ def attach(pid, request):
     except OSError:
         ready = False
     if not ready:
-        raise HTTPException(503, "Serverový Codex není připravený. Správce může ověřit službu a přihlášení.")
+        raise HTTPException(503, "Zpracování je dočasně nedostupné. Zkuste to později.")

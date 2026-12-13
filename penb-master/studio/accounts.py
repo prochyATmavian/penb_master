@@ -4,13 +4,14 @@ from hashlib import scrypt, sha256
 import hmac
 import os
 from pathlib import Path
+from typing import Literal
 import re
 import secrets
 import threading
 import time
 
 from fastapi import APIRouter, HTTPException, Request, Response
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
 from .engine import store
 
@@ -64,6 +65,12 @@ def init():
             token TEXT PRIMARY KEY, uid INTEGER NOT NULL, expires INTEGER NOT NULL);
           CREATE TABLE IF NOT EXISTS owners(pid TEXT PRIMARY KEY, uid INTEGER NOT NULL);
           CREATE INDEX IF NOT EXISTS owners_uid ON owners(uid);
+          CREATE TABLE IF NOT EXISTS registration_contacts(
+            uid INTEGER PRIMARY KEY, organization TEXT NOT NULL, phone TEXT NOT NULL);
+          CREATE TABLE IF NOT EXISTS privacy_decisions(
+            id INTEGER PRIMARY KEY, uid INTEGER NOT NULL, version TEXT NOT NULL,
+            recorded TEXT NOT NULL, development INTEGER NOT NULL, thesis INTEGER NOT NULL);
+          CREATE INDEX IF NOT EXISTS privacy_account ON privacy_decisions(uid,id);
         """)
         db.execute("BEGIN IMMEDIATE")
         if not db.execute("SELECT 1 FROM accounts WHERE admin=1 AND status='active'").fetchone():
@@ -105,7 +112,7 @@ def current(request):
     if not re.fullmatch(r"[a-zA-Z0-9_-]{43}", token):
         return None
     with store.connect() as db:
-        row = db.execute("""SELECT a.id,a.login,a.name,a.admin,s.token,s.expires FROM accounts a
+        row = db.execute("""SELECT a.id,a.login,a.name,a.admin,a.status,s.token,s.expires FROM accounts a
             JOIN sessions s ON s.uid=a.id WHERE s.token=? AND s.expires>? AND a.status='active'""",
                          (digest(token), time.time())).fetchone()
         return dict(row) if row else None
@@ -130,7 +137,44 @@ class Credentials(BaseModel):
     password: str = Field(min_length=1, max_length=256)
 
 
+class PrivacyDecision(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    version: Literal["2026-12-13"]
+    acknowledged: Literal[True]
+    development: StrictBool = False
+    thesis: StrictBool = False
+
+
+def record_privacy(db, uid, decision):
+    db.execute("""INSERT INTO privacy_decisions(uid,version,recorded,development,thesis)
+                  VALUES (?,?,?,?,?)""", (uid, decision.version, store.now(), decision.development, decision.thesis))
+
+
+@router.get("/auth/privacy")
+def privacy_preferences(request: Request):
+    with store.connect() as db:
+        row = db.execute("""SELECT version,development,thesis FROM privacy_decisions
+                            WHERE uid=? ORDER BY id DESC LIMIT 1""", (request.state.account["id"],)).fetchone()
+    return dict(version=row["version"], development=bool(row["development"]), thesis=bool(row["thesis"])) if row else {}
+
+
+@router.post("/auth/privacy")
+def set_privacy(body: PrivacyDecision, request: Request):
+    with store.connect() as db:
+        record_privacy(db, request.state.account["id"], body)
+    return {"ok": True}
+
+
+@router.get("/auth/quota")
+def account_quota(request: Request):
+    from .ai_quota import status
+    return status(request.state.account["id"])
+
+
 class Registration(Credentials):
+    privacy: PrivacyDecision
+    organization: str = Field(default="", max_length=160)
+    phone: str = Field(default="", max_length=40)
     name: str = Field(min_length=1, max_length=90)
 
 
@@ -140,7 +184,9 @@ def session(request: Request):
 
     out = {"hosted": True, "user": info(request.state.account)}
     if owner_codex.enabled(request.state.account):
-        out["owner_codex"] = True
+        out["server_processing"] = True
+        if request.state.account["admin"]:
+            out["owner_codex"] = True  # Existing portal clients.
     elif codex_mcp.enabled_for(request.state.account):
         out["codex_plugin"] = True
     return out
@@ -155,14 +201,21 @@ def register(body: Registration, request: Request):
         raise HTTPException(422, "Doplňte jméno a platný e-mail.")
     if len(body.password.strip()) < 12:
         raise HTTPException(422, "Heslo musí mít alespoň 12 znaků.")
+    phone = body.phone.strip()
+    if phone and (not re.fullmatch(r"[+0-9 ()-]+", phone) or not 6 <= sum(c.isdigit() for c in phone) <= 16):
+        raise HTTPException(422, "Zadejte platné telefonní číslo nebo pole ponechte prázdné.")
     verifier = password_hash(body.password)
     with store.connect() as db:
         db.execute("BEGIN IMMEDIATE")
         if db.execute("SELECT count(*) FROM accounts WHERE status='pending'").fetchone()[0] >= 500:
             raise HTTPException(429, "Kapacita žádostí je vyčerpaná.")
         # An existing account can never be replaced by a new registration.
-        db.execute("""INSERT OR IGNORE INTO accounts(login,name,verifier,status,created)
+        account = db.execute("""INSERT OR IGNORE INTO accounts(login,name,verifier,status,created)
                       VALUES (?,?,?,'pending',?)""", (email, name, verifier, store.now()))
+        if account.rowcount:
+            db.execute("INSERT INTO registration_contacts VALUES (?,?,?)",
+                       (account.lastrowid, " ".join(body.organization.split()), phone))
+            record_privacy(db, account.lastrowid, body.privacy)
     return dict(received=True)
 
 
@@ -202,7 +255,8 @@ def logout(request: Request, response: Response):
 def notifications(request: Request):
     admin(request)
     with store.connect() as db:
-        rows = db.execute("""SELECT id,name,login AS email,status,created,decided FROM accounts WHERE admin=0
+        rows = db.execute("""SELECT a.id,name,login AS email,status,created,decided,c.organization,c.phone FROM accounts a
+                             LEFT JOIN registration_contacts c ON c.uid=a.id WHERE admin=0
                              ORDER BY status='pending' DESC,coalesce(decided,created) DESC LIMIT 520""")
         return [dict(row) for row in rows]
 

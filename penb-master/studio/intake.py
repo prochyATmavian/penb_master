@@ -61,7 +61,7 @@ DOCUMENT_TYPES = {
     "document": "Technická zpráva nebo jiný dokument", "photo": "Fotodokumentace",
 }
 MIB = 1024**2
-MAX_FILES = 80
+MAX_FILES = evidence.MAX_DOCUMENTS
 MAX_FILE = 100 * MIB
 MAX_PACKAGE = 200 * MIB
 MAX_BODY = MAX_PACKAGE + MIB  # Multipart headers, file names and questionnaire answers.
@@ -136,7 +136,7 @@ def open_form(pid):
     with store.connect() as db:
         return dict(fields=FIELDS, pickers=PICKERS, draft=current_draft(db, pid),
                     documents=dict(types=DOCUMENT_TYPES, formats=sorted(evidence.FORMATS),
-                                   max_files=MAX_FILES, max_file=MAX_FILE, max_bytes=MAX_PACKAGE))
+                                   max_files=max(0, MAX_FILES-evidence.document_count(store.get(pid))), max_file=MAX_FILE, max_bytes=MAX_PACKAGE))
 
 
 def attachment(pid, file_id):
@@ -292,6 +292,8 @@ def update(pid, form):
             if previous[fid]["slot"] != "general":
                 raise ValueError("Štítek zařízení patří ke své otázce.")
             previous[fid]["role"] = role
+        if action == "save" and evidence.document_count(store.get(pid)) + len(files) > MAX_FILES:
+            raise ValueError(f"Projekt pojme nejvýše {MAX_FILES} dokumentů včetně příloh dotazníku.")
         if len(files) > MAX_FILES or sum(f["size"] for f in files) > MAX_PACKAGE:
             raise ValueError(f"Celý balíček může mít nejvýše {MAX_FILES} souborů a {MAX_PACKAGE // MIB} MB.")
         if action == "save":

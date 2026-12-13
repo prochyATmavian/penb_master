@@ -18,7 +18,13 @@ REFERENCE = (
 )
 SKETCH = {".skb", ".skp"}
 FORMATS = native.evidence_tools.IMAGE_SUFFIXES | native.evidence_tools.DOCUMENT_SUFFIXES | SKETCH | {".ifc"}
+MAX_DOCUMENTS = 60
 ROLES = {"document", "floorplan", "section", "construction", "systems", "photo", "description"}
+
+
+def document_count(doc):
+    return sum(1 for a in doc.evidence if not any(a.get(k) for k in
+               ("sketch_original_id", "studio_answers", "studio_intake")))
 
 
 def ingest(project_id, items, *, sample=False, intake=False, intake_topics=None):
@@ -29,6 +35,11 @@ def ingest(project_id, items, *, sample=False, intake=False, intake_topics=None)
         if topic and topic not in asset.setdefault("studio_intake_topics", []):
             asset["studio_intake_topics"].append(topic)
 
+    reserved = 0
+    if not intake:
+        with store.connect() as db:
+            if db.execute("SELECT 1 FROM sqlite_master WHERE name='intake_files'").fetchone():
+                reserved = db.execute("SELECT count(*) FROM intake_files WHERE pid=?", (project_id,)).fetchone()[0]
     created = []
     try:
 
@@ -57,6 +68,8 @@ def ingest(project_id, items, *, sample=False, intake=False, intake_topics=None)
                 label(existing[key], topic)
                 shutil.rmtree(folder)
                 return
+            if not origin and not intake_note and document_count(doc) + reserved >= MAX_DOCUMENTS:
+                raise ValueError(f"Projekt pojme nejvýše {MAX_DOCUMENTS} dokumentů včetně příloh dotazníku.")
             if len(doc.evidence) >= 200:
                 raise ValueError("Jeden projekt pojme nejvýše 200 podkladů včetně náhledů.")
             kind = "document"
@@ -75,6 +88,8 @@ def ingest(project_id, items, *, sample=False, intake=False, intake_topics=None)
                 pages=1,
                 preview=False,
             )
+            if intake:
+                asset["studio_from_intake"] = True
             if intake_note:
                 asset["studio_intake"] = True
             if origin:

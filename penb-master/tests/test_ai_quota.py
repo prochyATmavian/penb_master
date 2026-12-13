@@ -1,77 +1,101 @@
 from concurrent.futures import ThreadPoolExecutor
 from threading import Barrier
+import sqlite3
 
 import pytest
-from fastapi import HTTPException
 
 from studio import ai_quota, owner_runner
 from studio.engine import store
-from test_portal import ROOT, USER, auth, client
+from test_portal import ROOT, USER, NOTICE, auth, client
 
 
-def test_portal_enforces_allowance(client, monkeypatch):
-    from studio import agent
-    monkeypatch.setenv("PENB_CODEX_PLUGIN_ID", "penb@test")
+def test_registration_privacy_and_self_service(client, monkeypatch):
+    from studio import agent, owner_codex
+    c = client
+    monkeypatch.setenv("PENB_OWNER_CODEX_SOCKET", "/test/runner.sock")
+    monkeypatch.setenv("PENB_SERVER_CODEX_ACCESS", "approved")
+    dispatched = []
+    monkeypatch.setattr(owner_codex, "attach", lambda pid, request: dispatched.append(pid))
     monkeypatch.setattr(agent, "worker", lambda job: None)
+    details = dict(USER, name="Test", organization="Testovací spolek", phone="+420 111 222 333")
+    assert c.get("/ochrana-udaju").is_success
+    assert c.post("/auth/register", json=details).status_code == 422
+    assert c.post("/auth/register", json=dict(details, privacy=dict(NOTICE, acknowledged=False))).status_code == 422
+    c.post("/auth/register", json=dict(details, privacy=dict(NOTICE, thesis=True))).raise_for_status()
+    assert c.post("/auth/login", json=USER).status_code == 403
+    auth(c)
+    private = ROOT + "/" + c.post(ROOT, json={"name":"Private"}).json()["id"]
+    row = c.get("/auth/notifications").json()[0]
+    assert (row["organization"],row["phone"]) == (details["organization"],details["phone"])
+    c.post(f"/auth/notifications/{row['id']}/approve", json={}).raise_for_status()
+    assert not auth(c, USER)["admin"]
+    assert c.get("/auth/session").json()["server_processing"]
+    assert "owner_codex" not in c.get("/auth/session").json()
+    assert c.get(private).status_code == 404
+    assert c.get("/auth/privacy").json() == dict(version=NOTICE["version"], thesis=True,development=False)
+    c.post("/auth/privacy",json=NOTICE).raise_for_status()
+    assert not c.get("/auth/privacy").json()["thesis"]
+    pid = c.post(ROOT, json={"name":"Vlastní projekt"}).json()["id"]
+    p = ROOT + "/" + pid
+    c.post(p + "/note", json={"text":"Test syntetické budovy","revision":1}).raise_for_status()
+    reply = c.post(p + "/analyze", json={"revision":2})
+    assert reply.status_code == 202 and "codex_url" not in reply.json() and dispatched == [pid]
+    assert c.get("/auth/quota").json()["remaining"] == 3
+
+
+def finish(job):
+    job.update(status="complete", finished=store.now())
+    store.put_job(job)
+
+
+def test_open_and_monthly_limits_are_independent(client):
     c = client
     auth(c)
-    one, two = [ROOT + "/" + c.post(ROOT, json={"name": name}).json()["id"] for name in ("One", "Two")]
-    assert c.post(one + "/analyze", json={"revision": 1}).status_code == 422
-    assert c.get(two).json()["ai_quota"]["remaining"] == 1
-    for p in (one, two):
-        c.post(p + "/note", json={"text": "Test syntetické budovy", "revision": 1}).raise_for_status()
-    c.post(one + "/analyze", json={"revision": 2}).raise_for_status()
-    assert c.get(one).json()["ai_quota"]["included"]
-    blocked = c.post(two + "/analyze", json={"revision": 2})
-    assert blocked.status_code == 429 and int(blocked.headers["retry-after"]) > 0
-    assert not c.get(two).json()["ai_quota"]["remaining"]
-    assert c.get(two + "/manual").is_success
-    assert not store.jobs(two.rsplit("/", 1)[1])
-
-    c.post("/auth/register", json=dict(USER, name="Test")).raise_for_status()
-    uid = c.get("/auth/notifications").json()[0]["id"]
-    c.post(f"/auth/notifications/{uid}/approve", json={}).raise_for_status()
-    auth(c, USER)
-    other = ROOT + "/" + c.post(ROOT, json={"name": "Other"}).json()["id"]
-    assert c.get(one).status_code == 404
-    assert c.get(other).json()["ai_quota"]["remaining"] == 1
-    monkeypatch.setenv("PENB_OWNER_CODEX_SOCKET", "/unavailable-test-owner-socket")
-    assert not c.get("/auth/session").json().get("owner_codex")
-    auth(c)
-    assert c.get("/auth/session").json()["owner_codex"]
-
-
-def test_concurrent_starts_retry_and_month_rollover(client):
-    c = client
-    auth(c)
-    ids = [c.post(ROOT, json={"name": name}).json()["id"] for name in ("One", "Two")]
+    def create():
+        return c.post(ROOT,json={"name":"Budova"})
+    ids = [create().json()["id"] for _ in range(3)]
+    assert create().status_code == 409
+    active = store.new_job(ids[0],"studio-facades-calc",1)
+    active["status"] = "failed"
+    store.put_job(active)
+    assert c.get("/auth/quota").json()["remaining"] == 3
+    for pid,kind in zip(ids, ai_quota.FINAL_KINDS):
+        finish(store.new_job(pid,kind,1))
+    assert c.get("/auth/quota").json()["open"] == 0
+    assert c.get("/auth/quota").json()["remaining"] == 0
+    fourth = create().json()["id"]
+    with pytest.raises(sqlite3.IntegrityError,match=ai_quota.MONTHLY_ERROR):
+        store.new_job(fourth,"studio-manual",1)
+    finish(store.new_job(ids[1],"studio-manual",1))
     with store.connect() as db:
-        uid = db.execute("SELECT uid FROM owners WHERE pid=?", (ids[0],)).fetchone()[0]
-    barrier = Barrier(2)
+        db.execute("UPDATE project_completions SET month='2000-12'")
+    finish(store.new_job(ids[1],"studio-manual",1))
+    assert c.get("/auth/quota").json()["remaining"] == 3
+    finish(store.new_job(fourth,"studio-manual",1))
+    assert c.get("/auth/quota").json()["remaining"] == 2
 
-    def start(pid):
+
+def test_concurrent_reservations_release_on_failure(client):
+    c = client
+    auth(c)
+    def create():
+        return c.post(ROOT,json={"name":"Budova"}).json()["id"]
+    for _ in range(2):
+        finish(store.new_job(create(),"studio-manual",1))
+    ids = [create() for _ in range(3)]
+    barrier = Barrier(3)
+    def reserve(pid):
         barrier.wait()
         try:
-            ai_quota.new_job(store.get(pid), "studio-analysis", uid)
-            return True
-        except HTTPException as error:
-            assert error.status_code == 429
-            return False
-
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        outcome = list(pool.map(start, ids))
-    assert sorted(outcome) == [False, True]
-    first = ids[outcome.index(True)]
-    second = ids[outcome.index(False)]
-    for kind in ai_quota.AI_KINDS:
-        ai_quota.new_job(store.get(first), kind, uid)
-    with store.connect() as db:
-        assert db.execute("SELECT count(*) FROM ai_project_starts").fetchone()[0] == 1
-        db.execute("UPDATE ai_project_starts SET month='2000-12'")
-    assert ai_quota.status(uid, second)["remaining"] == 1
-    ai_quota.new_job(store.get(first), "studio-prepare", uid)
-    ai_quota.new_job(store.get(second), "studio-analysis", uid)
-    assert ai_quota.status(uid, second)["remaining"] == 0
+            return store.new_job(pid, "studio-manual", 1)
+        except sqlite3.IntegrityError as e:
+            assert str(e) == ai_quota.MONTHLY_ERROR
+    with ThreadPoolExecutor(max_workers=3) as pool:
+        jobs = [job for job in pool.map(reserve,ids) if job]
+    assert len(jobs)==1
+    jobs[0]["status"]="failed"
+    store.put_job(jobs[0])
+    finish(store.new_job(ids[0],"studio-manual",1))
 
 
 def test_worker_budget_is_atomic_and_persistent(tmp_path):
@@ -87,17 +111,3 @@ def test_worker_budget_is_atomic_and_persistent(tmp_path):
         owner_runner.reserve_call(tmp_path, 3)
     with pytest.raises(RuntimeError):
         owner_runner.reserve_call(tmp_path, 0)
-
-
-def test_existing_projects_continue_without_debit_on_upgrade(client):
-    auth(client)
-    project = client.post(ROOT, json={"name": "Legacy"}).json()["id"]
-    with store.connect() as db:
-        db.execute("DROP TRIGGER admit_ai_project")
-        uid = db.execute("SELECT uid FROM owners WHERE pid=?", (project,)).fetchone()[0]
-    store.new_job(project, "studio-analysis", 1)
-    with store.connect() as db:
-        ai_quota.init(db)
-        ai_quota.init(db)
-    quota = ai_quota.status(uid, project)
-    assert quota["remaining"] == 1 and quota["included"]

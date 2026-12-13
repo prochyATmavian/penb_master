@@ -6,16 +6,16 @@
     <meta name="theme-color" content="#174cac" />
     <title>PENB master</title>
     <link rel="icon" href="/assets/favicon.svg" />
-    <link rel="stylesheet" href="/style.css?v=17" />
+    <link rel="stylesheet" href="/style.css?v=18" />
     <link rel="stylesheet" href="/survey.css?v=3" />
     <script type="importmap">
       { "imports": { "vue": "/engine-ui/vue.js" } }
     </script>
-    <script type="module" src="/main.js?v=29"></script>
+    <script type="module" src="/main.js?v=30"></script>
   </head>
   <body>
     <div id="app" v-cloak>
-      <main v-if="inviteToken" class="public-survey"><div class="brand">PENB <b>master</b></div><intake-form :token="inviteToken"></intake-form></main>
+      <main v-if="inviteToken" class="public-survey"><div class="brand">PENB <b>master</b></div><a class="privacy-link" href="/ochrana-udaju" target="_blank" rel="noopener">Jak se zpracují odpovědi a přílohy</a><intake-form :token="inviteToken"></intake-form></main>
       <div v-else-if="!sessionReady" class="entry-wait" role="status">
         <p v-if="error">{{error}} <button class="link" @click="startSession">Zkusit znovu</button></p>
         <span v-else>Načítám PENB master…</span>
@@ -44,6 +44,14 @@
                 <label for="account">{{registering?'E-mail':'E-mail nebo uživatelské jméno'}}</label>
                 <input id="account" :type="registering?'email':'text'" autocomplete="username" name="username" autocapitalize="off" spellcheck="false" v-model.trim="loginName" maxlength="254" required>
               </div>
+              <div v-if="registering" class="entry-field">
+                <label for="organization">Organizace (nepovinné)</label>
+                <input id="organization" autocomplete="organization" maxlength="160" v-model.trim="organization">
+              </div>
+              <div v-if="registering" class="entry-field">
+                <label for="phone">Kontaktní telefon (nepovinné)</label>
+                <input id="phone" type="tel" autocomplete="tel" maxlength="40" v-model.trim="phone">
+              </div>
               <div class="entry-field">
                 <label for="password">Heslo</label>
                 <div class="entry-password">
@@ -52,6 +60,10 @@
                 </div>
                 <small v-if="registering">Alespoň 12 znaků</small>
               </div>
+              <div v-if="registering" class="privacy-choices"><label><input type="checkbox" v-model="privacyAck" required> Souhlasím s podmínkami pilotu a beru na vědomí <a href="/ochrana-udaju" target="_blank" rel="noopener">informace o zpracování osobních údajů</a>.</label>
+                <label><input type="checkbox" v-model="development"> Volitelně povoluji použít anonymizované technické údaje a výřezy z mých podkladů pro další vývoj aplikace.</label>
+                <label><input type="checkbox" v-model="thesis"> Volitelně povoluji použít anonymizované technické údaje a výřezy z mých podkladů v diplomové práci a její obhajobě.</label></div>
+              <a v-else href="/ochrana-udaju" target="_blank" rel="noopener" class="privacy-link">Ochrana osobních údajů</a>
               <p class="entry-error" role="alert" v-if="authError">{{authError}}</p>
               <button type="submit" class="primary" :disabled="busy">{{busy?'Ověřuji…':registering?'Odeslat žádost':'Přihlásit se'}}<ui-icon name="arrow"></ui-icon></button>
               <div class="entry-bottom">{{registering?'Už máte účet?':'Nemáte účet?'}}
@@ -77,6 +89,7 @@
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7Zm4.8 10a2.5 2.5 0 0 0 4.4 0"/></svg>
               <b v-if="waiting.length">{{waiting.length}}</b>
             </button>
+            <button v-if="hosted" class="link" @click="openPrivacy">Soukromí</button>
             <button v-if="hosted" class="account-exit" :disabled="busy" @click="signOut" title="Odhlásit se">
               <span>{{user.name}}</span>
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></svg><span class="sr">Odhlásit se</span>
@@ -97,8 +110,9 @@
           <section v-else-if="!doc" class="project-home" aria-labelledby="project-title">
             <div class="home-top">
               <h1 id="project-title">Moje projekty</h1>
-              <button class="primary" @click="showDialog('new')"><ui-icon name="plus"></ui-icon>Založit projekt</button>
+              <button class="primary" :disabled="draftFull" @click="showDialog('new')"><ui-icon name="plus"></ui-icon>Založit projekt</button>
             </div>
+            <p v-if="accountQuota" class="pick-hint">Rozpracované projekty {{accountQuota.open}} / {{accountQuota.open_limit}} · Dokončené tento měsíc {{accountQuota.completed}} / {{accountQuota.limit}}.</p>
             <button type="button" class="demo-link panel" @click="openDemo(1)">
               <span class="demo-art" aria-hidden="true"></span>
               <span class="demo-link-copy">
@@ -123,7 +137,7 @@
             <div class="pick-grid">
               <button class="panel choose-mode" :disabled="busy" @click="pickMode('ai')">
                 <ui-icon name="layers"></ui-icon><strong>Zpracovat s AI</strong>
-                <span>Nahrajte výkresy, technické zprávy nebo fotografie. Codex vyhledá údaje a připraví dotazník.</span>
+                <span>Nahrajte výkresy, technické zprávy nebo fotografie. Z podkladů se předvyplní zadání a připraví dotazník.</span>
                 <b>Vložit podklady <ui-icon name="arrow"></ui-icon></b>
               </button>
               <button class="panel choose-mode" :disabled="busy" @click="pickMode('manual')">
@@ -181,17 +195,13 @@
                 </a>
               </div>
               <template v-if="!editor">
-              <p v-if="editable && aiQuota" class="pick-hint" role="status">
-                <template v-if="aiQuota.included">V tomto projektu můžete pokračovat bez čerpání dalšího měsíčního místa.</template>
-                <template v-else-if="quotaBlocked">Měsíční limit je vyčerpaný. Další AI projekt můžete začít {{new Date(aiQuota.resets_at).toLocaleString('cs-CZ',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}}.</template>
-                <template v-else>Tento měsíc můžete zahájit jeden AI projekt. Limit se započítá spuštěním rozboru.</template>
-              </p>
+              <p v-if="aiQuota && !aiQuota.remaining && !aiQuota.included" class="pick-hint" role="status">Tento měsíc jste dokončili tři projekty. Další průkaz můžete dokončit od {{new Date(aiQuota.resets_at).toLocaleDateString('cs-CZ')}}.</p>
               <div v-if="failed && (!cancelled || job?.error || job?.issues?.length || !editable)" class="notice" role="alert">
                 <strong>{{job?.error||'Zpracování bylo zastaveno.'}}</strong>
                 <ul v-if="job?.issues?.length"><li v-for="issue in job.issues">{{issue}}</li></ul>
                 <button v-if="['calculate_failed','working_calculate_failed'].includes(phase)" class="secondary" @click="act('calculate')" :disabled="busy">Opakovat výpočet</button>
               </div>
-              <div v-if="hosted && !ownerCodex && !codexPlugin && !editor && (editable || phase==='questions' || phase==='prepare_failed')" class="connect-panel">
+              <div v-if="hosted && !serverProcessing && !codexPlugin && !editor && (editable || phase==='questions' || phase==='prepare_failed')" class="connect-panel">
                 <div><strong>{{connected?'Codex je připojený':'Codex na vašem počítači'}}</strong>
                   <small>{{connected?'Během zpracování ponechte konektor spuštěný.':'Pro rozbor připojte svůj přihlášený Codex. Podklady můžete nahrát už teď.'}}</small>
                 </div>
@@ -293,7 +303,7 @@
                 <div v-else class="empty-search" role="status">Takový soubor tu není. <button class="link" @click="fileSearch=''">Vymazat hledání</button></div>
               </details>
               <div v-if="editable" class="intake-actions" :class="{actions:!originals.length}">
-                <small><ui-icon name="info"></ui-icon>{{ownerCodex ? 'Rozbor poběží v serverovém Codexu správce.' : 'Rozbor podkladů využívá Codex přes OpenAI.'}}</small>
+                <small><ui-icon name="info"></ui-icon>Nejvýše 60 dokumentů na projekt včetně příloh dotazníku.</small>
                 <button v-if="!originals.length" class="primary" :disabled="!uploadEnabled" @click="act('analyze')">
                   {{codexPlugin?'Zpracovat v Codexu':'Zpracovat podklady'}}<ui-icon name="arrow"></ui-icon>
                 </button>
@@ -496,21 +506,25 @@
       </main>
       <dialog aria-labelledby="dialog-title" ref="dialog" @close="modal=''" @click="onBackdrop">
         <div class="dialog-head">
-          <h2 id="dialog-title">{{modal==='new'?'Nový projekt':modal==='inbox'?'Notifikační centrum':modal==='desktop'?'Připojit Codex':'Vybrat projekt'}}</h2>
+          <h2 id="dialog-title">{{modal==='new'?'Nový projekt':modal==='inbox'?'Notifikační centrum':modal==='desktop'?'Připojit Codex':modal==='privacy'?'Soukromí':'Vybrat projekt'}}</h2>
           <button class="close" aria-label="Zavřít" @click="$refs.dialog.close()"><ui-icon name="close"></ui-icon></button>
         </div>
         <form v-if="modal==='new'" class="new-project" @submit.prevent="createNamed">
+          <p v-if="draftFull" role="status">Máte již tři rozpracované projekty. Další můžete založit po dokončení jednoho z nich.</p>
           <label for="new-name">Název projektu</label>
           <div class="button-row">
             <input id="new-name" ref="newNameInput" v-model="newName" required maxlength="160" placeholder="Název budovy" />
-            <button class="primary" :disabled="busy||!newName.trim()">Vytvořit</button>
+            <button class="primary" :disabled="busy||!newName.trim()||draftFull">Vytvořit</button>
           </div>
         </form>
+        <form v-else-if="modal==='privacy'" class="privacy-choices" @submit.prevent="savePrivacy"><label><input type="checkbox" v-model="privacyAck" required> Souhlasím s podmínkami pilotu a beru na vědomí <a href="/ochrana-udaju" target="_blank" rel="noopener">informace o zpracování osobních údajů</a>.</label>
+                <label><input type="checkbox" v-model="development"> Volitelně povoluji použít anonymizované technické údaje a výřezy z mých podkladů pro další vývoj aplikace.</label>
+                <label><input type="checkbox" v-model="thesis"> Volitelně povoluji použít anonymizované technické údaje a výřezy z mých podkladů v diplomové práci a její obhajobě.</label><p v-if="panelError" role="alert">{{panelError}}</p><button class="primary" :disabled="busy">Uložit volby</button></form>
         <div v-else-if="modal==='inbox'" class="inbox-list">
           <h3>Žádosti o registraci <span>{{waiting.length}}</span></h3>
           <p v-if="!waiting.length">Žádné žádosti nečekají na schválení.</p>
           <div v-for="n in waiting" :key="n.id" class="request-row">
-            <strong>{{n.name}}</strong><span>{{n.email}}</span><small>{{formatDate(n.created)}}</small>
+            <strong>{{n.name}}</strong><span>{{n.email}}</span><span v-if="n.organization">{{n.organization}}</span><span v-if="n.phone">{{n.phone}}</span><small>{{formatDate(n.created)}}</small>
             <div class="button-row">
               <button class="primary" :disabled="busy" @click="decideAccount(n,'approve')">Schválit</button>
               <button class="secondary" :disabled="busy" @click="decideAccount(n,'reject')">Zamítnout</button>
@@ -518,7 +532,7 @@
           </div>
           <div class="entry-error" v-if="panelError" role="alert">{{panelError}}</div>
           <details v-if="decided.length"><summary>Vyřízené žádosti</summary>
-            <div v-for="n in decided" :key="n.id" class="request-row"><strong>{{n.name}}</strong><span>{{n.email}}</span><small>{{n.status==='active'?'Schváleno':'Zamítnuto'}} · {{formatDate(n.decided)}}</small></div>
+            <div v-for="n in decided" :key="n.id" class="request-row"><strong>{{n.name}}</strong><span>{{n.email}}</span><span v-if="n.organization">{{n.organization}}</span><span v-if="n.phone">{{n.phone}}</span><small>{{n.status==='active'?'Schváleno':'Zamítnuto'}} · {{formatDate(n.decided)}}</small></div>
           </details>
         </div>
         <div v-else-if="modal==='desktop'" class="pairing">

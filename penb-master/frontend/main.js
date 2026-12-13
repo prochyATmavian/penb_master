@@ -104,9 +104,9 @@ createApp({
     manualError: "",
     manualTimer: null,
     inviteToken: location.hash.startsWith("#dotaznik=") ? location.hash.slice("#dotaznik=".length) : "",
-    hosted:false, sessionReady:false, user:null, accessPage:"login", person:"", loginName:"", pass:"",
+    hosted:false, sessionReady:false, user:null, accessPage:"login", person:"", organization:"", phone:"", privacyAck:false, development:false, thesis:false, accountQuota:null, loginName:"", pass:"",
     authError:"", reveal:false, notices:[], inboxTimer:null, panelError:"", picking:false,
-    aiQuota:null, ownerCodex:false, codexPlugin:false, connected:false, pairCode:"", desktopTimer:null, copied:false,
+    aiQuota:null, serverProcessing:false, codexPlugin:false, connected:false, pairCode:"", desktopTimer:null, copied:false,
     catalog: null,
     modal: "",
     error: "",
@@ -141,7 +141,7 @@ createApp({
     registering(){return this.accessPage==="register";},
     waiting(){return this.notices.filter(n=>n.status==="pending");},
     decided(){return this.notices.filter(n=>n.status!=="pending");},
-    aiReady(){return this.hosted?(this.ownerCodex||this.codexPlugin||this.connected):!!this.catalog?.codex;},
+    aiReady(){return this.hosted?(this.serverProcessing||this.codexPlugin||this.connected):!!this.catalog?.codex;},
     output() {
       return this.editor ? (this.manualResult ? this.editor.output : null) : this.aiOutput;
     },
@@ -267,9 +267,9 @@ createApp({
       return this.layout === "grid" && !this.collection && !this.fileSearch.trim() && this.fileCollections.length > 1;
     },
     uploadEnabled() {
-      return !this.quotaBlocked && this.aiReady && !this.busy && !this.dictating && (!!this.originals.length || !!this.description.trim());
+      return !(this.aiQuota && !this.aiQuota.remaining && !this.aiQuota.included) && this.aiReady && !this.busy && !this.dictating && (!!this.originals.length || !!this.description.trim());
     },
-    quotaBlocked() { return this.aiQuota && !this.aiQuota.remaining && !this.aiQuota.included; },
+    draftFull() { return this.accountQuota && this.accountQuota.open >= this.accountQuota.open_limit; },
     emptyQuestions() {
       return this.form?.questions.filter((q) => String(this.value(q)).trim() === "").length ?? 0;
     },
@@ -331,7 +331,7 @@ createApp({
       try {
         const session = await api("/auth/session");
         this.hosted = session.hosted;
-        this.ownerCodex = !!session.owner_codex;
+        this.serverProcessing = !!(session.server_processing || session.owner_codex);
         this.codexPlugin = !!session.codex_plugin;
         this.user = session.user;
         this.sessionReady = true;
@@ -347,7 +347,9 @@ createApp({
     },
     authPage(page) {
       this.authError=""; this.accessPage=page; this.reveal=false; this.pass="";
-      if(page==="register") this.loginName="";
+      if(page==="register") {
+        this.loginName=""; this.organization=""; this.phone=""; this.privacyAck=false; this.development=false; this.thesis=false;
+      }
       this.$nextTick(()=>document.getElementById(page==="register"?"full-name":"account")?.focus());
     },
     async authenticate() {
@@ -355,13 +357,31 @@ createApp({
       this.busy=true; this.authError="";
       try {
         const body={login:this.loginName,password:this.pass};
-        if(this.registering) body.name=this.person;
+        if(this.registering) Object.assign(body, {name:this.person, organization:this.organization, phone:this.phone,
+          privacy:{version:"2026-12-13", acknowledged:this.privacyAck, development:this.development, thesis:this.thesis}});
         const result=await api(this.registering?"/auth/register":"/auth/login",body);
         this.pass=""; this.reveal=false;
         if(this.registering){this.authPage("sent");return;}
         sessionChanges?.postMessage("login");
         await this.startSession();
       } catch(e) { this.authError=e.message; }
+      finally { this.busy=false; }
+    },
+    async openPrivacy() {
+      try {
+        const choice = await api("/auth/privacy");
+        this.privacyAck = choice.version === "2026-12-13";
+        this.development = !!choice.development;
+        this.thesis = !!choice.thesis;
+        this.showDialog("privacy");
+      } catch (e) { this.error = e.message; }
+    },
+    async savePrivacy() {
+      this.busy=true;
+      try {
+        await api("/auth/privacy", {version:"2026-12-13",acknowledged:this.privacyAck,development:this.development,thesis:this.thesis});
+        this.$refs.dialog.close();
+      } catch(e) { this.panelError=e.message; }
       finally { this.busy=false; }
     },
     async signOut() {
@@ -427,7 +447,7 @@ createApp({
       catch {this.panelError="Označte a zkopírujte kód ručně.";}
     },
     async checkDesktop() {
-      if(!this.hosted||this.ownerCodex||this.codexPlugin||!this.doc||this.editor||this.picking)return;
+      if(!this.hosted||this.serverProcessing||this.codexPlugin||!this.doc||this.editor||this.picking)return;
       const id=this.doc.id;
       try {
         const result=await api(this.path("desktop"));
@@ -594,6 +614,7 @@ createApp({
     async loadWorkspace() {
       this.loading = true;
       try {
+        if (this.hosted) this.accountQuota = await api("/auth/quota");
         this.catalog = await api("/studio/catalog");
         loadPresets(this.catalog.presets, this.hosted ? await catalogueScope(this.user.login) : "");
         this.projectList = await api("/studio/projects");
@@ -648,6 +669,7 @@ createApp({
         const changed = this.phase !== d.phase;
         this.doc = d.doc;
         this.aiQuota = d.ai_quota || null;
+        if (this.aiQuota) this.accountQuota = this.aiQuota;
         this.phase = d.phase;
 
         this.job = d.job;
@@ -728,7 +750,7 @@ createApp({
       this.$refs.dialog?.close();
       await this.refresh();
       this.loading = false;
-      if(this.hosted&&!this.ownerCodex&&!this.codexPlugin)this.desktopTimer=setInterval(this.checkDesktop,4000);
+      if(this.hosted&&!this.serverProcessing&&!this.codexPlugin)this.desktopTimer=setInterval(this.checkDesktop,4000);
       if (this.error)return;
       if(this.picking||(!mode&&!localStorage.getItem("penb-mode-"+id)&&!this.originals.length&&this.phase==="upload"&&!this.projectList.find(p=>p.id===id)?.manual_status)){
         this.picking=true;

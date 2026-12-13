@@ -10,7 +10,7 @@ case "$host" in
     ''|*[!0-9A-Za-z.-]*|-*) echo "Zadejte adresu serveru do runtime/einfra-host." >&2; exit 1 ;;
 esac
 key="$HOME/.ssh/penb_master_einfra"
-echo 'Přihlašujete svůj osobní Codex na server PENB master pro vlastní projekty správce.'
+echo 'Přihlašujete svůj osobní Codex na server PENB master pro zpracování projektů podle nastavení přístupu v portálu.'
 echo 'Ponechte toto okno otevřené. V prohlížeči potvrďte přihlášení na stránce OpenAI.'
 ssh -T -a -x -o ConnectTimeout=10 -o IdentitiesOnly=yes -o BatchMode=yes \
     -o ExitOnForwardFailure=yes -L 127.0.0.1:1455:127.0.0.1:1455 \

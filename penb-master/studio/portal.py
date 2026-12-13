@@ -15,7 +15,7 @@ extra.include_router(codex_oauth.router)
 
 UUID = r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}"
 PROJECT = re.compile(rf"/(?:studio|api)/projects/({UUID})(?:/.*)?")
-STATIC = re.compile(r"/(?:index\.html|[a-z-]+\.js|[a-z-]+\.css|engine-ui/vue\.js|assets/[a-z0-9.-]+\.(?:svg|woff2))?")
+STATIC = re.compile(r"/(?:index\.html|ochrana-udaju|[a-z-]+\.js|[a-z-]+\.css|engine-ui/vue\.js|assets/[a-z0-9.-]+\.(?:svg|woff2))?")
 PUBLIC = {"/auth/session", "/auth/login", "/auth/register"}
 OAUTH_METADATA = "/.well-known/oauth-authorization-server"
 MCP_READ = {"/mcp", "/authorize", OAUTH_METADATA, "/.well-known/oauth-protected-resource/mcp"}

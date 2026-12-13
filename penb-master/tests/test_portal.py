@@ -17,6 +17,9 @@ CREDS = {"login": "penb", "password": "test-only-admin-846"}
 USER = {"login": "tester@example.invalid", "password": "test-only-random-927"}
 
 
+NOTICE = {"version": "2026-12-13", "acknowledged": True}
+
+
 @pytest.fixture
 def client(tmp_path, monkeypatch):
     isolate(tmp_path, monkeypatch)
@@ -46,8 +49,8 @@ def test_registration_and_isolation(client):
     c = client
     assert c.get("/auth/session").json()["user"] is None
     assert c.get(ROOT).status_code == 401
-    assert c.post("/auth/register", json=dict(USER, name="Eva Nová", admin=True)).status_code == 422
-    assert c.post("/auth/register", json=dict(USER, name="Eva Nová")).status_code == 202
+    assert c.post("/auth/register", json=dict(USER, privacy=NOTICE, name="Eva Nová", admin=True)).status_code == 422
+    assert c.post("/auth/register", json=dict(USER, privacy=NOTICE, name="Eva Nová")).status_code == 202
     assert c.post("/auth/login", json=USER).status_code == 403
     assert c.post("/auth/login", json=CREDS, headers={"Origin": "https://evil.invalid"}).status_code == 403
     assert auth(c)["admin"]
@@ -78,7 +81,7 @@ def test_registration_and_isolation(client):
 
 def test_rejection_and_pairing(client):
     c = client
-    c.post("/auth/register", json=dict(USER, name="Test"))
+    c.post("/auth/register", json=dict(USER, privacy=NOTICE, name="Test"))
     auth(c)
     uid = c.get("/auth/notifications").json()[0]["id"]
     assert c.post(f"/auth/notifications/{uid}/reject", json={}).is_success
@@ -219,7 +222,7 @@ def test_codex_from_project_returns_result_and_isolates_accounts(client, monkeyp
         assert finished["project_url"].endswith("?projekt=" + project)
         state = c.get(path).json()
         assert state["phase"] == "questions" and state["counts"]["pages"] == 1
-        c.post("/auth/register", json=dict(USER, name="Další uživatel"))
+        c.post("/auth/register", json=dict(USER, privacy=NOTICE, name="Další uživatel"))
         user = c.get("/auth/notifications").json()[0]["id"]
         assert c.post(f"/auth/notifications/{user}/approve", json={}).is_success
         assert c.post("/auth/logout", json={}).is_success
@@ -250,7 +253,7 @@ def test_demo_is_read_only_and_separate_from_projects(client, monkeypatch):
     paths = ["/studio/demo/" + f for f in ("project.json", "vstupy.json", "vypocet.json", "penb.pdf")]
     for path in paths:
         assert c.get(path).status_code == 401
-    assert c.post("/auth/register", json=dict(USER, name="Testovací čtenář")).status_code == 202
+    assert c.post("/auth/register", json=dict(USER, privacy=NOTICE, name="Testovací čtenář")).status_code == 202
     auth(c)
     uid = c.get("/auth/notifications").json()[0]["id"]
     real = c.post(ROOT, json={"name":"Soukromá budova"}).json()["id"]
