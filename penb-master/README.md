@@ -1,10 +1,12 @@
 # PENB master
 
-Aplikace pro ruční zpracování PENB nebo převzetí údajů z dokumentace pomocí AI. Oba režimy používají stejné výpočtové jádro. Frontend je ve Vue, backend ve FastAPI. V místní verzi se projekty, originální soubory, odpovědi a výsledky ukládají do adresáře `runtime/`. Na serveru se ukládají do oddělených projektů pod přihlášeným účtem.
+Tento návod popisuje ovládání PENB master, místní spuštění a provoz testovacího webu. Přehled obou způsobů zadání a příklad průchodu najdete v [představení projektu](../README.md).
+
+U místně spuštěné aplikace se projekty, originální soubory, odpovědi a výsledky ukládají do adresáře `runtime/`. Na serveru jsou jednotlivé projekty přiřazené k přihlášenému účtu.
 
 ## Spuštění
 
-Po prvním stažení repozitáře připravte v jeho kořenovém adresáři závislosti a lokální Vue. Potřebujete Python, Node.js a npm podle [návodu k jádru](../README.md).
+Po prvním stažení repozitáře připravte v jeho kořenovém adresáři závislosti a lokální Vue. Potřebujete Python 3.10 nebo novější, Node.js a npm.
 
 ```sh
 ./setup.sh
@@ -32,6 +34,12 @@ Na [penb.sunio.cz](https://penb.sunio.cz/) vyplňte přihlašovací formulář n
 Správce **PENB** najde pod ikonou zvonku **Notifikační centrum** s žádostmi. Před schválením ověřte totožnost žadatele. U žádosti zvolte **Schválit** nebo **Zamítnout**. Rozhodnutí uvidíte ve vyřízených žádostech. Každý účet včetně správce vidí pouze vlastní projekty. Původní projekty byly při prvním spuštění přiřazeny správci. Přihlášení platí 12 hodin. Na sdíleném zařízení se po práci odhlaste.
 
 V **Moje projekty** zvolte **Založit projekt**, vyplňte název a potvrďte **Vytvořit**. Způsob zadání si vybíráte uvnitř projektu. Můžete jej později přepnout v záhlaví. Samotné založení ani otevření projektu nevolá Codex.
+
+### Podklady od zákazníka před prohlídkou
+
+Na testovacím webu otevřete v novém projektu **Vstupní dotazník**. Zvolte **Připravit odkaz pro zákazníka** a odkaz mu pošlete. Tlačítkem **Vyplnit zde** můžete dotazník otevřít i vy. Sdílený dotazník je součástí webového nasazení. Aktuální zdrojová verze na větvi `main` jej zatím neobsahuje.
+
+Zákazník může nahrát dokumentaci, odpovědět na otázky o využití budovy a technických zařízeních a přiložit fotografii výrobního štítku. Tlačítko **Uložit rozpracované** zpřístupní uložené odpovědi a přílohy také specialistovi. Po kliknutí na **Odevzdat dotazník** se dokumenty i odpovědi zařadí mezi podklady pro rozbor. Před prohlídkou tak můžete zjistit, co ještě potřebujete ověřit na místě.
 
 ### Ukázka pro nového uživatele
 

@@ -30,11 +30,11 @@ pro beta test PENBMasteru.
 
 ## Spuštění a ověření
 
-Návod ke spuštění a vymezení výpočtů obsahuje [README](README.md). EnergyPlus,
+Spuštění původní aplikace a rozsah jejích výpočtů popisuje [technická dokumentace RE:BUILD](REBUILD.md). EnergyPlus,
 EPW počasí a některé zdrojové validační sady vyžadují samostatné místní nastavení;
 proprietární ani licencované podklady se jejich absencí nenahrazují.
 
 Kompilace Pythonu, webové testy a vybrané regresní testy jsou zachyceny v
 [protokolu importu](docs/history/import-verification.json). Jde o kontrolu tohoto
 importu, nikoli nové potvrzení normové správnosti všech metod nebo celého PENB.
-Starší číselné stavy v README a vývojových plánech zachovávají tehdejší kontext.
+Starší číselné stavy v dokumentaci RE:BUILD a vývojových plánech zachovávají tehdejší kontext.
