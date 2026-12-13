@@ -21,13 +21,18 @@ FORMATS = native.evidence_tools.IMAGE_SUFFIXES | native.evidence_tools.DOCUMENT_
 ROLES = {"document", "floorplan", "section", "construction", "systems", "photo", "description"}
 
 
-def ingest(project_id, items, *, sample=False):
+def ingest(project_id, items, *, sample=False, intake=False, intake_topics=None):
     doc = store.get(project_id)
-    existing = {(a["filename"], a["sha256"]) for a in doc.evidence}
+    existing = {(a["filename"], a["sha256"]): a for a in doc.evidence}
+
+    def label(asset, topic):
+        if topic and topic not in asset.setdefault("studio_intake_topics", []):
+            asset["studio_intake_topics"].append(topic)
+
     created = []
     try:
 
-        def add(name, stream, role, *, origin=None):
+        def add(name, stream, role, *, origin=None, intake_note=False, topic=None):
             name = Path(name).name
             ext = Path(name).suffix.lower()
             if role not in ROLES or ext not in FORMATS or len(name.encode()) > 240:
@@ -48,7 +53,8 @@ def ingest(project_id, items, *, sample=False):
             if not size:
                 raise ValueError(f"Soubor {name} je prázdný.")
             key = (name, digest.hexdigest())
-            if key in existing:
+            if key in existing and not intake_note:
+                label(existing[key], topic)
                 shutil.rmtree(folder)
                 return
             if len(doc.evidence) >= 200:
@@ -69,10 +75,13 @@ def ingest(project_id, items, *, sample=False):
                 pages=1,
                 preview=False,
             )
+            if intake_note:
+                asset["studio_intake"] = True
             if origin:
                 asset["sketch_original_id"] = origin
             doc.evidence.append(asset)
-            existing.add(key)
+            label(asset, topic)
+            existing[key] = asset
             if ext in SKETCH:
                 asset["kind"] = "sketchup"
                 asset["note"] = "Archiv modelu. Pro měřitelné rozměry slouží výkres nebo export IFC."
@@ -95,8 +104,8 @@ def ingest(project_id, items, *, sample=False):
                     preview=ext == ".pdf" or ext in native.evidence_tools.IMAGE_SUFFIXES,
                 )
 
-        for name, stream, role in items:
-            add(name, stream, role)
+        for i, (name, stream, role) in enumerate(items):
+            add(name, stream, role, intake_note=intake and i == 0, topic=(intake_topics or {}).get(i))
         if sample:
             doc.name = "BD Třeboňská 672"
         if doc.evidence == store.get(project_id).evidence and not sample:

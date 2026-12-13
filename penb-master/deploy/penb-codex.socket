@@ -1,0 +1,13 @@
+[Unit]
+Description=Local PENB operator Codex connection
+
+[Socket]
+ListenStream=/run/penb-owner-codex.sock
+SocketUser=root
+SocketGroup=penb
+SocketMode=0660
+Accept=yes
+MaxConnections=4
+
+[Install]
+WantedBy=sockets.target

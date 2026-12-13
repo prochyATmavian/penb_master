@@ -9,7 +9,7 @@ Group=penb
 WorkingDirectory=/opt/penb/current
 StateDirectory=penb
 StateDirectoryMode=0700
-Environment=PENB_DESKTOP=1
+Environment=PENB_DESKTOP=1 PENB_MAP_SOCKET=/run/penb-map.sock
 LoadCredential=penb-login:/etc/penb-gateway/users
 Environment=PENB_DATA=/var/lib/penb REBUILD_ROOT=/opt/penb/current
 Environment=PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1

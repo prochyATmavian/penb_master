@@ -3,6 +3,7 @@
 import base64
 from concurrent.futures import ThreadPoolExecutor
 import http.client
+from functools import partial
 import json
 import os
 from pathlib import Path
@@ -35,8 +36,13 @@ class AccessError(Exception):
     pass
 
 
-def api(action, data, token=""):
-    conn = http.client.HTTPSConnection(HOST, timeout=25, context=TLS)
+class MonthlyLimitReached(RuntimeError):
+    pass
+
+
+def api(action, data, token="", *, loopback_port=None):
+    conn = (http.client.HTTPConnection("127.0.0.1", loopback_port, timeout=25) if loopback_port
+            else http.client.HTTPSConnection(HOST, timeout=25, context=TLS))
     try:
         headers = {"Content-Type": "application/json"}
         if token:
@@ -52,7 +58,7 @@ def api(action, data, token=""):
         conn.close()
 
 
-def reader():
+def reader(loopback_port=None):
     # Minimal MCP stdio endpoint. Only an expiring read-only ticket for one task is passed here.
     for line in sys.stdin:
         msg = json.loads(line)
@@ -77,7 +83,7 @@ def reader():
             try:
                 payload = dict(id=os.environ["PENB_TASK"], tool=msg["params"]["name"],
                                arguments=msg["params"].get("arguments", {}))
-                data = api("read", payload, os.environ["PENB_READ"])
+                data = api("read", payload, os.environ["PENB_READ"], loopback_port=loopback_port)
                 part = (dict(type="image", mimeType="image/jpeg", data=data["image"]) if "image" in data
                         else dict(type="text", text=json.dumps(data["text"], ensure_ascii=False)))
                 reply["result"] = {"content": [part]}
@@ -109,7 +115,7 @@ def environment():
             {"HOME", "USER", "LOGNAME", "PATH", "CODEX_HOME", "TMPDIR", "LANG", "LC_ALL", "SystemRoot", "APPDATA"}}
 
 
-def run_task(exe, task, cancelled):
+def run_task(exe, task, cancelled, *, loopback_port=None):
     if task["kind"] not in {"studio-analysis", "studio-prepare", "studio-working-map"}:
         raise ValueError("Neznámý typ úlohy.")
     if not re.fullmatch("[a-f0-9]{32}", task["id"]) or len(task["images"]) > 4:
@@ -127,7 +133,7 @@ def run_task(exe, task, cancelled):
                   "shell_environment_policy.inherit": "none", "model_reasoning_effort": "low"}
         prefix = "mcp_servers.penb_reader."
         if task["kind"] == "studio-analysis" or "inputs_json" in task["schema"].get("properties", {}):
-            config.update({prefix + "command": sys.executable, prefix + "args": [str(Path(__file__).resolve()), "--read"],
+            config.update({prefix + "command": sys.executable, prefix + "args": [str(Path(__file__).resolve()), "--read", *([str(loopback_port)] if loopback_port else [])],
                            prefix + "env_vars": ["PENB_TASK", "PENB_READ"], prefix + "required": True,
                            prefix + "enabled_tools": list(TOOLS)})
             for name in TOOLS:
@@ -171,19 +177,23 @@ def run_task(exe, task, cancelled):
         return json.loads(answer.read_bytes())
 
 
-def connect(code):
+def connect(code, *, on_ready=None, execute=run_task, workers=3, idle_seconds=None, loopback_port=None):
+    request = partial(api, loopback_port=loopback_port)
     exe = executable()
     login = subprocess.run([exe, "login", "status"], capture_output=True, env=environment(), timeout=20)
     if login.returncode or b"chatgpt" not in (login.stdout + login.stderr).lower():
         raise AccessError("Přihlaste se v Codexu pomocí ChatGPT a zkuste to znovu.")
-    session = api("pair", {"code": code})
+    session = request("pair", {"code": code})
     token = session["token"]
+    if on_ready:
+        on_ready()
     name = "".join(c for c in session["project"] if c.isprintable())
     print("Připojeno k projektu", name, "·", HOST, flush=True)
     print("Vraťte se do prohlížeče. Toto okno ponechte otevřené. Odpojení pomocí Ctrl+C.", flush=True)
     jobs = {}
-    pool = ThreadPoolExecutor(max_workers=3)
+    pool = ThreadPoolExecutor(max_workers=workers)
     broken = 0
+    last_active = time.monotonic()
     try:
         while True:
             try:
@@ -196,13 +206,19 @@ def connect(code):
                     except Exception as exc:
                         print(str(exc) if isinstance(exc, RuntimeError) else type(exc).__name__, flush=True)
                         payload["failed"] = True
+                        if isinstance(exc, MonthlyLimitReached):
+                            payload["reason"] = "monthly_limit"
                     try:
-                        api("finish", payload, token)
+                        request("finish", payload, token)
                         print("Odevzdáno" if not payload.get("failed") else "Neúspěšné", key[:7], flush=True)
                     except AccessError:
                         print("Úloha již skončila.", flush=True)
                     del jobs[key]
-                response = api("next", {"available": len(jobs) < 3}, token)
+                response = request("next", {"available": len(jobs) < workers}, token)
+                if jobs or "task" in response:
+                    last_active = time.monotonic()
+                elif idle_seconds and time.monotonic() - last_active > idle_seconds:
+                    break
                 for key, (event, _) in jobs.items():
                     if key not in response["active"]:
                         event.set()
@@ -210,7 +226,7 @@ def connect(code):
                     task = response["task"]
                     event = threading.Event()
                     print("Codex", task["kind"], task["id"][:7], flush=True)
-                    jobs[task["id"]] = (event, pool.submit(run_task, exe, task, event))
+                    jobs[task["id"]] = (event, pool.submit(execute, exe, task, event))
                 else:
                     time.sleep(2)
                 broken = 0
@@ -224,14 +240,14 @@ def connect(code):
             event.set()
         pool.shutdown(wait=True, cancel_futures=True)
         try:
-            api("close", {}, token)
+            request("close", {}, token)
         except Exception:
             pass
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["--read"]:
-        reader()
+    if sys.argv[1:2] == ["--read"]:
+        reader(int(sys.argv[2]) if len(sys.argv) == 3 else None)
     else:
         try:
             connect(input("Jednorázový kód z projektu v PENB masteru: ").strip())

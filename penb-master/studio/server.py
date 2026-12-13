@@ -14,7 +14,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from pydantic_core import to_json
 from starlette.middleware.trustedhost import TrustedHostMiddleware
-from . import agent, comparison, contract, evidence, facades, manual, manual_evidence, mapping, records, room_areas, parts
+from . import ai_quota, owner_codex, intake, agent, comparison, contract, evidence, facades, manual, manual_evidence, mapping, records, room_areas, parts
 from .engine import DATA, ENGINE, ROOT, native, penb, penb_pipeline, source_data, store
 from .catalogue import catalogue
 from . import detailed as expert
@@ -39,6 +39,8 @@ async def lifespan(app):
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         store.init()
         with store.connect() as db:
+            intake.init(db)
+            ai_quota.init(db)
             db.execute("CREATE TABLE IF NOT EXISTS studio_samples(project_id TEXT PRIMARY KEY)")
         if os.environ.get("PENB_CODEX_PLUGIN_ID"):
             from . import codex_mcp
@@ -82,6 +84,8 @@ def phase(j):
             WORK_MAP: "preparing",
             WORK_CALC: "calculating",
         }[kind]
+    if status != "complete" and "review_only" in j.keys() and j["review_only"]:
+        return "questions"
     if status != "complete":
         return {
             ANALYSIS: "analysis_failed",
@@ -118,6 +122,8 @@ async def local_writes(request, next_handler):
     size = request.headers.get("content-length", "0")
     if not size.isdigit() or int(size) > 500 * 1024**2:
         return JSONResponse({"detail": "Příliš velká dávka souborů."}, status_code=413)
+    if request.url.path.endswith(("/intake", "/intake/submit")) and int(size) > intake.MAX_BODY:
+        return JSONResponse({"detail": f"Balíček podkladů přesahuje {intake.MAX_PACKAGE // intake.MIB} MB."}, status_code=413)
     parts = request.url.path.strip("/").split("/")
     if (
         request.method == "POST"
@@ -168,7 +174,12 @@ def is_sample(pid):
 
 
 def project_view(doc):
+    with store.connect() as db:
+        saved = db.execute("SELECT saved_at FROM intake_drafts WHERE pid=?", (doc.id,)).fetchone()
+        invite = db.execute("SELECT expires FROM intake_invites WHERE pid=? AND expires>CAST(strftime('%s','now') AS INTEGER)", (doc.id,)).fetchone()
     return dict(
+        intake_saved_at=saved[0] if saved and not intake.status(doc) else None,
+        intake_invited=bool(invite and not intake.status(doc)),
         id=doc.id,
         name=doc.name,
         revision=doc.revision,
@@ -186,6 +197,8 @@ def project_view(doc):
                     "note",
                     "sketch_original_id",
                     "studio_answers",
+                    "studio_intake",
+                    "studio_intake_topics",
                 )
             }
             for a in doc.evidence
@@ -438,7 +451,7 @@ def create(body: NewProject, request: Request):
 
 
 @app.get("/studio/projects/{pid}")
-def state(pid: str):
+def state(pid: str, request: Request = None):
     doc = store.get(pid)
     job = latest(pid)
     stage = phase(job)
@@ -466,6 +479,8 @@ def state(pid: str):
         if job
         else None,
     )
+    if request is not None and getattr(request.state, "hosted", False):
+        out["ai_quota"] = ai_quota.status(request.state.account["id"], pid)
     if job and job.get("runner") == "codex" and job["status"] in ACTIVE:
         from . import codex_mcp
 
@@ -481,12 +496,18 @@ def state(pid: str):
                 out["analyzed_pages"][owner] = out["analyzed_pages"].get(owner, 0) + 1
     if stage in ("questions", "prepare_failed"):
         _, _, form = mapping.project_form(doc)
+        out["map"] = extraction.get("map", {})
+        for q in form["questions"]:
+            q["gap"] = extraction.get("gaps", {}).get(q["key"]) if q["kind"]=="text" else None
+            q["basis"] = extraction.get("supplements", {}).get(q["key"])
         out["remaining"] = form["remaining"]
         out["working_available"] = (
             stage == "prepare_failed" and not form["remaining"] and comparison.supported(form["resolved"])
         )
         out["form"] = {k: form[k] for k in ("known", "questions", "version")}
         out["form"]["token"] = form_token(doc)
+        undo = records.read(records.directory(pid) / "answers-undo.json", {})
+        out["form"]["can_undo"] = undo.get("after") == out["form"]["token"]
     if stage == "result":
         out["output"] = results(doc, job)
     if stage in ("ready", "working_ready", "calculate_failed", "working_calculate_failed", "result"):
@@ -616,6 +637,54 @@ def save_manual(pid: str, body: ManualDraft, calculate: bool = False, preview: b
     return read_manual(pid, body.own, detailed, from_extraction)
 
 
+@app.post("/studio/projects/{pid}/intake/link")
+def intake_link(pid: str):
+    return intake.issue(pid)
+
+
+@app.post("/studio/projects/{pid}/intake/revoke")
+def intake_revoke(pid: str):
+    return intake.issue(pid, revoke=True)
+
+
+@app.get("/studio/projects/{pid}/intake")
+def owner_intake(pid: str):
+    return intake.open_form(pid)
+
+
+class DraftFile(BaseModel):
+    id: str = Field(pattern=r"^[a-f0-9]{32}$")
+
+
+@app.post("/studio/projects/{pid}/intake/file")
+def owner_intake_file(pid: str, body: DraftFile):
+    return intake.attachment(pid, body.id)
+
+
+@app.post("/intake/file")
+def customer_intake_file(request: Request, body: DraftFile):
+    return intake.attachment(intake.recipient(request), body.id)
+
+
+@app.post("/studio/projects/{pid}/intake")
+async def owner_submit(pid: str, request: Request):
+    return await intake.receive(request, pid)
+
+
+@app.post("/intake/open")
+async def customer_open(request: Request):
+    return intake.open_form(intake.recipient(request))
+
+
+@app.post("/intake/submit")
+async def customer_submit(request: Request):
+    pid = intake.recipient(request)
+    async with app.state.locks.setdefault(pid, asyncio.Lock()):
+        if intake.recipient(request) != pid:
+            raise HTTPException(404, "Neplatný odkaz.")
+        return await intake.receive(request, pid)
+
+
 @app.post("/studio/projects/{pid}/files")
 def upload(
     pid: str, files: list[UploadFile] = File(...), role: str = Form("document"), revision: int = Form(...)
@@ -655,20 +724,42 @@ def analyze(pid: str, body: Revision, request: Request = None):
     return start_agent(doc, ANALYSIS, request)
 
 
-def start_agent(doc, kind, request=None):
+@app.post("/studio/projects/{pid}/review", status_code=202)
+def review_sources(pid: str, body: Submit, request: Request = None):
+    require_phase(pid, "questions", "prepare_failed")
+    doc = current(pid, body.revision)
+    if body.token != form_token(doc):
+        raise HTTPException(409, "Dotazník se změnil. Obnovte projekt.")
+    return start_agent(doc, ANALYSIS, request, review_only=True)
+
+
+def start_agent(doc, kind, request=None, review_only=False):
     codex = False
-    if request is not None and getattr(request.state, "hosted", False):
+    owner = False
+    hosted = request is not None and getattr(request.state, "hosted", False)
+    if hosted:
+        ai_quota.check(request.state.account["id"], doc.id)
         from . import codex_mcp
 
-        codex = codex_mcp.enabled_for(request.state.account)
-    desktop = not codex and os.environ.get("PENB_DESKTOP") == "1"
-    if desktop:
+        owner = owner_codex.enabled(request.state.account)
+        codex = not owner and codex_mcp.enabled_for(request.state.account)
+    desktop = owner or (not codex and os.environ.get("PENB_DESKTOP") == "1")
+    if owner:
+        owner_codex.attach(doc.id, request)
+    elif desktop:
         from . import bridge
         if not bridge.online(doc.id):
             raise HTTPException(409, "Nejprve připojte Codex na svém počítači.")
+    elif hosted and not codex:
+        raise HTTPException(503, "Připojení ke Codexu není nastavené.")
     elif not codex and not agent.binary():
         raise ValueError("Codex CLI není k dispozici. Zkontrolujte jeho instalaci.")
-    job = store.new_job(doc.id, kind, doc.revision)
+    if hosted:
+        job = ai_quota.new_job(doc, kind, request.state.account["id"])
+    else:
+        job = store.new_job(doc.id, kind, doc.revision)
+    if review_only:
+        job["review_only"] = True
     job["desktop"] = desktop
     job["model"] = "codex-plugin" if codex else os.getenv("PENB_CODEX_MODEL")
     if codex:
@@ -713,8 +804,10 @@ def prepare_input(pid, body, kind, request=None):
     if kind == WORK_MAP and not comparison.supported(form["resolved"]):
         raise ValueError("Tento způsob srovnání vyžaduje obytný dům vytápěný ze SZTE.")
     active = set(form["resolved"])
+    operands = {k:v for k,v in ex.items() if k != "raw_facts"}
+    operands["map"] = {k:v for k,v in ex.get("map",{}).items() if k != "map_png"}
     snapshot = dict(
-        **ex, resolved=form["resolved"], answers={k: v for k, v in answers.items() if k in active}
+        **operands, resolved=form["resolved"], answers={k: v for k, v in answers.items() if k in active}
     )
     records.write(records.directory(pid) / "submission.json", snapshot)
     return start_agent(doc, kind, request)
@@ -836,10 +929,11 @@ def download_result(pid, name, job):
     return FileResponse(path, filename=filename if name == "penb.pdf" else name)
 
 
-def form_token(doc):
-    return penb.digest(
-        [doc.revision, contract.VERSION, records.read(records.directory(doc.id) / "answers.json", {})]
-    )
+def form_token(doc, answers=None):
+    folder = records.directory(doc.id)
+    if answers is None:
+        answers = records.read(folder / "answers.json", {})
+    return penb.digest([doc.revision, contract.VERSION, answers, records.read(folder / "extraction.json", {}).get("review_sha")])
 
 
 class Answer(Revision):
@@ -858,7 +952,8 @@ def save_answers(pid, revision, token, values):
     doc = current(pid, revision)
     if form_token(doc) != token:
         raise HTTPException(409, "Odpovědi se mezitím změnily. Obnovte dotazník.")
-    extraction, answers, form = mapping.project_form(doc)
+    _, answers, form = mapping.project_form(doc)
+    previous = answers.copy()
     active = {q["key"] for q in form["questions"] + form["known"]}
     if not values.keys() <= active:
         raise ValueError("Pole není součástí aktuální větve dotazníku.")
@@ -871,12 +966,24 @@ def save_answers(pid, revision, token, values):
             answers.pop(key, None)
         else:
             answers[key] = contract.normalize(field, values[key])
-    active_form = contract.form(extraction["facts"], answers)
-    active = {q["key"] for q in active_form["questions"] + active_form["known"]}
-    records.write(
-        records.directory(pid) / "answers.json",
-        {key: value for key, value in answers.items() if key in active},
-    )
+    if answers != previous:
+        folder = records.directory(pid)
+        after = form_token(doc, answers)
+        records.write(folder / "answers-undo.json", {"after": after, "previous": previous})
+        records.write(folder / "answers.json", answers)
+    return state(pid)
+
+
+@app.post("/studio/projects/{pid}/undo-answer")
+def undo_answer(pid: str, body: Submit):
+    require_phase(pid, "questions", "prepare_failed")
+    doc = current(pid, body.revision)
+    folder = records.directory(pid)
+    undo = records.read(folder / "answers-undo.json", {})
+    if not body.token or form_token(doc) != body.token or undo.get("after") != body.token:
+        raise HTTPException(409, "Tuto změnu už nelze vrátit. Obnovte dotazník.")
+    records.write(folder / "answers.json", undo["previous"])
+    (folder / "answers-undo.json").unlink(missing_ok=True)
     return state(pid)
 
 

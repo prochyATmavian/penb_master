@@ -1,0 +1,33 @@
+[Unit]
+Description=Isolated PENB operator Codex worker
+
+[Service]
+User=penb-codex
+Group=penb-codex
+StateDirectory=penb-codex
+StateDirectoryMode=0700
+WorkingDirectory=/opt/penb/current
+Environment=HOME=/var/lib/penb-codex
+Environment=PATH=/opt/penb/codex-0.177.4:/usr/bin:/bin
+Environment=PENB_OWNER_MONTHLY_CALLS=100 PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 -m studio.owner_runner
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+UMask=0077
+NoNewPrivileges=true
+ProtectHome=true
+ProtectSystem=strict
+PrivateTmp=true
+PrivateDevices=true
+InaccessiblePaths=/var/lib/penb /etc/penb-gateway
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LimitCORE=0
+MemoryMax=1500M
+TasksMax=96
+RuntimeMaxSec=4h

@@ -8,7 +8,7 @@ from threading import Lock
 import json
 import zipfile
 from PIL import Image, ImageOps
-from . import contract, manual_evidence, records, room_areas
+from . import contract, manual_evidence, records, review, room_areas
 from .engine import DATA, native, penb, source_data
 
 
@@ -82,6 +82,11 @@ def blocks(doc, page):
     if page.get("read_error"):
         raise ValueError(page["read_error"])
     text = native.evidence_tools.full_text(path, p)
+    if any(a["id"] == page["asset_id"] and a.get("studio_intake") for a in doc.evidence):
+        from .intake import FIELDS
+        # The stored document keeps every answer. A question marked unknown supplies no evidence.
+        for question in FIELDS.values():
+            text = text.replace("\n\n" + question + "\nOdpověď není známa.", "")
     if ext == ".pdf" or ext in native.evidence_tools.IMAGE_SUFFIXES:
         images.append(native.evidence_tools.preview(path, p, max_dimension=2100))
     if ext == ".docx":
@@ -105,8 +110,10 @@ def blocks(doc, page):
         text = "\n".join(str(entity) for entity in model)
     # Large sources are covered in consecutive batches, never truncated.
     chunks = [text[i : i + 20000] for i in range(0, len(text), 20000)] or [""]
+    topics = next((a.get("studio_intake_topics", []) for a in doc.evidence if a["id"] == page["asset_id"]), [])
+    context = "Přiřazení přílohy ve vstupním dotazníku: " + ", ".join(topics) + "\n" if topics else ""
     return path, [
-        (chunks[i] if i < len(chunks) else "", images[i * 4 : i * 4 + 4])
+        (context + (chunks[i] if i < len(chunks) else ""), images[i * 4 : i * 4 + 4])
         for i in range(max(len(chunks), (len(images) + 3) // 4))
     ]
 
@@ -114,9 +121,18 @@ def blocks(doc, page):
 def run(doc, job, call, progress):
     from .manual import sections
 
+    if job.get("review_only"):
+        folder = records.directory(doc.id)
+        previous = records.read(folder / "extraction.json", {})
+        if previous.get("source_sha") != records.source_hash(doc):
+            raise ValueError("Od prvního rozboru se změnily podklady.")
+        reviewed = review.run(doc, previous, job, call, progress)
+        records.write(folder / "extraction.json", reviewed)
+        return dict(pages=len(reviewed["pages"]), fields=len(reviewed["facts"]))
     progress(job, "Připravuji seznam stran k rozboru.")
     rows = inventory(doc)
     owners = {a["id"]: a.get("sketch_original_id") or a["id"] for a in doc.evidence}
+    topics = {a["id"]: a.get("studio_intake_topics", []) for a in doc.evidence}
     files = {}
     for row in rows:
         counts = files.setdefault(owners[row["asset_id"]], dict(total=0, done=0, active=0, failed=0))
@@ -152,7 +168,7 @@ def run(doc, job, call, progress):
         legible = False
         for index, (text, images) in enumerate(batches):
             signature = penb.digest(
-                ["extract-v5-calculation", contract.VERSION, p["sha256"], p["page"], index, job.get("model")]
+                ["extract-v5-calculation", contract.VERSION, p["sha256"], p["page"], index, job.get("model"), *topics[p["asset_id"]]]
             )
             target = cache / (signature + ".json")
             response = records.read(target)
@@ -309,5 +325,6 @@ def run(doc, job, call, progress):
                 for key, entries in page_facts.items():
                     facts.setdefault(key, []).extend(entries)
     result = dict(source_sha=records.source_hash(doc), contract=contract.VERSION, facts=facts, pages=pages)
+    review.run(doc, result, job, call, progress)
     records.write(folder / "extraction.json", result)
     return dict(pages=len(pages), fields=len(facts))

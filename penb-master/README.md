@@ -37,7 +37,7 @@ V **Moje projekty** zvolte **Založit projekt**, vyplňte název a potvrďte **V
 
 ### Podklady od zákazníka před prohlídkou
 
-Na testovacím webu otevřete v novém projektu **Vstupní dotazník**. Zvolte **Připravit odkaz pro zákazníka** a odkaz mu pošlete. Tlačítkem **Vyplnit zde** můžete dotazník otevřít i vy. Sdílený dotazník je součástí webového nasazení. Aktuální zdrojová verze na větvi `main` jej zatím neobsahuje.
+Na testovacím webu otevřete v novém projektu **Vstupní dotazník**. Zvolte **Připravit odkaz pro zákazníka** a odkaz mu pošlete. Tlačítkem **Vyplnit zde** můžete dotazník otevřít i vy. Zákazník i specialista mohou rozpracované odpovědi a přílohy průběžně ukládat.
 
 Zákazník může nahrát dokumentaci, odpovědět na otázky o využití budovy a technických zařízeních a přiložit fotografii výrobního štítku. Tlačítko **Uložit rozpracované** zpřístupní uložené odpovědi a přílohy také specialistovi. Po kliknutí na **Odevzdat dotazník** se dokumenty i odpovědi zařadí mezi podklady pro rozbor. Před prohlídkou tak můžete zjistit, co ještě potřebujete ověřit na místě.
 
@@ -46,6 +46,16 @@ Zákazník může nahrát dokumentaci, odpovědět na otázky o využití budovy
 Na úvodní stránce **Moje projekty** stiskněte **Projít ukázku**. [Bytový dům A](https://penb.sunio.cz/?ukazka=1) je dostupný každému schválenému účtu. Kliknutím na kroky můžete projít schémata podkladů, vyplněný dotazník, číselné zadání a výsledek. Každý krok má vlastní odkaz. Tlačítko **Projít znovu** vás vrátí na začátek a vymaže filtry.
 
 Ukázka pracuje pouze s předem sestavenými soubory v `studio/demo_data`. Neukládá žádné projekty a nepřipojuje počítač uživatele ke Codexu. Schémata jsou ilustrativní, identifikace budovy je nahrazená a podklady neobsahují původní skeny. Pro aktualizaci ukázky spusťte v kořeni aplikace `PYTHONPATH=. python3 deploy/build_demo.py` s nastaveným jádrem. Skript má vlastní sadu technických hodnot a přepočítá průkaz bez přístupu k soukromým projektům. Před nasazením zkontrolujte výstupy a spusťte `tests/test_portal.py`.
+
+### Serverový Codex a měsíční limity
+
+Na webu může každý schválený účet zahájit jeden nový AI projekt za kalendářní měsíc (UTC). Místo se obsadí při přijetí první úlohy. Dotazník, oprava po chybě a další kroky stejného projektu mohou pokračovat i další měsíc. Ruční zadání a ukázka jsou bez limitu. Projekty rozpracované před zavedením kvóty lze dokončit bez čerpání nového místa.
+
+Vlastní projekty správce `penb` mohou používat jeho Codex na serveru. Ostatní uživatelé připojují vlastní Codex. Web předává jednorázový projektový kód přes skupinově omezený unixový socket. Přihlášení je uložené v soukromém domovském adresáři samostatného systémového účtu `penb-codex`. Tento účet čte přidělené části podkladů přes projektové rozhraní.
+
+Pro nasazení slouží [socket](deploy/penb-codex.socket) a [služba pracovníka](deploy/penb-codex@.service). Služba očekává oficiální binární soubor v `/opt/penb/codex-0.177.4/codex`. Na připraveném Macu otevřete [přihlášení serverového Codexu](deploy/Prihlasit-serverovy-Codex.command) a potvrďte účet ve svém prohlížeči. Po přihlášení spusťte socket a nastavte webové službě `PENB_OWNER_CODEX_SOCKET=/run/penb-owner-codex.sock`.
+
+Pracovník pouští nejvýše jeden proces `codex exec` současně a standardně 100 spuštění za kalendářní měsíc (UTC). Počítá také neúspěšné pokusy. Jedna extrakce dokumentu může vyžadovat více spuštění, každé může mít jinou spotřebu. Limit lze změnit ve službě pomocí `PENB_OWNER_MONTHLY_CALLS`. Pro okamžité pozastavení osobního konektoru zastavte socket i aktivní instance služby. Odcizené přihlášení lze použít mimo server. Případné automatické nákupy kreditů spravuje vlastník v nastavení OpenAI.
 
 ### Zpracování s pluginem PENBMaster
 

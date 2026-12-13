@@ -22,7 +22,7 @@ Po přihlášení si můžete projít hotový **Bytový dům A**. Ukázka obsahu
 ./penb-master/start.sh
 ```
 
-Aplikace poběží na [127.0.0.1:8788](http://127.0.0.1:8788). Pro místní rozbor s AI potřebujete také přihlášený Codex CLI. Sdílený vstupní dotazník pro zákazníka je zatím dostupný na testovacím webu.
+Aplikace poběží na [127.0.0.1:8788](http://127.0.0.1:8788). Pro místní rozbor s AI potřebujete také přihlášený Codex CLI. Zákaznické odkazy pro sdílený dotazník obsluhuje hostovaný portál. Jeho pilot povoluje jeden nový AI projekt na účet za měsíc.
 
 ## Dokumentace a zdrojový kód
 

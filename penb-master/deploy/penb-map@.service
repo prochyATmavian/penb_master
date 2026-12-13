@@ -1,0 +1,22 @@
+[Unit]
+Description=Single public ČÚZK map lookup
+
+[Service]
+DynamicUser=yes
+WorkingDirectory=/opt/penb/current
+ExecStart=/opt/penb/venv/bin/python -m studio.map_worker
+Environment=PYTHONDONTWRITEBYTECODE=1 OPENBLAS_NUM_THREADS=1
+StandardInput=socket
+StandardOutput=inherit
+StandardError=journal
+RuntimeMaxSec=110
+MemoryMax=850M
+TasksMax=24
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectHome=yes
+ProtectSystem=strict
+InaccessiblePaths=-/var/lib/penb -/etc/penb-gateway
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX

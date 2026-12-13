@@ -136,10 +136,12 @@ class Registration(Credentials):
 
 @router.get("/auth/session")
 def session(request: Request):
-    from . import codex_mcp
+    from . import codex_mcp, owner_codex
 
     out = {"hosted": True, "user": info(request.state.account)}
-    if codex_mcp.enabled_for(request.state.account):
+    if owner_codex.enabled(request.state.account):
+        out["owner_codex"] = True
+    elif codex_mcp.enabled_for(request.state.account):
         out["codex_plugin"] = True
     return out
 

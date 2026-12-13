@@ -9,6 +9,10 @@ engine = Path(os.environ.get("REBUILD_ROOT", app.parent)).resolve()
 vendor = Path(os.environ.get("PENB_WEB_VENDOR", engine / "web/vendor"))
 files = {
     "Dockerfile": app / "deploy/Dockerfile",
+    "penb-codex.socket": app / "deploy/penb-codex.socket",
+    "penb-codex@.service": app / "deploy/penb-codex@.service",
+    "penb-map.socket": app / "deploy/penb-map.socket",
+    "penb-map@.service": app / "deploy/penb-map@.service",
     "penb-master.service": app / "deploy/penb-master.service",
     "requirements.txt": engine / "requirements.txt",
     "scripts/fetch_cuzk_context.py": engine / "scripts/fetch_cuzk_context.py",

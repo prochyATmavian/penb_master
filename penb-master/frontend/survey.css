@@ -1,0 +1,54 @@
+.public-survey { width:min(680px,100%); margin:auto; padding:clamp(16px,5vw,48px) 20px; }
+.public-survey>.brand { margin:0 0 32px; }
+.survey-panel { padding:18px 22px; background:var(--surface,#fff); border:1px solid var(--line,#d6dfec); border-radius:8px; margin:16px 0; }
+.survey-panel h3 { margin:0; font-size:1.04rem; }
+.survey-panel p,.survey-form>p { margin:8px 0 14px; }
+.survey-form { max-width:760px; }
+.survey-form fieldset { border:0; padding:0; margin:0; min-width:0; }
+.survey-row { margin:18px 0 25px; }
+.survey-row>label,.survey-share label { display:block; font-weight:600; }
+.survey-row>textarea,.survey-share input { display:block; width:100%; margin:8px 0; }
+.survey-row>textarea:disabled {background:#f1f3f5;}
+.survey-options { display:flex; flex-wrap:wrap; gap:10px 20px; align-items:center; }
+.survey-options label {display:inline-flex; gap:5px; align-items:center;}
+.survey-options input[type=checkbox] {width:1rem;height:1rem;}
+.survey-share { max-width:720px; margin:16px 0; }
+.voice-control { display:inline-flex; flex-direction:column; align-items:start; }
+.survey-row small,.voice-control small { display:block; color:var(--muted); font-weight:400; }
+.map-review { margin:14px 0; }
+.map-review img { display:block; max-width:100%; width:420px; }
+
+.survey-form .survey-question { padding:0 0 20px; margin:24px 0 0; border-bottom:1px solid var(--line,#d6dfec); }
+.survey-question legend { padding:0; font-weight:600; line-height:1.45; }
+.survey-question textarea { display:block; width:100%; margin:4px 0 8px; }
+.survey-pickers { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr)); gap:12px 18px; margin-top:12px; }
+.survey-pickers label,.survey-detail,.survey-meta { display:block; font-size:.875rem; }
+.survey-detail { margin-top:12px; }
+.survey-pickers select { width:100%; margin-top:4px; }
+.survey-attachments { margin:6px 0; }
+.survey-attachments .survey-upload { display:inline-block; position:relative; color:var(--blue,#1954a3); text-decoration:underline; text-underline-offset:3px; cursor:pointer; padding:4px 0; }
+.survey-upload:focus-within { outline:2px solid currentColor; outline-offset:3px; }
+.survey-upload input { position:absolute; inset:0; width:100%; opacity:0; cursor:pointer; }
+.survey-attachments ul { padding:0; margin:.25rem 0; list-style:none; }
+.survey-attachments li { display:flex; flex-wrap:wrap; align-items:baseline; gap:.3rem .8rem; }
+.survey-attachments .filename { overflow-wrap:anywhere; text-align:left; }
+.survey-actions { border-top:1px solid var(--line,#d6dfec); padding-top:12px; }
+.survey-actions [role=status] { display:block; margin-top:.5rem; }
+.survey-merge { padding:12px; background:#eef4fd; border-left:3px solid #335c95; margin:10px 0; }
+.survey-merge p { white-space:pre-wrap; overflow-wrap:anywhere; }
+.survey-form .building-docs { margin:20px 0; padding:0 0 16px; border-bottom:1px solid var(--line,#d6dfec); }
+.building-docs legend { font-weight:650; font-size:1.07rem; padding:0; }
+.building-docs>p { margin:6px 0 12px; }
+.building-docs small { display:block; font-size:.8rem; color:var(--muted,#45566b); margin-top:5px; }
+.building-upload { display:flex; flex-wrap:wrap; align-items:baseline; gap:4px 10px; padding:14px; border:1px dashed #829cb9; border-radius:6px; cursor:pointer; position:relative; }
+.building-upload strong { color:var(--blue,#1954a3); }
+.building-upload.over,.building-upload:focus-within { outline:2px solid #32639c; background:#f3f7fc; }
+.building-upload input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+.building-files { list-style:none; margin:9px 0; padding:0; }
+.building-files li { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto; gap:6px 12px; align-items:center; padding:7px 0; border-bottom:1px solid var(--line,#d6dfec); }
+.building-files .filename { text-align:left; overflow-wrap:anywhere; }
+.building-files select { max-width:100%; width:100%; }
+@media (max-width:560px) {
+  .building-files li { grid-template-columns:minmax(0,1fr) auto; }
+  .building-files .filename { grid-column:1 / -1; }
+}

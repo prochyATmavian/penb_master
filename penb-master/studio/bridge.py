@@ -64,8 +64,15 @@ def manage(pid: str, action: str, request: Request):
             raise HTTPException(404)
         if online(pid):
             raise HTTPException(409, "Codex už je připojený.")
+        return pairing(pid, user)
+
+
+def pairing(pid, user, *, owner_runner=False):
+    with cv:
         code = secrets.token_hex(7).upper()
-        links[pid] = dict(code=digest(code), sid=user["token"], until=time.time()+300, expires=user["expires"])
+        links[pid] = dict(code=digest(code), sid=user["token"], until=time.time()+300,
+                          expires=user["expires"], owner_runner=owner_runner)
+        cv.notify_all()
         return dict(code=code[:7]+"-"+code[7:], expires=300)
 
 
@@ -122,7 +129,8 @@ def finish(request: Request, body: dict):
         task = tasks.get(str(body.get("id")))
         if not task or not task.get("taken") or task["link"] is not link or task["done"]:
             raise HTTPException(409, "Úloha již není aktivní.")
-        task.update(done=True, answer=body.get("answer"), error=bool(body.get("failed")))
+        task.update(done=True, answer=body.get("answer"), error=bool(body.get("failed")),
+                    monthly_limit=body.get("reason") == "monthly_limit")
         cv.notify_all()
         return {"ok": True}
 
@@ -204,6 +212,8 @@ def transform(job, prompt, schema, images, sources):
                 cv.wait(2)
             if store.get_job(job["id"]).get("cancel_requested"):
                 raise ValueError("Zpracování bylo zastaveno.")
+        if task["error"] and task.get("monthly_limit"):
+            raise ValueError("Serverový Codex dosáhl měsíčního limitu spuštění. Pokračovat můžete příští měsíc.")
         if task["error"]:
             raise ValueError("Codex nedokončil úlohu. Zkontrolujte hlášení v okně konektoru.")
         try:

@@ -7,14 +7,16 @@
     <title>PENB master</title>
     <link rel="icon" href="/assets/favicon.svg" />
     <link rel="stylesheet" href="/style.css?v=17" />
+    <link rel="stylesheet" href="/survey.css?v=3" />
     <script type="importmap">
       { "imports": { "vue": "/engine-ui/vue.js" } }
     </script>
-    <script type="module" src="/main.js?v=25"></script>
+    <script type="module" src="/main.js?v=29"></script>
   </head>
   <body>
     <div id="app" v-cloak>
-      <div v-if="!sessionReady" class="entry-wait" role="status">
+      <main v-if="inviteToken" class="public-survey"><div class="brand">PENB <b>master</b></div><intake-form :token="inviteToken"></intake-form></main>
+      <div v-else-if="!sessionReady" class="entry-wait" role="status">
         <p v-if="error">{{error}} <button class="link" @click="startSession">Zkusit znovu</button></p>
         <span v-else>Načítám PENB master…</span>
       </div>
@@ -116,6 +118,7 @@
           <section v-else-if="picking" class="project-home">
             <button class="link return-projects" @click="goHome"><ui-icon name="back"></ui-icon>Moje projekty</button>
             <h1 id="project-title">{{doc.name}}</h1>
+            <intake-panel v-if="editable" :key="doc.id" :doc="doc" @saved="refresh"></intake-panel>
             <p class="pick-intro">Jak chcete zadat budovu?</p>
             <div class="pick-grid">
               <button class="panel choose-mode" :disabled="busy" @click="pickMode('ai')">
@@ -156,6 +159,7 @@
               </li>
             </ol>
           </section>
+          <intake-panel v-if="editable" :key="doc.id" :doc="doc" @saved="refresh"></intake-panel>
           <div class="workspace">
             <specialist v-if="editor&&!manualResult" :key="doc.id+editor.own+editor.detailed" :model="editor" :busy="busy" :dirty="manualDirty" :error="manualError"
               :inspection="inspection" :inspecting="inspecting" :source-link="sourceLink" @inspect="inspectInputs" @back="closeInspection"
@@ -177,12 +181,17 @@
                 </a>
               </div>
               <template v-if="!editor">
+              <p v-if="editable && aiQuota" class="pick-hint" role="status">
+                <template v-if="aiQuota.included">V tomto projektu můžete pokračovat bez čerpání dalšího měsíčního místa.</template>
+                <template v-else-if="quotaBlocked">Měsíční limit je vyčerpaný. Další AI projekt můžete začít {{new Date(aiQuota.resets_at).toLocaleString('cs-CZ',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}}.</template>
+                <template v-else>Tento měsíc můžete zahájit jeden AI projekt. Limit se započítá spuštěním rozboru.</template>
+              </p>
               <div v-if="failed && (!cancelled || job?.error || job?.issues?.length || !editable)" class="notice" role="alert">
                 <strong>{{job?.error||'Zpracování bylo zastaveno.'}}</strong>
                 <ul v-if="job?.issues?.length"><li v-for="issue in job.issues">{{issue}}</li></ul>
                 <button v-if="['calculate_failed','working_calculate_failed'].includes(phase)" class="secondary" @click="act('calculate')" :disabled="busy">Opakovat výpočet</button>
               </div>
-              <div v-if="hosted && !codexPlugin && !editor && (editable || phase==='questions' || phase==='prepare_failed')" class="connect-panel">
+              <div v-if="hosted && !ownerCodex && !codexPlugin && !editor && (editable || phase==='questions' || phase==='prepare_failed')" class="connect-panel">
                 <div><strong>{{connected?'Codex je připojený':'Codex na vašem počítači'}}</strong>
                   <small>{{connected?'Během zpracování ponechte konektor spuštěný.':'Pro rozbor připojte svůj přihlášený Codex. Podklady můžete nahrát už teď.'}}</small>
                 </div>
@@ -271,6 +280,7 @@
                       <span class="tile-copy">
                         <strong>{{row.file.filename}}</strong>
                         <small>{{size(row.file.bytes)}}<template v-if="row.pages"> · {{row.pages}}</template><template v-else-if="row.file.pages>1"> · {{row.file.pages}} str.</template></small>
+                        <small v-if="row.file.studio_intake_topics?.length" class="file-note">Dotazník · {{row.file.studio_intake_topics.join(', ')}}</small>
                         <small v-if="row.file.note" class="file-note">{{row.file.note}}</small>
                       </span>
                       <span v-if="row.label" class="file-status" :class="row.state">
@@ -283,7 +293,7 @@
                 <div v-else class="empty-search" role="status">Takový soubor tu není. <button class="link" @click="fileSearch=''">Vymazat hledání</button></div>
               </details>
               <div v-if="editable" class="intake-actions" :class="{actions:!originals.length}">
-                <small><ui-icon name="info"></ui-icon>Rozbor podkladů využívá Codex přes OpenAI.</small>
+                <small><ui-icon name="info"></ui-icon>{{ownerCodex ? 'Rozbor poběží v serverovém Codexu správce.' : 'Rozbor podkladů využívá Codex přes OpenAI.'}}</small>
                 <button v-if="!originals.length" class="primary" :disabled="!uploadEnabled" @click="act('analyze')">
                   {{codexPlugin?'Zpracovat v Codexu':'Zpracovat podklady'}}<ui-icon name="arrow"></ui-icon>
                 </button>
@@ -308,8 +318,21 @@
                   </div>
                   <button class="secondary" :disabled="busy" @click="switchMode(true)">Doplnit ručně</button>
                 </div>
+                <details class="map-review"><summary>Ověření výkresů a mapy ČÚZK</summary>
+                  <p v-if="mapContext?.message">{{mapContext.message}}</p>
+                  <template v-if="mapContext?.building"><p>{{mapContext.address}} · {{mapContext.building}}</p>
+                    <img :src="'data:image/png;base64,'+mapContext.map_png" alt="Obrys posuzované budovy a okolních staveb. Sever je nahoře.">
+                    <small>{{mapContext.attribution}} · {{mapContext.fetched_at?.slice(0,10)}}</small>
+                    <p v-if="mapContext.registration">Natočení výkresu {{mapContext.registration.angle}}° · {{mapContext.registration.method==='edges'?'dvě kótované fasády':'překryv '+Math.round(mapContext.registration.overlap*100)+' %'}}{{mapContext.registration.conflict?' · rozpor se severkou':''}}.</p>
+                    <details><summary>Okolní stínění podle fasád</summary><p>{{mapContext.limitations}}</p>
+                    <p v-for="f in mapContext.facades" :key="f.edge">Fasáda {{f.edge}} · {{f.azimuth_deg}}° · délka {{f.length_m}} m<span v-if="f.profile.length"> · nejvyšší překážka z výšky 1,5 m: {{Math.max(...f.profile.map(r=>r.horizon_deg[0]))}}° nad obzorem</span><span v-if="f.direct_sun"> · přímé sluneční záření ve výškách 1,5 / 4,5 / 7,5 m: {{f.direct_sun.shaded_kwh_m2_year.join(' / ')}} kWh/m² za rok</span></p><small>Modelový klimatický rok MPO. Přímá složka na venkovní straně svislé fasády.</small></details>
+                  </template>
+                  <p v-else-if="!mapContext?.message">Společná kontrola porovná půdorysy, řez a dostupnou adresu s mapou.</p>
+                  <button class="secondary" :disabled="busy||!aiReady" @click="act('review')">Znovu ověřit podklady</button>
+                </details>
+                <div v-if="form.can_undo" class="survey-options"><button class="link" :disabled="busy" @click="undoAnswer">Vrátit poslední změnu</button></div>
                 <details v-if="form.known.length" class="known">
-                  <summary>Převzaté a vyplněné údaje ({{form.known.length}})</summary>
+                  <summary>Zkontrolovat nebo změnit uložené údaje ({{form.known.length}})</summary>
                   <article v-for="k in form.known" :key="k.key">
                     <strong>{{k.label}}</strong>
                     <p>{{pretty(k,k.value)}}</p>
@@ -325,7 +348,7 @@
                           v-if="k.choices"
                           :aria-label="k.label"
                           :value="value(k)"
-                          @change="drafts[k.key]=$event.target.value"
+                          @change="drafts[k.key]=$event.target.value; saveAnswer(k)" :disabled="busy"
                         >
                           <option v-for="(label,code) in k.choices" :value="code">{{label}}</option>
                         </select>
@@ -347,7 +370,8 @@
                           @input="drafts[k.key]=$event.target.value"
                           required
                         />
-                        <pick :spec="answerCatalogue(k)" :disabled="busy" label="Katalog"></pick>
+                        <voice-input v-if="k.kind==='text'" :disabled="busy" @words="drafts[k.key]=[value(k),$event].filter(Boolean).join(' ').slice(0,12000)"></voice-input>
+                      <pick :spec="answerCatalogue(k)" :disabled="busy" label="Katalog"></pick>
                         <button class="secondary" :disabled="busy||!dirty(k)">Uložit změnu</button>
                       </form>
                     </details>
@@ -357,10 +381,11 @@
                   <summary><span>{{name}}</span><small>{{qs.length}} k doplnění</small><ui-icon name="chevron" class="expand-icon"></ui-icon></summary>
                   <form v-for="q in qs" :key="q.key" @submit.prevent="saveAnswer(q)" class="qrow">
                     <label :for="q.key">
-                      {{q.label}}
+                      {{q.gap||q.label}}
                       <small v-if="q.unit">({{q.unit}})</small>
                     </label>
-                    <p v-if="q.hint" class="qh">{{q.hint}}</p>
+                    <details v-if="q.basis" open><summary>Z podkladů již víme</summary><p>{{q.basis}}</p></details>
+                    <p v-else-if="q.hint" class="qh">{{q.hint}}</p>
                     <details v-if="q.observations.length">
                       <summary>Údaje k ověření · {{q.observations.length}}</summary>
                       <article v-for="o in q.observations">
@@ -405,6 +430,7 @@
                         @input="drafts[q.key]=$event.target.value"
                         required
                       />
+                      <voice-input v-if="q.kind==='text'" :disabled="busy" @words="drafts[q.key]=[value(q),$event].filter(Boolean).join(' ').slice(0,12000)"></voice-input>
                       <pick :spec="answerCatalogue(q)" :disabled="busy" label="Katalog"></pick>
                       <button class="secondary" :disabled="busy||!dirty(q)">Uložit</button>
                     </div>

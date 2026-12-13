@@ -1,4 +1,5 @@
 import { createApp, markRaw } from "vue";
+import { IntakeForm, IntakePanel, VoiceInput } from "./intake.js?v=3";
 import { DemoProject } from "./demo.js?v=1";
 import { ResultOverview } from "./results.js?v=1";
 import { Specialist } from "./specialist.js?v=14";
@@ -17,7 +18,7 @@ const collections = {
 };
 function category(file) {
   if (["sketchup", "ifc"].includes(file.kind)) return "models";
-  if (file.kind === "floorplan" || file.studio_role === "section") return "plans";
+  if (file.kind === "floorplan" || ["floorplan","section"].includes(file.studio_role)) return "plans";
   if (file.kind === "photo" || file.studio_role === "photo") return "photos";
   if (file.studio_role === "description") return "notes";
   return /\.(jpe?g|png|heic|heif|webp)$/i.test(file.filename) ? "images" : "documents";
@@ -73,7 +74,7 @@ async function api(path, body) {
 }
 createApp({
   provide(){return {openCatalogue:spec=>this.$refs.catalogue.show(spec)};},
-  components: {
+  components: {IntakeForm, IntakePanel, VoiceInput,
     Pick, Catalogue, DemoProject, ResultOverview,
     Specialist,
   },
@@ -102,9 +103,10 @@ createApp({
     manualSaved: false,
     manualError: "",
     manualTimer: null,
+    inviteToken: location.hash.startsWith("#dotaznik=") ? location.hash.slice("#dotaznik=".length) : "",
     hosted:false, sessionReady:false, user:null, accessPage:"login", person:"", loginName:"", pass:"",
     authError:"", reveal:false, notices:[], inboxTimer:null, panelError:"", picking:false,
-    codexPlugin:false, connected:false, pairCode:"", desktopTimer:null, copied:false,
+    aiQuota:null, ownerCodex:false, codexPlugin:false, connected:false, pairCode:"", desktopTimer:null, copied:false,
     catalog: null,
     modal: "",
     error: "",
@@ -115,6 +117,7 @@ createApp({
     newName: "",
     projectList: [],
     form: null,
+    mapContext: null,
     drafts: {},
     dictating: false,
     speech: !!Speech,
@@ -138,7 +141,7 @@ createApp({
     registering(){return this.accessPage==="register";},
     waiting(){return this.notices.filter(n=>n.status==="pending");},
     decided(){return this.notices.filter(n=>n.status!=="pending");},
-    aiReady(){return this.hosted?(this.codexPlugin||this.connected):!!this.catalog?.codex;},
+    aiReady(){return this.hosted?(this.ownerCodex||this.codexPlugin||this.connected):!!this.catalog?.codex;},
     output() {
       return this.editor ? (this.manualResult ? this.editor.output : null) : this.aiOutput;
     },
@@ -264,8 +267,9 @@ createApp({
       return this.layout === "grid" && !this.collection && !this.fileSearch.trim() && this.fileCollections.length > 1;
     },
     uploadEnabled() {
-      return this.aiReady && !this.busy && !this.dictating && (!!this.originals.length || !!this.description.trim());
+      return !this.quotaBlocked && this.aiReady && !this.busy && !this.dictating && (!!this.originals.length || !!this.description.trim());
     },
+    quotaBlocked() { return this.aiQuota && !this.aiQuota.remaining && !this.aiQuota.included; },
     emptyQuestions() {
       return this.form?.questions.filter((q) => String(this.value(q)).trim() === "").length ?? 0;
     },
@@ -305,6 +309,7 @@ createApp({
     },
   },
   async mounted() {
+    if (this.inviteToken) return;
     window.addEventListener("beforeunload", this.protectDraft);
     if (sessionChanges) sessionChanges.onmessage = () => {
       if (this.hosted && this.user) location.replace("/");
@@ -326,6 +331,7 @@ createApp({
       try {
         const session = await api("/auth/session");
         this.hosted = session.hosted;
+        this.ownerCodex = !!session.owner_codex;
         this.codexPlugin = !!session.codex_plugin;
         this.user = session.user;
         this.sessionReady = true;
@@ -421,7 +427,7 @@ createApp({
       catch {this.panelError="Označte a zkopírujte kód ručně.";}
     },
     async checkDesktop() {
-      if(!this.hosted||this.codexPlugin||!this.doc||this.editor||this.picking)return;
+      if(!this.hosted||this.ownerCodex||this.codexPlugin||!this.doc||this.editor||this.picking)return;
       const id=this.doc.id;
       try {
         const result=await api(this.path("desktop"));
@@ -641,6 +647,7 @@ createApp({
         if (seq !== this.sequence || id !== this.doc?.id) return;
         const changed = this.phase !== d.phase;
         this.doc = d.doc;
+        this.aiQuota = d.ai_quota || null;
         this.phase = d.phase;
 
         this.job = d.job;
@@ -649,6 +656,7 @@ createApp({
         this.manualSaved = !!d.manual_saved;
         this.remaining = d.remaining;
         this.form = d.form || null;
+        this.mapContext = d.map || null;
         this.workingAvailable = !!d.working_available;
         if (changed) {
           this.drafts = {};
@@ -695,7 +703,7 @@ createApp({
       this.demo = null;
       const wanted = mode || this.projectMode(id);
       this.picking=wanted==="pick";
-      this.connected=false; this.pairCode=""; this.panelError="";
+      this.aiQuota=null; this.connected=false; this.pairCode=""; this.panelError="";
       clearInterval(this.desktopTimer);
       this.loading = true;
       this.recognition?.stop();
@@ -720,7 +728,7 @@ createApp({
       this.$refs.dialog?.close();
       await this.refresh();
       this.loading = false;
-      if(this.hosted&&!this.codexPlugin)this.desktopTimer=setInterval(this.checkDesktop,4000);
+      if(this.hosted&&!this.ownerCodex&&!this.codexPlugin)this.desktopTimer=setInterval(this.checkDesktop,4000);
       if (this.error)return;
       if(this.picking||(!mode&&!localStorage.getItem("penb-mode-"+id)&&!this.originals.length&&this.phase==="upload"&&!this.projectList.find(p=>p.id===id)?.manual_status)){
         this.picking=true;
@@ -843,11 +851,14 @@ createApp({
       }
     },
     async act(action) {
+      if (action === "analyze" && this.doc.intake_saved_at && !window.confirm(
+        "Dotazník je rozpracovaný. Spuštěním rozboru se vyplňování uzavře a neodevzdané odpovědi se nepoužijí. Spustit rozbor?"
+      )) return;
       await this.work(async () => {
         if (action === "analyze" && this.description.trim()) await this.persistNote();
-        if (["prepare", "working-prepare"].includes(action) && this.pending) {
+        if (["review", "prepare", "working-prepare"].includes(action) && this.pending) {
           await this.persistAnswers();
-          if (this.remaining || this.pending) return;
+          if ((action!=="review" && this.remaining) || this.pending) return;
         }
         const result = await api(this.path(action), { revision: this.doc.revision, token: this.form?.token });
         if (result.codex_url?.startsWith("codex://new?prompt=")) location.assign(result.codex_url);
@@ -875,7 +886,10 @@ createApp({
       const state = await api(this.path("answers"), {
         revision: this.doc.revision,
         token: this.form.token,
-        values: submitted,
+        values: Object.fromEntries(Object.entries(submitted).map(([k,v])=>{
+          const row=this.form.questions.find(q=>q.key===k);
+          return [k,row?.basis && v && !String(v).includes(row.basis) ? row.basis+"\nDoplnění specialisty: "+v : v];
+        })),
       });
       this.form = state.form;
       this.remaining = state.remaining;
@@ -884,6 +898,12 @@ createApp({
       for (const key of Object.keys(this.drafts)) {
         if (!active.has(key) || this.drafts[key] === submitted[key]) delete this.drafts[key];
       }
+    },
+    async undoAnswer() {
+      await this.work(async () => {
+        const s = await api(this.path("undo-answer"), {revision:this.doc.revision, token:this.form.token});
+        this.form=s.form; this.remaining=s.remaining; this.workingAvailable=!!s.working_available;
+      });
     },
     async saveAnswer(q) {
       await this.work(() => this.persistAnswers(q));

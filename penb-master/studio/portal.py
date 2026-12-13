@@ -5,7 +5,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import Headers
 from starlette.responses import JSONResponse
 
-from . import accounts, bridge, codex_mcp, codex_oauth, private_server, server
+from . import accounts, intake, bridge, codex_mcp, codex_oauth, private_server, server
 from .engine import store
 
 extra = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
@@ -23,9 +23,9 @@ MCP_POST = {"/mcp": "application/json", "/register": "application/json",
             "/token": "application/x-www-form-urlencoded", "/revoke": "application/x-www-form-urlencoded"}
 CONSENT = "/codex/confirm"
 DESKTOP = {"/desktop/" + key for key in ("pair", "next", "finish", "read", "close")}
-READ = re.compile(rf"/studio/projects/{UUID}(?:/(?:desktop|manual(?:/prepared)?|(?:manual/)?download/[a-z0-9_-]+\.(?:pdf|json|xml|zip)))?"
+READ = re.compile(rf"/studio/projects/{UUID}(?:/(?:intake|desktop|manual(?:/prepared)?|(?:manual/)?download/[a-z0-9_-]+\.(?:pdf|json|xml|zip)))?"
                   rf"|/api/projects/{UUID}/assets/{UUID}(?:/thumbnail)?|/studio/(?:catalog|manual-schema|projects|demo/(?:(?:project|vstupy|vypocet)\.json|penb\.pdf))")
-WRITE = re.compile(rf"/studio/projects(?:/{UUID}/(?:files|note|analyze|prepare|working-prepare|facade-prepare|calculate|stop|answers?|manual|desktop/(?:connect|disconnect)))?")
+WRITE = re.compile(rf"/studio/projects(?:/{UUID}/(?:intake(?:/link|/revoke|/file)?|files|note|analyze|prepare|working-prepare|facade-prepare|calculate|stop|review|undo-answer|answers?|manual|desktop/(?:connect|disconnect)))?")
 
 
 def authorized(request, pid):
@@ -56,6 +56,7 @@ async def app(scope, receive, send):
     method, path = scope["method"], scope["path"]
     hosts = h.getlist("host")
     origins = h.getlist("origin")
+    customer = path in {"/intake/open", "/intake/submit", "/intake/file"} and method == "POST"
     desktop = path in DESKTOP
     mcp = path in MCP_READ or path in MCP_POST
     oauth_navigation = path in {"/authorize", CONSENT} and method in ("GET", "HEAD")
@@ -73,13 +74,13 @@ async def app(scope, receive, send):
         denied = 405
     elif mcp and path not in (MCP_POST if method == "POST" else MCP_READ):
         denied = 405
-    elif not static and not desktop and not mcp and not path.startswith("/auth/") and not (
+    elif not customer and not static and not desktop and not mcp and not path.startswith("/auth/") and not (
             WRITE if method == "POST" else READ).fullmatch(path):
         denied = 404
     elif method == "POST":
-        uploading = bool(project and path.endswith("/files"))
-        maximum = (220 * 1024**2 if uploading else 8192
-                   if path.startswith("/auth/") or (mcp and path != "/mcp") else 8 * 1024**2)
+        uploading = path == "/intake/submit" or bool(project and path.endswith(("/files", "/intake")))
+        maximum = (intake.MAX_BODY if path.endswith(("/intake", "/intake/submit")) else 220 * 1024**2 if uploading else 8192
+                   if path == "/intake/file" or path.startswith("/auth/") or (mcp and path != "/mcp") else 8 * 1024**2)
         lengths = h.getlist("content-length")
         if not (desktop or mcp or origins):
             denied = 403
@@ -90,7 +91,13 @@ async def app(scope, receive, send):
         elif h.get("content-type", "").split(";")[0].strip().lower() != (
                 "multipart/form-data" if uploading else MCP_POST.get(path, "application/json")):
             denied = 415
-    if not denied and not static and not desktop and not mcp:
+    if not denied and customer:
+        try:
+            await run_in_threadpool(accounts.limit, request, "intake", 60, 300)
+            await run_in_threadpool(intake.recipient, request)
+        except HTTPException as error:
+            denied = error.status_code
+    if not denied and not customer and not static and not desktop and not mcp:
         code = await run_in_threadpool(authorized, request, project[1] if project else None)
         if path not in PUBLIC:
             denied = code
