@@ -197,7 +197,7 @@ export const WelcomeGuide = {
     },
   },
   template: `
-    <dialog ref="dialog" class="guide" aria-label="Průvodce s PENBáčkem" @cancel.self.prevent="finish()">
+    <dialog ref="dialog" class="guide" aria-label="Průvodce s PENBáčkem" closedby="none" @cancel.self.prevent>
       <header class="guide-top" :inert="target==='report'">
         <span class="brand">PENB <b>master</b></span>
         <span>Průvodce · {{index+1}} z {{lessons.length}}</span>

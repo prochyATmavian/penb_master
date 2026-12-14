@@ -1,6 +1,6 @@
 import { DocumentPicker } from "./upload.js?v=3";
 import { windowFetch, windowLink, newWindowSession } from "./session.js?v=2";
-import { WelcomeGuide } from "./guide.js?v=9";
+import { WelcomeGuide } from "./guide.js?v=10";
 import { ReportIssue, ResultFeedback, FeedbackBoard, recordIssue } from "./pilot.js?v=5";
 import { createApp, markRaw } from "vue";
 import { IntakeForm, IntakePanel, VoiceInput } from "./intake.js?v=6";
