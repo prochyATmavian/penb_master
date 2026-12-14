@@ -179,3 +179,32 @@ def test_practice_reuses_forms_without_project(client):
     assert c.post(path, json={}).status_code == 404
     auth(c)
     assert c.get(ROOT).json() == []
+
+
+def test_result_feedback_optional_notes_and_access(client):
+    c = client
+
+    def send(**notes):
+        fields = dict(kind="review", page="Výsledek PENB", version="2026.12.14", **notes)
+        return c.post("/auth/feedback", files={k:(None,v) for k,v in fields.items()})
+
+    assert send(rating="yes").status_code == 401
+    demo(c)
+    assert send().status_code == 422
+    assert send(rating="invalid").status_code == 422
+    assert send(rating="yes").status_code == 201
+    assert c.get("/auth/feedback").status_code == 401
+    c.post("/auth/logout",json={}).raise_for_status()
+    c.post("/auth/register",json=dict(USER,privacy=NOTICE,name="Tester")).raise_for_status()
+    auth(c)
+    uid = c.get("/auth/notifications").json()[0]["id"]
+    c.post(f"/auth/notifications/{uid}/approve",json={}).raise_for_status()
+    auth(c,USER)
+    assert send(rating="partly", description="Plochy", workflow="Méně klikání").status_code == 201
+    assert c.get("/auth/feedback").status_code == 403
+    auth(c)
+    real, sample = c.get("/auth/feedback").json()
+    assert (real["kind"],real["rating"],real["description"],real["workflow"]) == (
+        "review", "partly", "Plochy", "Méně klikání")
+    assert sample["rating"] == "yes" and sample["login"] is None
+    assert c.get("/auth/feedback/count").json() == {"new": 2}

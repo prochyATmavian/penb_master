@@ -12,10 +12,13 @@ export function newWindowSession() {
 if (!/^[a-f0-9]{32}$/.test(slot)) newWindowSession();
 
 export function windowFetch(path, options = {}) {
-  if (options.credentials === "omit") return fetch(path, options);
+  // Safari sends Origin: null for same-origin POSTs under the page's no-referrer
+  // policy. Supply just the site root, never the project URL or a questionnaire link.
+  const source = options.method === "POST"
+    ? {referrerPolicy:"same-origin", referrer:location.origin + "/"} : {};
   const headers = new Headers(options.headers);
-  headers.set("X-Penb-Window", slot);
-  return fetch(path, {...options, headers, mode:"same-origin"});
+  if (options.credentials !== "omit") headers.set("X-Penb-Window", slot);
+  return fetch(path, {...options, ...source, headers, mode:"same-origin"});
 }
 
 // Browsers can't attach custom headers to native downloads and image elements.

@@ -23,6 +23,9 @@ def init(db):
             id INTEGER PRIMARY KEY, uid INTEGER, created TEXT NOT NULL, kind TEXT NOT NULL,
             description TEXT NOT NULL, page TEXT NOT NULL, version TEXT NOT NULL,
             diagnostics TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new', image BLOB);
+        CREATE TABLE IF NOT EXISTS feedback_reviews(
+            feedback_id INTEGER PRIMARY KEY REFERENCES feedback(id) ON DELETE CASCADE,
+            rating TEXT NOT NULL, workflow TEXT NOT NULL);
         CREATE INDEX IF NOT EXISTS feedback_status ON feedback(status, id);
     """)
 
@@ -49,12 +52,20 @@ def screenshot(upload):
 
 
 @router.post("/auth/feedback", status_code=201)
-def submit(request: Request, kind: Literal["bug", "idea"] = Form(), description: str = Form(max_length=4000),
+def submit(request: Request, kind: Literal["bug", "idea", "review"] = Form(),
+           description: str = Form(default="", max_length=4000),
+           rating: Literal["yes", "partly", "no", "unsure"] | None = Form(default=None),
+           workflow: str = Form(default="", max_length=2000),
            page: str = Form(max_length=80), version: str = Form(pattern=r"^[0-9.-]{1,24}$"),
            diagnostics: str = Form(default="[]", max_length=1000), image: UploadFile | None = File(default=None)):
     accounts.limit(request, "feedback", 10, 3600)
     user = request.state.account
-    if not description.strip() or not page.strip():
+    if kind == "review":
+        if not rating or image:
+            raise HTTPException(422, "Vyberte hodnocení průkazu bez přílohy.")
+    elif rating or workflow or not description.strip():
+        raise HTTPException(422, "Doplňte prosím popis chyby nebo podnětu.")
+    if not page.strip():
         raise HTTPException(422, "Doplňte prosím popis.")
     try:
         errors = json.loads(diagnostics)
@@ -68,6 +79,9 @@ def submit(request: Request, kind: Literal["bug", "idea"] = Form(), description:
         row = db.execute("""INSERT INTO feedback(uid,created,kind,description,page,version,diagnostics,image)
                          VALUES(?,?,?,?,?,?,?,?)""",
                          (user["id"], store.now(), kind, description.strip(), page, version, json.dumps(errors), blob))
+        if kind == "review":
+            db.execute("INSERT INTO feedback_reviews(feedback_id,rating,workflow) VALUES(?,?,?)",
+                       (row.lastrowid, rating, workflow.strip()))
         return {"id": row.lastrowid}
 
 
@@ -76,8 +90,9 @@ def overview(request: Request, before: int | None = None):
     accounts.admin(request)
     with store.connect() as db:
         rows = db.execute("""SELECT f.id,f.created,f.kind,f.description,f.page,f.version,f.diagnostics,
-                          f.status, f.image IS NOT NULL AS has_image, a.name, a.login
+                          r.rating,r.workflow,f.status, f.image IS NOT NULL AS has_image, a.name, a.login
                           FROM feedback f LEFT JOIN accounts a ON a.id=f.uid
+                          LEFT JOIN feedback_reviews r ON r.feedback_id=f.id
                           WHERE (? IS NULL OR f.id<?) ORDER BY f.id DESC LIMIT 100""", (before, before))
         return [dict(row, diagnostics=json.loads(row["diagnostics"])) for row in rows]
 

@@ -1,10 +1,10 @@
-import { DocumentPicker } from "./upload.js";
-import { windowFetch, windowLink, newWindowSession } from "./session.js";
-import { WelcomeGuide } from "./guide.js?v=5";
-import { ReportIssue, FeedbackBoard, recordIssue } from "./pilot.js?v=2";
+import { DocumentPicker } from "./upload.js?v=2";
+import { windowFetch, windowLink, newWindowSession } from "./session.js?v=2";
+import { WelcomeGuide } from "./guide.js?v=6";
+import { ReportIssue, ResultFeedback, FeedbackBoard, recordIssue } from "./pilot.js?v=3";
 import { createApp, markRaw } from "vue";
-import { IntakeForm, IntakePanel, VoiceInput } from "./intake.js?v=4";
-import { DemoProject, ProjectHome, loadDemo } from "./demo.js?v=5";
+import { IntakeForm, IntakePanel, VoiceInput } from "./intake.js?v=5";
+import { DemoProject, ProjectHome, loadDemo } from "./demo.js?v=6";
 import { ResultOverview } from "./results.js?v=1";
 import { Specialist } from "./specialist.js?v=14";
 import { Catalogue, Pick, loadPresets, answerSpec } from "./catalogue.js?v=3";
@@ -49,7 +49,6 @@ async function catalogueScope(login) {
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(login));
   return Array.from(new Uint8Array(hash), x => x.toString(16).padStart(2, "0")).join("");
 }
-const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
 const formatter = new Intl.NumberFormat("cs-CZ", { maximumFractionDigits: 2 });
 async function api(path, body) {
   const options = { cache: "no-store" };
@@ -62,7 +61,11 @@ async function api(path, body) {
       options.body = JSON.stringify(body);
     }
   }
-  const r = await windowFetch(path, options);
+  const entering = ["/auth/login", "/auth/demo", "/auth/register"].includes(path);
+  const r = await windowFetch(path, options).catch(error => {
+    if (entering) throw Error("Server není dostupný. Zkontrolujte připojení a zkuste to znovu.");
+    throw error;
+  });
   if (!r.ok) {
     if (!path.startsWith("/auth/")) recordIssue("HTTP " + r.status + " " + (options.method || "GET"));
     if (r.status===401 && path!=="/auth/login") {
@@ -70,6 +73,14 @@ async function api(path, body) {
       throw Error("Přihlášení vypršelo.");
     }
     const d = await r.json().catch(() => ({}));
+    if (r.status === 403 && entering && (!d.detail || d.detail === "Požadavek není povolen.")) {
+      throw Error("Server nemohl ověřit, že formulář pochází z PENB masteru. Obnovte stránku a zkuste to znovu. Pokud problém trvá, otevřete penb.sunio.cz v novém panelu.");
+    }
+    if (entering && typeof d.detail !== "string") {
+      throw Error(r.status === 429 ? "Příliš mnoho pokusů. Zkuste to za pět minut."
+        : r.status === 422 ? "Zkontrolujte vyplněné údaje a zkuste to znovu."
+        : "Formulář se nepodařilo odeslat. Zkuste to prosím za chvíli.");
+    }
     throw Error(
       typeof d.detail === "string" ? d.detail : "Požadavek se nepodařilo dokončit (" + r.status + ").",
     );
@@ -78,7 +89,7 @@ async function api(path, body) {
 }
 createApp({
   provide(){return {portalApi:api, openCatalogue:spec=>this.$refs.catalogue.show(spec)};},
-  components: {DocumentPicker, WelcomeGuide, ReportIssue, FeedbackBoard, IntakeForm, IntakePanel, VoiceInput,
+  components: {DocumentPicker, WelcomeGuide, ReportIssue, ResultFeedback, FeedbackBoard, IntakeForm, IntakePanel, VoiceInput,
     Pick, Catalogue, ProjectHome, DemoProject, ResultOverview,
     Specialist,
   },
@@ -125,8 +136,6 @@ createApp({
     mapContext: null, checkingMap: false,
     drafts: {},
     dictating: false,
-    speech: !!Speech,
-    recognition: null,
     timer: null,
     sequence: 0,
     fileLabels: {
@@ -334,7 +343,6 @@ createApp({
     clearTimeout(this.timer);
     clearTimeout(this.manualTimer);
     window.removeEventListener("beforeunload", this.protectDraft);
-    this.recognition?.stop();
   },
   methods: {
     windowLink,
@@ -790,7 +798,6 @@ createApp({
       this.aiQuota=null; this.connected=false; this.pairCode=""; this.panelError="";
       clearInterval(this.desktopTimer);
       this.loading = true;
-      this.recognition?.stop();
       clearTimeout(this.timer);
       this.sequence++;
       this.drafts = {};
@@ -927,34 +934,6 @@ createApp({
         await this.persistNote();
         await this.refresh();
       });
-    },
-    dictate() {
-      if (this.dictating) {
-        this.recognition.stop();
-        return;
-      }
-      const r = new Speech();
-      r.lang = "cs-CZ";
-      r.continuous = true;
-      r.interimResults = false;
-      r.onresult = (e) => {
-        for (let i = e.resultIndex; i < e.results.length; i++)
-          if (e.results[i].isFinal)
-            this.description += (this.description ? " " : "") + e.results[i][0].transcript;
-      };
-      r.onend = () => {
-        this.dictating = false;
-      };
-      r.onerror = (e) => {
-        this.error = "Diktování se nepodařilo spustit (" + e.error + "). Popis můžete napsat.";
-      };
-      this.recognition = r;
-      try {
-        r.start();
-        this.dictating = true;
-      } catch (e) {
-        this.error = e.message;
-      }
     },
     async verifyAddress() {
       await this.work(async () => {

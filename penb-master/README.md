@@ -11,12 +11,13 @@ Po prvním stažení repozitáře připravte v jeho kořenovém adresáři závi
 ```sh
 ./setup.sh
 cd penb-master
+python3 deploy/prepare_voice.py
 ./start.sh
 ```
 
 Otevřete [PENB master](http://127.0.0.1:8788). Při dalším spuštění stačí v adresáři aplikace zavolat `./start.sh`. Aplikace načítá jádro z nadřazeného adresáře. V samostatné pracovní kopii podporuje i původní sousední složku `semestrální projekt`. Přesunuté jádro lze vybrat pomocí `REBUILD_ROOT`, interpret pomocí `PENB_PYTHON`, port pomocí `PENB_PORT` a úložiště pomocí `PENB_DATA`.
 
-Rozbor a převod vyžadují přihlášený Codex CLI a přístup ke službě OpenAI. Přihlášení lze zkontrolovat pomocí `codex login status`. Backend najde CLI v systému nebo v místní aplikaci ChatGPT. Model lze nastavit pomocí `PENB_CODEX_MODEL`. Nahrané soubory se nejprve uloží lokálně. Tlačítko **Zpracovat podklady** zahájí odesílání obsahu do Codexu. Diktování používá rozpoznání řeči prohlížeče, text lze také napsat.
+Rozbor a převod vyžadují přihlášený Codex CLI a přístup ke službě OpenAI. Přihlášení lze zkontrolovat pomocí `codex login status`. Backend najde CLI v systému nebo v místní aplikaci ChatGPT. Model lze nastavit pomocí `PENB_CODEX_MODEL`. Nahrané soubory se nejprve uloží lokálně. Tlačítko **Zpracovat podklady** zahájí odesílání obsahu do Codexu. Český přepis probíhá přímo v zařízení. Přípravu modelu popisuje oddíl České diktování.
 
 ## Průchod testera na webu
 
@@ -70,7 +71,7 @@ Na úvodní stránce **Moje projekty** stiskněte **Projít ukázku**. [Bytový 
 
 V režimu DEMO začnete na stránce **Moje projekty**. Kliknutím na kartu **Bytový dům A** v průvodci přejdete k dotazníku. Po přeskočení průvodce stejná karta otevře hotovou ukázku s připravenými výkresy. Tlačítko **Zavřít ukázku** vás vrátí na přehled projektů.
 
-V kroku **Podklady** rozbalte **Vyzkoušet nahrání vlastních podkladů**, pokud chcete přetáhnout vlastní soubor. Volba **Vyplnit zde** otevře zákaznický dotazník. Zkuste přiložit fotku štítku, zvolit **Nevím** nebo uložit rozpracované odpovědi. V kroku **Doplnění údajů** můžete odpověď o vytápění napsat, vybrat z katalogu nebo nadiktovat, pokud to podporuje prohlížeč. Cvičné odpovědi a přílohy zůstávají v paměti okna do ukončení nebo obnovení ukázky. PENB master je neposílá na server. Výpočet a PDF nadále vycházejí ze vzorových dat.
+V průvodci jsou vzorové soubory připravené. V samostatné ukázce mimo průvodce v kroku **Podklady** rozbalte **Vyzkoušet nahrání vlastních podkladů**, pokud chcete přetáhnout vlastní soubor. Volba **Vyplnit zde** otevře zákaznický dotazník. Zkuste přiložit fotku štítku, zvolit **Nevím** nebo uložit rozpracované odpovědi. V kroku **Doplnění údajů** můžete odpověď o vytápění napsat, vybrat z katalogu nebo nadiktovat, pokud to podporuje prohlížeč. Cvičné odpovědi a přílohy zůstávají v paměti okna do ukončení nebo obnovení ukázky. PENB master je neposílá na server. Výpočet a PDF nadále vycházejí ze vzorových dat.
 
 Na webu přes **Další účet** otevřete nové okno pro jiné přihlášení nebo DEMO. Při obnovení stránky zůstane vybraný účet přihlášený. Odhlášení v jednom okně nezruší přihlášení druhého účtu.
 
@@ -78,7 +79,7 @@ Ukázka bere výsledky z předem sestavených souborů v `studio/demo_data`. Neu
 
 ### Hlášení a pošta
 
-Tlačítko **Nahlásit chybu** otevře formulář pro chybu nebo námět. Lze přidat snímek obrazovky. Před odesláním zkontrolujte, že na snímku nejsou citlivé údaje. Správce PENB najde [Zpětnou vazbu](https://penb.sunio.cz/?prehled=hlaseni) v přehledu projektů. Hlášení může filtrovat a měnit jejich stav.
+Tlačítko **Nahlásit chybu nebo podnět** otevře formulář zpětné vazby. U hotového průkazu lze také ohodnotit výsledek a zvlášť popsat, co zlepšit na průkazu a co při práci v aplikaci. Hodnocení z ukázky se odešle správci pouze po výslovném odeslání. Lze přidat snímek obrazovky. Před odesláním zkontrolujte, že na snímku nejsou citlivé údaje. Správce PENB najde [Zpětnou vazbu](https://penb.sunio.cz/?prehled=hlaseni) v přehledu projektů. Hlášení může filtrovat a měnit jejich stav.
 
 Pro odesílání potvrzení registrace nainstalujte jednotky [penb-mail.socket](deploy/penb-mail.socket) a [penb-mail@.service](deploy/penb-mail@.service). Portál používá `PENB_MAIL_SOCKET=/run/penb-mail.sock`. Při první instalaci vytvořte v adresáři `/etc/penb-mail` přístupném pouze správci soubor `smtp.json` s obsahem `{}` a právy `0600`. Aktivujte socket. Na připraveném Macu otevřete [Nastavit poštu](deploy/Nastavit-postu.command). Nástroj přes SSH ověří přihlášení přes TLS na portu 465 nebo STARTTLS na 587 a uloží nastavení na serveru. Webová služba nemá přístup k heslu. Do nastavení SMTP zůstávají potvrzení ve frontě. Po připojení odesílatele se odešlou automaticky.
 
@@ -219,3 +220,11 @@ Testy kontrolují zdrojové soubory vzorku, vyplňování dotazníku, konflikty,
 Skripty ve složce `overeni/` slouží k místnímu přepočtu Třeboňské, kontrole ohřevu vody a porovnání s hodinovými exporty DEKSOFTu. Vyžadují původní vstupy a výstupy uložené odděleně od zdrojového kódu.
 
 U souhrnného výpočtu jedné obytné zóny lze využít úplné tabulky místností pro všechna vytápěná podlaží. Extraktor přepisuje řádky z výkresů a jádro kontroluje pokrytí podlaží, vyřazuje výtahové šachty a počítá součty. Opakované kopie téže tabulky se započítají jednou. Při chybějící tabulce nebo rozporu v plochách se použijí ostatní doložené vstupy. Doložené hodnoty čisté plochy, vnitřního objemu a činitele denní osvětlenosti mají přednost. Ke dříve uzavřenému projektu umí rozhraní `POST /studio/projects/{id}/calculate` přijmout také ověřený přepis v položce `drawings` spolu s revizí. Každá zdrojová strana musí odpovídat názvu a otisku originálu uloženého v projektu.
+
+### České diktování
+
+Před spuštěním z čistého repozitáře a sestavením serverového balíčku spusťte v adresáři aplikace
+`python3 deploy/prepare_voice.py`. Skript ověří kontrolní součty Vosk Browser a českého modelu
+Rhasspy a vytvoří lokální soubory v `frontend/assets/voice/` včetně licencí.
+Prohlížeč potřebuje HTTPS nebo localhost a přístup k mikrofonu. Model se načte při prvním použití
+(přibližně 49 MB). Přepis probíhá v zařízení. Do projektu se ukládá až text odpovědi.

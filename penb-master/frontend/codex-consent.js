@@ -1,4 +1,4 @@
-import { windowFetch, newWindowSession } from "./session.js";
+import { windowFetch, newWindowSession } from "./session.js?v=2";
 const id = new URLSearchParams(location.search).get("id");
 const login = document.getElementById("login");
 const consent = document.getElementById("consent");

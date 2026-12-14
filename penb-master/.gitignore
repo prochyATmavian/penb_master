@@ -31,3 +31,5 @@ __pycache__/
 *.pem
 *.key
 *.log
+
+/frontend/assets/voice/

@@ -1,49 +1,6 @@
-import { windowFetch } from "./session.js";
-const Engine = window.SpeechRecognition || window.webkitSpeechRecognition;
-let listening;
-
-export const VoiceInput = {
-  props: ["disabled"],
-  emits: ["words"],
-  data: () => ({ active: false, message: "", rec: null }),
-  beforeUnmount() { this.stop(); },
-  methods: {
-    stop() {
-      if (this.rec) {
-        this.rec.onresult = null;
-        this.rec.abort();
-        this.rec = null;
-      }
-      if (listening === this) listening = null;
-      this.active = false;
-    },
-    toggle() {
-      this.message = "";
-      if (this.active) { this.rec.stop(); return; }
-      if (!Engine) {
-        this.message = "Použijte mikrofon na systémové klávesnici nebo diktování v nastavení počítače.";
-        return;
-      }
-      listening?.stop();
-      const rec = new Engine();
-      rec.lang = "cs-CZ";
-      rec.continuous = true;
-      rec.interimResults = false;
-      rec.onresult = e => {
-        for (let i=e.resultIndex; i<e.results.length; i++) {
-          if (e.results[i].isFinal) this.$emit("words", e.results[i][0].transcript.trim());
-        }
-      };
-      rec.onerror = e => { if (e.error !== "aborted") this.message = e.error === "not-allowed"
-        ? "Pro diktování povolte mikrofon v nastavení prohlížeče." : "Diktování bylo přerušeno. Zkuste to znovu."; };
-      rec.onend = () => { if (this.rec === rec) { this.rec = null; this.active = false; if (listening === this) listening = null; } };
-      this.rec = rec;
-      try { rec.start(); this.active = true; listening = this; }
-      catch { this.stop(); this.message = "Mikrofon se nepodařilo spustit."; }
-    },
-  },
-  template: `<span class="voice-control"><button type="button" class="link" :aria-pressed="active" :disabled="disabled" @click="toggle">{{active?'Ukončit diktování':'Diktovat'}}</button><small v-if="message" role="status">{{message}}</small></span>`,
-};
+import { windowFetch } from "./session.js?v=2";
+import { VoiceInput } from "./voice.js";
+export { VoiceInput };
 
 async function request(path, options = {}) {
   const response = await windowFetch(path, {cache:"no-store", ...options});

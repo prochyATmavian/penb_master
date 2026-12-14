@@ -1,4 +1,4 @@
-import { windowLink } from "./session.js";
+import { windowLink } from "./session.js?v=2";
 const release = "2026.12.14";
 const recent = [];
 export function recordIssue(code) {
@@ -48,7 +48,15 @@ async function captureTab() {
   }
 }
 
+export const ReportButton = {
+  emits:["report"],
+  template: `<button class="report-button" aria-haspopup="dialog" aria-label="Nahlásit chybu nebo podnět" title="Nahlásit chybu nebo podnět" @click="$emit('report')">
+      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="6" width="10" height="14" rx="5"/><path d="M7 11h10M10 6 8 3m6 3 2-3M4 6l3 3m10 0 3-3M3 13h4m10 0h4M4 20l3-3m10 0 3 3m-8-9v9"/></svg><span>Nahlásit chybu nebo podnět</span>
+    </button>`,
+};
+
 export const ReportIssue = {
+  components: {ReportButton},
   inject: ["portalApi"],
   props: { page: String },
   emits: ["submitted"],
@@ -57,10 +65,10 @@ export const ReportIssue = {
     canCapture: !!navigator.mediaDevices?.getDisplayMedia, capturing: false, context: "", diagnostics: [],
   }),
   methods: {
-    open() {
+    open(page) {
       this.error = "";
       this.saved = null;
-      this.context = this.page;
+      this.context = page || this.page;
       this.diagnostics = [...recent];
       this.$refs.dialog.showModal();
       this.$nextTick(() => this.$refs.field?.focus());
@@ -131,11 +139,9 @@ export const ReportIssue = {
     },
   },
   template: `
-    <button class="report-button" v-show="!capturing" aria-haspopup="dialog" aria-label="Nahlásit chybu" title="Nahlásit chybu nebo poslat námět" @click="open">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="6" width="10" height="14" rx="5"/><path d="M7 11h10M10 6 8 3m6 3 2-3M4 6l3 3m10 0 3-3M3 13h4m10 0h4M4 20l3-3m10 0 3 3m-8-9v9"/></svg><span>Nahlásit chybu</span>
-    </button>
+    <report-button v-show="!capturing" @report="open()"></report-button>
     <dialog ref="dialog" class="report-dialog" aria-labelledby="report-heading" @paste="paste" @cancel="busy && $event.preventDefault()">
-      <div class="dialog-head"><h2 id="report-heading">{{saved ? 'Děkujeme za zpětnou vazbu' : 'Nahlásit chybu'}}</h2>
+      <div class="dialog-head"><h2 id="report-heading">{{saved ? 'Děkujeme za zpětnou vazbu' : 'Nahlásit chybu nebo podnět'}}</h2>
         <button class="close" :disabled="busy" aria-label="Zavřít" @click="$refs.dialog.close()"><ui-icon name="close"></ui-icon></button>
       </div>
       <div v-if="saved" class="report-form" role="status"><p>Hlášení č. {{saved}} jsme předali správci PENB master.</p>
@@ -144,7 +150,7 @@ export const ReportIssue = {
       <form class="report-form" v-else @submit.prevent="send">
         <fieldset><legend>Typ hlášení</legend>
           <label><input type="radio" name="kind" value="bug" v-model="kind"> Chyba</label>
-          <label><input type="radio" name="kind" value="idea" v-model="kind"> Námět</label>
+          <label><input type="radio" name="kind" value="idea" v-model="kind"> Podnět</label>
         </fieldset>
         <div><label for="report-body">{{kind==='bug' ? 'Co se stalo?' : 'Co bychom mohli zlepšit?'}}</label>
           <textarea ref="field" id="report-body" v-model="description" rows="4" maxlength="4000" required :placeholder="kind==='bug' ? 'Co jste dělali, co jste čekali a co se stalo místo toho?' : 'Co by vám při práci pomohlo?'"></textarea>
@@ -165,13 +171,68 @@ export const ReportIssue = {
     </dialog>`,
 };
 
+const ratings = {yes:"Ano", partly:"Částečně", no:"Ne", unsure:"Nedokážu posoudit"};
+
+export const ResultFeedback = {
+  inject: ["portalApi"],
+  props: { preview:Boolean, guided:Boolean, manual:Boolean },
+  emits: ["submitted"],
+  data: () => ({ratings, rating:"", description:"", workflow:"", busy:false, error:"", saved:false}),
+  methods: {
+    async submit() {
+      if (!this.rating || this.busy) return;
+      this.busy = true;
+      this.error = "";
+      try {
+        const form = new FormData();
+        form.set("kind","review");
+        form.set("page",this.preview ? "Ukázkový PENB" : this.manual ? "PENB · Ruční zadání" : "PENB · S AI");
+        form.set("version",release);
+        form.set("rating",this.rating);
+        form.set("description",this.description.trim());
+        form.set("workflow",this.workflow.trim());
+        await this.portalApi("/auth/feedback",form);
+        this.saved = true;
+        this.rating = this.description = this.workflow = "";
+        this.$emit("submitted");
+      } catch (e) { this.error = e.message; }
+      finally { this.busy = false; }
+    },
+  },
+  template: `<details class="result-feedback" :open="guided" data-guide="feedback" tabindex="-1">
+    <summary>{{saved ? 'Hodnocení odesláno' : 'Ohodnotit PENB a průběh zpracování'}}</summary>
+    <div v-if="saved" role="status">
+      <p>Děkujeme za zpětnou vazbu. Pomůže nám zlepšit průkaz i celý postup.</p>
+      <button type="button" class="link" @click="saved=false">Přidat další hodnocení</button>
+    </div>
+    <form v-else @submit.prevent="submit">
+      <fieldset :disabled="busy"><legend>Je podle vás průkaz v pořádku?</legend>
+        <div class="rating-options">
+          <label v-for="(label,id) in ratings" :key="id"><input type="radio" name="rating" v-model="rating" :value="id" required> {{label}}</label>
+        </div>
+      </fieldset>
+      <div class="review-notes">
+        <label>Co byste na průkazu zlepšili?
+          <textarea v-model="description" rows="3" maxlength="4000" :disabled="busy" placeholder="Nepovinné · např. která hodnota nesedí"></textarea>
+        </label>
+        <label>Co by vám usnadnilo práci v aplikaci?
+          <textarea v-model="workflow" rows="3" maxlength="2000" :disabled="busy" placeholder="Nepovinné · např. kde jste váhali"></textarea>
+        </label>
+      </div>
+      <small>{{preview ? 'Toto hodnocení ukázky se skutečně odešle správci pod vaším účtem.' : 'Správce u hodnocení uvidí váš účet. Dokumenty projektu se nepřikládají.'}} Vynechte osobní údaje.</small>
+      <p class="notice" role="alert" v-if="error">{{error}}</p>
+      <button type="submit" class="primary" :disabled="busy||!rating">{{busy?'Odesílám…':'Odeslat hodnocení'}}</button>
+    </form>
+  </details>`,
+};
+
 const states = {new:"Nové", working:"V řešení", done:"Vyřešeno"};
 const date = new Intl.DateTimeFormat("cs-CZ", {dateStyle:"medium", timeStyle:"short"});
 
 export const FeedbackBoard = {
   inject: ["portalApi"],
   emits: ["home", "changed"],
-  data: () => ({items: [], states, kind:"", status:"", pending:false, error:"", expanded:null}),
+  data: () => ({items: [], ratings, states, kind:"", status:"", pending:false, error:"", expanded:null}),
   computed: {
     visible() {
       return this.items.filter(row => (!this.kind || row.kind === this.kind) &&
@@ -219,7 +280,7 @@ export const FeedbackBoard = {
       <nav class="report-filter" aria-label="Stav hlášení">
         <button v-for="(label,key) in {'':'Vše', ...states}" :key="key" @click="status=key" :aria-pressed="status===key">{{label}} <b>{{count(key)}}</b></button>
         <select v-model="kind" aria-label="Typ hlášení">
-          <option value="">Všechny typy</option><option value="bug">Chyby</option><option value="idea">Náměty</option>
+          <option value="">Všechny typy</option><option value="bug">Chyby</option><option value="idea">Podněty</option><option value="review">Hodnocení PENB</option>
         </select>
       </nav>
       <p v-if="error" class="entry-error" role="alert">{{error}}</p>
@@ -227,12 +288,16 @@ export const FeedbackBoard = {
       <div v-if="visible.length" class="panel report-list">
         <article v-for="row in visible" :key="row.id">
           <button class="report-summary" @click="expanded=expanded===row.id ? null : row.id" :aria-expanded="expanded===row.id">
-            <span class="report-kind" :class="row.kind">{{row.kind==='idea' ? 'Námět' : 'Chyba'}} #{{row.id}}</span>
-            <span class="report-title"><strong>{{row.description}}</strong><small>{{row.page}} · {{row.name || 'DEMO'}} · {{when(row.created)}}</small></span>
+            <span class="report-kind" :class="row.kind">{{row.kind==='review' ? 'Hodnocení' : row.kind==='idea' ? 'Podnět' : 'Chyba'}} #{{row.id}}</span>
+            <span class="report-title"><strong>{{row.rating ? 'Je průkaz v pořádku? ' + ratings[row.rating] : row.description}}</strong><small>{{row.page}} · {{row.name || 'DEMO'}} · {{when(row.created)}}</small></span>
             <span class="report-state" :class="row.status">{{states[row.status]}}</span><ui-icon name="chevron"></ui-icon>
           </button>
           <div class="report-info" v-if="expanded===row.id">
-            <p>{{row.description}}</p>
+            <template v-if="row.rating">
+              <strong>Co zlepšit na průkazu</strong><p>{{row.description || 'Bez poznámky'}}</p>
+              <strong>Co zlepšit v aplikaci</strong><p>{{row.workflow || 'Bez poznámky'}}</p>
+            </template>
+            <p v-else>{{row.description}}</p>
             <small>{{row.login || 'DEMO'}} · Verze {{row.version}}</small>
             <code v-if="row.diagnostics.length">{{row.diagnostics.join(' · ')}}</code>
             <a v-if="row.has_image" :href="windowLink('/auth/feedback/'+row.id+'/image')" target="_blank" rel="noopener">

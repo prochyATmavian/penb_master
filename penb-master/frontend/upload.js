@@ -1,4 +1,4 @@
-import { VoiceInput } from "./intake.js?v=4";
+import { VoiceInput } from "./intake.js?v=5";
 
 const formats = ".pdf,.docx,.txt,.md,.jpg,.jpeg,.png,.webp,.heic,.heif,.ifc,.skp,.skb";
 
@@ -34,7 +34,7 @@ export const DocumentPicker = {
 };
 
 export function newPractice() {
-  return {files:[], description:"", answer:"", saved:"", customer:null, received:false};
+  return {files:[], description:"", answer:"", saved:"", cooling:"", yearRound:"", customer:null, received:false};
 }
 
 // Keep just the names after selection. No upload, project or analysis in a replay.

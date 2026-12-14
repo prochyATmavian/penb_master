@@ -1,7 +1,8 @@
-import { windowLink } from "./session.js";
-import { PracticeUpload, newPractice } from "./upload.js";
-import { IntakeForm, VoiceInput } from "./intake.js?v=4";
+import { windowLink } from "./session.js?v=2";
+import { PracticeUpload, newPractice } from "./upload.js?v=2";
+import { IntakeForm, VoiceInput } from "./intake.js?v=5";
 import { Pick, answerSpec, loadPresets } from "./catalogue.js?v=3";
+import { ResultFeedback } from "./pilot.js?v=3";
 import { ResultOverview } from "./results.js?v=1";
 
 const numbers = new Intl.NumberFormat("cs-CZ", {maximumFractionDigits: 3});
@@ -63,12 +64,17 @@ export function customerForm(sample, draft) {
 // A replay has no project id or connection to a worker.
 // All navigation after the initial GET is local, including questionnaire search.
 export const DemoProject = {
-  components: { ResultOverview, PracticeUpload, IntakeForm, VoiceInput, Pick },
-  props: {sample:Object, steps:Array, start:Number, guided:Boolean, lesson:String, practiceDraft:Object},
-  emits: ["home", "step", "sample-ready", "systems"],
+  components: { ResultFeedback, ResultOverview, PracticeUpload, IntakeForm, VoiceInput, Pick },
+  props: {hosted:Boolean, sample:Object, steps:Array, start:Number, guided:Boolean, lesson:String, practiceDraft:Object},
+  emits: ["submitted", "home", "step", "sample-ready", "systems"],
   data() {
-    return {step:this.start, localDraft:newPractice(), survey:"", sheet:0, section:0, query:"", kind:"all", sheets, kinds, directions,
+    return {step:this.start, localDraft:newPractice(), survey:"", sheet:0, section:this.start===3 && this.lesson==="action" ? 2 : 0, query:"", kind:"all", sheets, kinds, directions,
       sections:["Budova", "Konstrukce", "Technické systémy", "Předpoklady"]};
+  },
+  watch: {
+    lesson(value) {
+      if (this.step===3 && value==="systems") this.section = 0;
+    },
   },
   computed: {
     stage() { return stages[this.step-1]; },
@@ -106,29 +112,29 @@ export const DemoProject = {
       const quantity = (n,unit) => fmt(n)+" "+unit;
       const pct = n => quantity(n,"%");
       if (this.section===0) return [
-        ["Využití", "Bytový dům · jedna vytápěná zóna"], ["Počet bytů", d.flats],
-        ["Energeticky vztažná plocha", quantity(d.area,"m²")],
-        ["Čistá podlahová plocha", quantity(d.net,"m²")],
-        ["Vnější objem budovy", quantity(d.volume,"m³")],
-        ["Plocha obálky", quantity(s.envelope_area,"m²")],
-        ["Světlá výška", quantity(d.height,"m")],
-        ["Doba hodnocení", quantity(d.hours,"hodin")],
+        ["Využití", "Bytový dům · jedna vytápěná zóna", "Podle typu budovy se volí běžný režim provozu. Byty zde sdílejí jeden teplotní režim."], ["Počet bytů", d.flats, "Počet domácností pomáhá určit, kolik lidí dům obvykle využívá."],
+        ["Energeticky vztažná plocha", quantity(d.area,"m²"), "Součet ploch podlaží hodnocené části domu podle vnějších rozměrů. Na tuto plochu se přepočítá roční spotřeba na m²."],
+        ["Čistá podlahová plocha", quantity(d.net,"m²"), "Součet ploch místností uvnitř domu bez stěn. V ukázce je také odečtena výtahová šachta."],
+        ["Vnější objem budovy", quantity(d.volume,"m³"), "Prostor uvnitř vnějších hranic vytápěné části budovy, včetně konstrukcí."],
+        ["Plocha obálky", quantity(s.envelope_area,"m²"), "Součet stěn, oken, dveří, střechy a podlah oddělujících hodnocený prostor od okolí."],
+        ["Světlá výška", quantity(d.height,"m"), "Vzdálenost od hotové podlahy ke stropu. Pomáhá určit objem vzduchu v místnostech."],
+        ["Doba hodnocení", quantity(d.hours,"hodin"), "Počet hodin, za které výpočet sčítá potřebu energie v roce."],
       ];
       if (this.section===2) return [
-        ["Vytápění", "Dálkové teplo"], ["Účinnost výroby tepla", pct(s.heating_generation_pct)],
-        ["Účinnost rozvodu", pct(s.heating_distribution_pct)], ["Účinnost sdílení", pct(s.heating_emission_pct)],
-        ["Větrání", "Přirozené"], ["Chlazení", "Bez chlazení"], ["Teplá voda", "Centrální ohřev"],
-        ["Roční potřeba teplé vody", quantity(s.water_m3_year,"m³")],
-        ["Účinnost výroby teplé vody", pct(s.dhw_generation_pct)], ["Účinnost rozvodu teplé vody", pct(s.dhw_distribution_pct)],
-        ["Osvětlená plocha", quantity(s.lit_area,"m²")], ["Průměrná osvětlenost", quantity(s.illuminance_lx,"lx")],
-        ["Fotovoltaika", "Bez instalace ve stávajícím stavu"],
+        ["Vytápění", "Dálkové teplo", "Odkud dům získává teplo. Tady ho přivádí soustava dálkového vytápění."], ["Účinnost výroby tepla", pct(s.heating_generation_pct), "Kolik procent vstupní energie zdroj promění v užitečné teplo pro vytápění."],
+        ["Účinnost rozvodu", pct(s.heating_distribution_pct), "Jaká část tepla dorazí potrubím od zdroje k topným tělesům."], ["Účinnost sdílení", pct(s.heating_emission_pct), "Jak dobře otopná tělesa a regulace využijí teplo k udržení požadované teploty v místnostech."],
+        ["Větrání", "Přirozené", "Jak se do domu dostává čerstvý vzduch. Zde se větrá okny bez ventilátorů."], ["Chlazení", "Bez chlazení", "Zda se v létě používá klimatizace nebo jiné aktivní chlazení."], ["Teplá voda", "Centrální ohřev", "Kde se voda ohřívá. Centrální ohřev je společný pro celý dům."],
+        ["Roční potřeba teplé vody", quantity(s.water_m3_year,"m³"), "Odhad množství teplé vody pro všechny obyvatele za rok."],
+        ["Účinnost výroby teplé vody", pct(s.dhw_generation_pct), "Jaká část dodané energie se využije k ohřátí vody."], ["Účinnost rozvodu teplé vody", pct(s.dhw_distribution_pct), "Kolik tepla zůstane ve vodě po cestě z ohřívače ke kohoutkům."],
+        ["Osvětlená plocha", quantity(s.lit_area,"m²"), "Plocha, pro kterou se počítá spotřeba elektřiny na svícení."], ["Průměrná osvětlenost", quantity(s.illuminance_lx,"lx"), "Kolik světla má dopadat na osvětlené plochy. Vyšší hodnota obvykle vyžaduje více světla."],
+        ["Fotovoltaika", "Bez instalace ve stávajícím stavu", "Zda lze část spotřeby elektřiny pokrýt výrobou ze solárních panelů."],
       ];
       return [
-        ["Venkovní návrhová teplota", quantity(d.climate,"°C")], ["Přirážka na tepelné vazby", quantity(s.bridge_delta_u, "W/(m²·K)")],
-        ["Podíl skla v otvoru", pct(a.glazed_fraction*100)], ["Solární faktor skla",fmt(a.glazing_g)],
-        ["Korekce úhlu dopadu",fmt(a.incidence_factor)], ["Faktor pevného stínění", fmt(a.fixed_shading)],
-        ["Infiltrace", quantity(a.infiltration_ach,"h⁻¹")], ["Teplota teplé vody",quantity(a.hot_water_c,"°C")],
-        ["Teplota studené vody",quantity(a.cold_water_c,"°C")],
+        ["Venkovní návrhová teplota", quantity(d.climate,"°C"), "Zimní teplota pro posouzení tepelných ztrát při mrazu v dané lokalitě."], ["Přirážka na tepelné vazby", quantity(s.bridge_delta_u, "W/(m²·K)"), "Dodatečný únik tepla v místech spojů, například u balkonů a rohů."],
+        ["Podíl skla v otvoru", pct(a.glazed_fraction*100), "Kolik z celého okna tvoří sklo po odečtení rámu."], ["Solární faktor skla", fmt(a.glazing_g), "Jaká část sluneční energie se přes sklo dostane dovnitř. Hodnota 0,5 znamená polovinu."],
+        ["Korekce úhlu dopadu", fmt(a.incidence_factor), "Zohledňuje, že při šikmém dopadu propustí sklo méně sluneční energie."], ["Faktor pevného stínění", fmt(a.fixed_shading), "Jaká část slunečního záření zbude po zastínění okolními domy nebo přesahy. Hodnota 1 znamená bez zastínění."],
+        ["Infiltrace", quantity(a.infiltration_ach,"h⁻¹"), "Kolikrát za hodinu se vzduch vymění netěsnostmi oken, dveří a dalších konstrukcí."], ["Teplota teplé vody", quantity(a.hot_water_c,"°C"), "Na kolik stupňů je potřeba vodu ohřát."],
+        ["Teplota studené vody", quantity(a.cold_water_c,"°C"), "S jakou teplotou voda vstupuje do ohřívače. Větší rozdíl teplot znamená více energie na ohřev."],
       ];
     },
   },
@@ -155,25 +161,25 @@ export const DemoProject = {
     },
   },
   template: `
-    <div class="demo">
-      <section class="project-panel panel" :aria-labelledby="guided?'guided-project':'project-title'">
+    <div class="demo" @dragover="guided && $event.preventDefault()" @drop="guided && $event.preventDefault()">
+      <section v-if="lesson!=='feedback'" class="project-panel panel" :aria-labelledby="guided?'guided-project':'project-title'">
         <div class="project-banner">
           <div class="project-identity">
             <h1 :id="guided?'guided-project':'project-title'">Bytový dům A</h1>
             <span class="project-status">Ukázkový projekt · vzorová data</span>
           </div>
-          <button type="button" class="link demo-exit" @click="$emit('home')"><ui-icon name="close"></ui-icon>Zavřít ukázku</button>
+          <button v-if="!guided" type="button" class="link demo-exit" @click="$emit('home')"><ui-icon name="close"></ui-icon>Zavřít ukázku</button>
         </div>
         <ol class="step-list" aria-label="Kroky ukázky">
           <li v-for="(label,i) in steps" :key="label" :class="{done:i+1<step,current:i+1===step}">
-            <button type="button" :aria-current="i+1===step?'step':null" @click="go(i+1)">
+            <button type="button" :disabled="guided" :aria-current="i+1===step?'step':null" @click="go(i+1)">
               <span class="step-marker" aria-hidden="true"><ui-icon v-if="i+1<step" name="check"></ui-icon><template v-else>{{i+1}}</template></span>
               <span class="step-label">{{label}}</span>
             </button>
           </li>
         </ol>
       </section>
-      <section v-if="step===1 && (!guided || draft.received)" class="survey-panel">
+      <section v-if="step===1 && !guided" class="survey-panel">
         <h3>Vstupní dotazník</h3>
         <p v-if="draft.received">Odpovědi a přílohy zákazníka jsou mezi podklady projektu.</p>
         <template v-else>
@@ -193,22 +199,29 @@ export const DemoProject = {
           <button v-if="survey" type="button" class="link" @click="survey=''">Zavřít ukázku dotazníku</button>
         </template>
       </section>
-      <section class="workspace work-card panel" :aria-labelledby="guided?'guided-stage':'demo-heading'">
-        <div class="stage-bar">
+      <section class="workspace work-card panel" :aria-labelledby="lesson==='feedback'?'guide-tip':guided?'guided-stage':'demo-heading'">
+        <slot v-if="guided && step!==2 && lesson!=='feedback'"></slot>
+        <div class="stage-bar" v-if="lesson!=='feedback'">
           <div class="work-head" aria-live="polite">
             <h2 tabindex="-1" ref="title" :id="guided?'guided-stage':'demo-heading'">{{stage[0]}}</h2>
             <p v-if="lesson!=='upload'">{{stage[1]}}</p>
           </div>
-          <button v-if="step===3 || (step===1 && lesson!=='upload')" class="primary" data-guide="action" @click="go(step+1)">{{actionLabel}}<ui-icon name="arrow"></ui-icon></button>
+          <button v-if="(step===3 && lesson!=='systems') || (step===1 && lesson!=='upload')" class="primary" data-guide="action" @click="go(step+1)">{{actionLabel}}<ui-icon name="arrow"></ui-icon></button>
           <a v-else-if="step===4" class="primary" data-guide="pdf" :href="windowLink('/studio/demo/penb.pdf')" download><ui-icon name="download"></ui-icon>Stáhnout ukázku PENB</a>
         </div>
         <template v-if="step===1">
-          <slot></slot>
-          <practice-upload v-if="guided" :draft="draft" note-id="tour-note"></practice-upload>
-          <div class="practice-next" v-if="lesson==='upload'">
-            <button type="button" class="primary" @click="$emit('sample-ready')">Použít vzorové podklady<ui-icon name="arrow"></ui-icon></button>
-          </div>
-          <details class="practice-sheets" :open="lesson!=='upload'">
+          <template v-if="lesson==='upload'">
+            <ul class="sample-ready">
+              <li v-for="[icon,title,hint] in sheets" :key="title">
+                <ui-icon :name="icon"></ui-icon><span>{{title}}<small>{{hint}}</small></span>
+                <span><ui-icon name="check"></ui-icon>Nahráno</span>
+              </li>
+            </ul>
+            <div class="practice-next">
+              <button type="button" class="primary" data-guide="upload" @click="$emit('sample-ready')">Další krok<ui-icon name="arrow"></ui-icon></button>
+            </div>
+          </template>
+          <details v-else class="practice-sheets" open>
             <summary>Vzorové podklady · půdorysy, řez a fasády</summary>
             <div class="demo-sheets">
           <div class="demo-menu" role="group" aria-label="Podklady">
@@ -270,10 +283,9 @@ export const DemoProject = {
           <slot></slot>
           <div class="questionnaire practice-question">
             <details open class="qgroup">
-              <summary><span>Vytápění</span><small>{{draft.saved && draft.answer===draft.saved?'Uloženo':'1 k doplnění'}}</small><ui-icon name="chevron" class="expand-icon"></ui-icon></summary>
+              <summary><span>Provoz domu</span><small>3 otázky</small><ui-icon name="chevron" class="expand-icon"></ui-icon></summary>
               <form class="qrow" data-guide="answer" tabindex="-1" @submit.prevent="draft.saved=draft.answer">
-                <label :for="guided?'tour-heat':'demo-heat'">{{question.label}}</label>
-                <p class="qh">Z podkladů víme, že dům využívá dálkové teplo. Čím se topí v bytech?</p>
+                <label :for="guided?'tour-heat':'demo-heat'">1. Máte doma radiátory, nebo podlahové topení?</label>
                 <div class="qinput">
                   <textarea rows="2" maxlength="12000" :id="guided?'tour-heat':'demo-heat'" v-model="draft.answer" required
                     placeholder="Např. Ve všech bytech jsou radiátory."></textarea>
@@ -283,6 +295,12 @@ export const DemoProject = {
                 </div>
                 <p class="practice-meta" role="status" v-if="draft.saved && draft.answer===draft.saved">Uloženo v ukázce. Odpověď můžete znovu upravit.</p>
               </form>
+              <div class="qrow quick-question" v-for="([field,title]) in [['cooling','2. Máte v domě klimatizaci?'],['yearRound','3. Bydlíte v domě celý rok?']]" :key="field">
+                <label :for="(guided?'tour-':'demo-')+field">{{title}}</label>
+                <select :id="(guided?'tour-':'demo-')+field" v-model="draft[field]">
+                  <option value="">Vyberte odpověď</option><option>Ano</option><option>Ne</option><option>Nevím</option>
+                </select>
+              </div>
             </details>
           </div>
           <div class="practice-next">
@@ -309,6 +327,12 @@ export const DemoProject = {
             <button type="button" v-for="(label,i) in sections" :key="i" :aria-pressed="i===section" :data-guide="i===2?'systems':null" @click="section=i; if(i===2) $emit('systems')">{{label}}</button>
           </div>
           <template v-if="section===1">
+            <dl class="input-legend">
+              <div><dt>Konstrukce</dt><dd>Část domu, kterou může unikat teplo, například stěna nebo okno.</dd></div>
+              <div><dt>Orientace</dt><dd>Na kterou světovou stranu plocha míří. U oken ovlivňuje, kolik slunce projde dovnitř.</dd></div>
+              <div><dt>Plocha</dt><dd>Výměra v m². U stěn už jsou odečtená okna a dveře, která mají vlastní řádky.</dd></div>
+              <div><dt>Prostup tepla U</dt><dd>Kolik tepla projde jedním m² při rozdílu teplot 1 °C. Nižší hodnota znamená lepší izolaci.</dd></div>
+            </dl>
             <div class="demo-filter">
               <strong>Počet konstrukcí · {{surfaces.length}}</strong>
               <select aria-label="Druh konstrukce" v-model="kind"><option value="all">Všechny konstrukce</option><option v-for="(label,id) in kinds" :value="id">{{label}}</option></select>
@@ -321,11 +345,18 @@ export const DemoProject = {
               </table>
             </div>
           </template>
-          <dl v-else class="demo-data"><div v-for="[key,value] in properties" :key="key"><dt>{{key}}</dt><dd>{{value}}</dd></div></dl>
+          <dl v-else class="demo-data explained"><div v-for="[key,value,meaning] in properties" :key="key">
+            <dt>{{key}}</dt><dd>{{value}}</dd><dd class="input-meaning">{{meaning}}</dd>
+          </div></dl>
           <a :href="windowLink('/studio/demo/vstupy.json')" class="demo-file" download><ui-icon name="download"></ui-icon>Stáhnout vstupy (JSON)</a>
+        </div>
+        <div v-else-if="lesson==='feedback'">
+          <slot></slot>
+          <result-feedback preview guided @submitted="$emit('submitted')"></result-feedback>
         </div>
         <div v-else>
           <result-overview :output="output"></result-overview>
+          <result-feedback v-if="!guided && hosted" preview @submitted="$emit('submitted')"></result-feedback>
           <a :href="windowLink('/studio/demo/vypocet.json')" class="demo-file" download><ui-icon name="download"></ui-icon>Stáhnout výpočet (JSON)</a>
         </div>
         <div v-if="!guided" class="demo-controls">

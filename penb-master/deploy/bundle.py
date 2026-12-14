@@ -8,6 +8,9 @@ app = Path(__file__).resolve().parents[1]
 engine = Path(os.environ.get("REBUILD_ROOT", app.parent)).resolve()
 vendor = Path(os.environ.get("PENB_WEB_VENDOR", engine / "web/vendor"))
 files = {
+    "deploy/prepare_voice.py": app / "deploy/prepare_voice.py",
+    **{f"frontend/assets/voice/{name}": app / "frontend/assets/voice" / name
+       for name in ("cs-04.tar.gz", "worker.js", "NOTICE.txt")},
     "Dockerfile": app / "deploy/Dockerfile",
     "penb-codex.socket": app / "deploy/penb-codex.socket",
     "penb-codex@.service": app / "deploy/penb-codex@.service",
@@ -38,6 +41,8 @@ for name in ["backend/penb_pipeline.py", "studio/server.py", "frontend/index.htm
     if name not in files:
         sys.exit(f"Missing {name}. Set REBUILD_ROOT to the engine directory.")
 for name, path in files.items():
+    if not path.is_file() and name.startswith("frontend/assets/voice/"):
+        sys.exit("Run python3 deploy/prepare_voice.py before packaging.")
     if not path.is_file():
         sys.exit(f"Missing {path}. Run setup.sh or set PENB_WEB_VENDOR to the built web/vendor directory.")
 with tarfile.open(fileobj=sys.stdout.buffer, mode="w|", format=tarfile.GNU_FORMAT) as archive:

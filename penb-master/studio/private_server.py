@@ -15,7 +15,7 @@ IMPORT_HASH = base64.b64encode(hashlib.sha256(_imports).digest()).decode("ascii"
 MAX_BODY = 8 * 1024 * 1024
 PROJECT = r"/studio/projects/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}"
 READ = re.compile(
-    r"/(?:index\.html|[a-z-]+\.js|(?:style|survey|pilot)\.css|engine-ui/vue\.js|assets/[a-z0-9.-]+\.(?:svg|woff2|png))?"
+    r"/(?:index\.html|[a-z-]+\.js|(?:style|survey|pilot)\.css|engine-ui/vue\.js|assets/voice/(?:worker\.js|cs-04\.tar\.gz|NOTICE\.txt)|assets/[a-z0-9.-]+\.(?:svg|woff2|png))?"
     r"|/studio/(?:catalog|manual-schema|projects|demo/(?:(?:project|practice|vstupy|vypocet)\.json|penb\.pdf))"
     rf"|{PROJECT}(?:/manual(?:/download/[a-zA-Z0-9_-]+\.(?:pdf|xml|json|zip))?)?"
 )

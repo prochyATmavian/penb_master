@@ -18,7 +18,7 @@ extra.include_router(codex_oauth.router)
 
 UUID = r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}"
 PROJECT = re.compile(rf"/(?:studio|api)/projects/({UUID})(?:/.*)?")
-STATIC = re.compile(r"/(?:index\.html|ochrana-udaju|[a-z-]+\.js|[a-z-]+\.css|engine-ui/vue\.js|assets/[a-z0-9.-]+\.(?:svg|woff2|png))?")
+STATIC = re.compile(r"/(?:index\.html|ochrana-udaju|[a-z-]+\.js|[a-z-]+\.css|engine-ui/vue\.js|assets/voice/(?:worker\.js|cs-04\.tar\.gz|NOTICE\.txt)|assets/[a-z0-9.-]+\.(?:svg|woff2|png))?")
 PUBLIC = {"/auth/session", "/auth/login", "/auth/register", "/auth/demo"}
 DEMO_POST = {"/auth/welcome", "/auth/logout", "/auth/feedback"}
 DEMO_READ = {"/auth/session"} | {"/studio/demo/" + name for name in
