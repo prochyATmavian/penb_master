@@ -2,7 +2,7 @@ import { windowLink } from "./session.js?v=2";
 import { AnalysisPanel, elapsedText, PracticeUpload, newPractice } from "./upload.js?v=4";
 import { IntakeForm, VoiceInput } from "./intake.js?v=6";
 import { Pick, answerSpec, loadPresets } from "./catalogue.js?v=3";
-import { ResultFeedback } from "./pilot.js?v=7";
+import { ResultFeedback } from "./pilot.js?v=8";
 import { localized } from "./objects.js?v=6";
 import { ResultOverview } from "./results.js?v=1";
 

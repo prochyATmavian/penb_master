@@ -1,10 +1,10 @@
 import { AnalysisPanel, DocumentPicker, elapsedText } from "./upload.js?v=4";
 import { windowFetch, windowLink, newWindowSession } from "./session.js?v=2";
-import { WelcomeGuide } from "./guide.js?v=13";
-import { ReportIssue, ResultFeedback, FeedbackBoard, recordIssue } from "./pilot.js?v=7";
+import { WelcomeGuide } from "./guide.js?v=14";
+import { ReportIssue, ResultFeedback, FeedbackBoard, recordIssue } from "./pilot.js?v=8";
 import { createApp, markRaw } from "vue";
 import { IntakeForm, IntakePanel, VoiceInput } from "./intake.js?v=6";
-import { DemoProject, ProjectHome, ProjectModeSwitch, loadDemo } from "./demo.js?v=12";
+import { DemoProject, ProjectHome, ProjectModeSwitch, loadDemo } from "./demo.js?v=13";
 import { ResultOverview } from "./results.js?v=1";
 import { Specialist } from "./specialist.js?v=14";
 import { Catalogue, Pick, loadPresets, answerSpec } from "./catalogue.js?v=3";

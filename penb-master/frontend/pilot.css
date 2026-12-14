@@ -11,7 +11,7 @@
 .report-form footer { display:flex; gap:12px; align-items:center; }
 .report-button.secondary { gap:8px; position:fixed; z-index:3; bottom:max(14px,env(safe-area-inset-bottom)); right:16px; color:var(--blue); background:white; border:1px solid #bdcde6; }
 .report-button.secondary:hover { border-color:var(--blue); background:#f4f8ff; }
-body:has(.form-actions) .report-button { bottom:90px; }
+#app:has(.form-actions) > .report-button { bottom:calc(90px + env(safe-area-inset-bottom)); }
 .report-dialog { width:min(558px,94vw); max-height:93dvh; padding:24px 28px; }
 .report-dialog.has-preview { width:min(860px,96vw); }
 .report-dialog .dialog-head { align-items:flex-start; }
@@ -70,8 +70,6 @@ body:has(.form-actions) .report-button { bottom:90px; }
 .report-info a { font-size:.86rem; }
 .report-info img { display:block; max-width:100%; max-height:325px; margin-bottom:8px; border:1px solid var(--line); }
 @media(max-width:850px) {
-  .report-button.secondary { padding:10px; right:10px; }
-  .report-button span { display:none; }
   .report-filter select { margin-left:0; }
 }
 @media(max-width:680px) {
@@ -248,18 +246,11 @@ dialog.guide { position:fixed; inset:0; margin:0; width:100%; height:100dvh; max
   .library-item .project-row .icon:last-child { display:none; }
   .library-action { max-width:110px; }
 }
-/* Keep the launcher clear of the main action even on short screens. */
+/* Keep the launcher in the same corner in projects and in the tour. */
 @media(max-width:1690px) {
-  #app > .report-button { right:10px; padding:10px; }
-  #app > .report-button span { display:none; }
-}
-@media(max-width:1250px) {
-  #app > .report-button { position:static; display:flex; margin:-36px 16px 24px auto; }
-  #app > .report-button span { display:inline; }
-}
-@media(max-width:1350px) {
-  #app:has(.library-tabs) > .report-button { position:static; display:flex; margin:-52px max(16px,calc((100% - 1000px) / 2)) 24px auto; }
-  #app:has(.library-tabs) > .report-button span { display:inline; }
+  .report-button.secondary { padding:10px; right:12px; min-width:44px; min-height:44px; justify-content:center; }
+  .report-button span { display:none; }
+  #app:has(> .report-button) > .shell { padding-bottom:calc(76px + env(safe-area-inset-bottom)); }
 }
 
 /* The tutorial keeps the project path separate from the current instruction. */
@@ -355,18 +346,30 @@ dialog.guide { position:fixed; inset:0; margin:0; width:100%; height:100dvh; max
 .guide-report h2:focus { outline:none; }
 .guide-report p { font-size:.94rem; line-height:1.55; color:var(--text); }
 .guide-report strong { color:var(--ink); font-weight:650; }
-.guide-launch,.guide-point,.guide-draw { display:flex; gap:16px; align-items:center; }
-.guide-launch { margin:16px 0; }
-.guide-launch p { font-size:.86rem; }
-.guide-launch .report-button.secondary { position:static; flex:none; padding:10px 12px; }
-.guide-launch .report-button span { display:inline; }
-.guide-practice { padding:18px; border-radius:8px; background:#f0f5fd; }
-.guide-point { justify-content:center; margin:16px 0; }
-.guide-point button { white-space:nowrap; }
-.guide-practice small { display:block; line-height:1.45; color:#465977; }
-.guide-draw { margin-bottom:12px; }
+.guide-launch {
+  display:flex; flex-direction:column; align-items:flex-end; gap:22px; margin:auto 0 0 auto;
+  width:min(514px,100%); padding-bottom:env(safe-area-inset-bottom);
+}
+.guide-launch .guide-tip { position:relative; margin-right:70px; width:min(414px,100%); }
+.guide-launch .guide-copy small { color:var(--muted); font-size:.8rem; display:block; margin-bottom:5px; }
+.guide-launch .guide-copy .link { margin:6px 0 -6px; min-height:36px; font-size:.86rem; }
+.guide-launch .report-button.secondary { position:static; flex:none; }
+.guide-launch:has(.guide-practice[open]) > :is(.guide-tip,.report-button) { visibility:hidden; }
+@media(max-width:1690px) {
+  .guide-launch .guide-tip { margin-right:14px; width:min(414px,calc(100% - 14px)); }
+}
+.guide-practice { overscroll-behavior:contain; }
+.guide-practice h2:focus { outline:none; }
+.guide-practice .report-form { gap:14px; margin-top:16px; }
+.guide-practice .practice-drawing { gap:10px; margin-top:10px; }
+.practice-drawing .guide-draw .guide-character { width:46px; height:46px; }
+.guide-practice .practice-drawing footer { padding-top:10px; }
+.guide-draw { display:flex; align-items:center; gap:12px; padding:12px; background:var(--mist); border-radius:8px; color:var(--text); }
 .guide-draw .guide-character { width:68px; height:68px; }
-.guide-practice .report-preview p { margin:9px 0; font-size:.83rem; }
+.guide-draw strong { color:var(--deep); }
+.guide-practice textarea { min-height:68px; }
+.guide-practice .report-form>small { margin:0; }
+.guide-practice footer { justify-content:space-between; }
 .guide-practice .mark-sheet { width:100%; background:#fff; border-radius:5px; }
 .guide-practice canvas { position:relative; }
 .practice-grade { position:absolute; inset:0; display:grid; justify-items:center; align-content:center; gap:7%; pointer-events:none; }
@@ -404,11 +407,10 @@ dialog.guide { position:fixed; inset:0; margin:0; width:100%; height:100dvh; max
 @media(max-width:500px) {
   .guide-shade { padding:10px; }
   .guide-report.panel { padding:16px; }
-  .guide-launch { gap:8px; flex-wrap:wrap; margin-block:12px; }
-  .guide-practice { padding:13px; }
-  .guide-point { gap:10px; }
-  .guide-point .guide-character { width:clamp(48px,17vw,80px); height:auto; }
-  .guide-point button { padding:9px; font-size:.83rem; }
+  .guide-launch { padding:0 3px max(5px,env(safe-area-inset-bottom)); }
+  .guide-draw { gap:8px; padding:10px; font-size:.85rem; }
+  .guide-draw .guide-character { width:50px; height:50px; }
+  .guide-practice .report-form { gap:12px; }
   .guide-complete footer .primary { order:-1; width:100%; justify-content:center; }
   .guide-complete footer .primary:last-child:nth-child(2) { width:auto; order:0; }
   .practice-inputs :is(th,td) { padding:7px 4px; }
@@ -420,8 +422,7 @@ dialog.guide { position:fixed; inset:0; margin:0; width:100%; height:100dvh; max
 }
 @media(max-height:500px) {
   .guide-report.panel { padding:14px 20px; }
-  .guide-point { margin:12px 0; }
-  .guide-point .guide-character { width:64px; height:64px; }
+  .guide-launch { gap:14px; }
   .guide-report footer { margin-top:12px; padding-top:10px; }
 }
 @media(max-width:720px) {

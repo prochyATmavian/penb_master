@@ -193,26 +193,43 @@ export const ReportButton = {
 };
 
 export const CaptureButton = {
-  template: `<button type="button" class="primary">
+  props: {practice:Boolean},
+  template: `<button type="button" :class="practice?'secondary':'primary'">
     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>
-    Vyfotit tuto kartu
+    {{practice?'Vyzkoušet kreslení':'Vyfotit stránku'}}
   </button>`,
 };
 
+// Share the controls, but keep the guide's text separate from a real report.
+export const ReportFields = {
+  props: { draft:Object, busy:Boolean, practice:Boolean },
+  computed: { fieldId() { return this.practice ? "practice-report-body" : "report-body"; } },
+  methods: { focus() { this.$refs.field.focus(); } },
+  template: `
+    <div class="mode-switch" role="group" aria-label="Typ zpětné vazby">
+      <button type="button" :aria-pressed="draft.kind==='bug'" :disabled="busy" @click="draft.kind='bug'">Nahlásit chybu</button>
+      <button type="button" :aria-pressed="draft.kind==='idea'" :disabled="busy" @click="draft.kind='idea'">Navrhnout zlepšení</button>
+    </div>
+    <div><label :for="fieldId">{{draft.kind==='bug' ? 'Co se nepovedlo?' : 'Co by vám usnadnilo práci?'}}</label>
+      <textarea ref="field" :id="fieldId" v-model="draft.description" :rows="practice?2:3" maxlength="4000" :required="!practice" :disabled="busy"
+        :placeholder="draft.kind==='bug' ? 'Popište, na co jste klikli a co se stalo.' : 'Popište, co byste změnili a proč.'"></textarea>
+    </div>`,
+};
+
 export const ReportIssue = {
-  components: {ReportButton, CaptureButton, Markup},
+  components: {ReportButton, ReportFields, CaptureButton, Markup},
   inject: ["portalApi"],
   props: { page: String },
   emits: ["submitted"],
   data: () => ({
-    kind: "bug", description: "", error: "", saved: null, preview: null, attachment: null, busy: false,
+    draft: {kind: "bug", description: ""}, error: "", saved: null, preview: null, attachment: null, busy: false,
     canCapture: !!navigator.mediaDevices?.getDisplayMedia, capturing: false, context: "", diagnostics: [],
   }),
   methods: {
-    open(page) {
+    open() {
       this.error = "";
       this.saved = null;
-      this.context = page || this.page;
+      this.context = this.page;
       this.diagnostics = [...recent];
       this.$refs.dialog.showModal();
       this.$nextTick(() => this.$refs.field?.focus());
@@ -264,21 +281,20 @@ export const ReportIssue = {
       }
     },
     async send() {
-      if (this.busy || !this.description.trim()) return;
+      if (this.busy || !this.draft.description.trim()) return;
       this.busy = true;
       this.error = "";
       try {
         const form = new FormData();
-        form.set("kind", this.kind);
-        form.set("description", this.description.trim());
+        form.set("kind", this.draft.kind);
+        form.set("description", this.draft.description.trim());
         form.set("page", this.context);
         form.set("version", release);
         form.set("diagnostics", JSON.stringify(this.diagnostics));
         if (this.attachment) form.set("image", await this.$refs.markup.file(this.attachment), "snimek");
         const result = await this.portalApi("/auth/feedback", form);
         this.saved = result.id;
-        this.description = "";
-        this.kind = "bug";
+        this.draft = {kind:"bug",description:""};
         this.clearImage();
         this.$emit("submitted");
         this.$nextTick(() => this.$refs.done?.focus());
@@ -299,14 +315,7 @@ export const ReportIssue = {
         <button class="primary" ref="done" @click="$refs.dialog.close()">Hotovo</button>
       </div>
       <form class="report-form" v-else @submit.prevent="send" @dragover.prevent @drop.prevent="attach($event.dataTransfer.files[0])">
-        <div class="mode-switch" role="group" aria-label="Typ zpětné vazby">
-          <button type="button" :aria-pressed="kind==='bug'" :disabled="busy" @click="kind='bug'">Nahlásit chybu</button>
-          <button type="button" :aria-pressed="kind==='idea'" :disabled="busy" @click="kind='idea'">Navrhnout zlepšení</button>
-        </div>
-        <div><label for="report-body">{{kind==='bug' ? 'Co se nepovedlo?' : 'Co by vám usnadnilo práci?'}}</label>
-          <textarea ref="field" id="report-body" v-model="description" rows="3" maxlength="4000" required :disabled="busy"
-            :placeholder="kind==='bug' ? 'Popište, na co jste klikli a co se stalo.' : 'Popište, co byste změnili a proč.'"></textarea>
-        </div>
+        <report-fields ref="field" :draft="draft" :busy="busy"></report-fields>
         <markup v-if="preview" ref="markup" :image="preview" :disabled="busy" @remove="clearImage"></markup>
         <div v-else class="report-source">
           <div class="report-actions">
@@ -319,7 +328,7 @@ export const ReportIssue = {
         <p class="report-privacy">Správce uvidí váš účet, část aplikace, verzi a kódy posledních chyb. Vynechte osobní údaje i na snímku.</p>
         <p v-if="error" class="entry-error" role="alert">{{error}}</p>
         <footer><button type="button" class="secondary" :disabled="busy" @click="$refs.dialog.close()">Zrušit</button>
-          <button class="primary" :disabled="busy || !description.trim()">{{kind==='bug'?'Odeslat hlášení':'Odeslat podnět'}}</button></footer>
+          <button class="primary" :disabled="busy || !draft.description.trim()">{{draft.kind==='bug'?'Odeslat hlášení':'Odeslat podnět'}}</button></footer>
       </form>
     </dialog>`,
 };

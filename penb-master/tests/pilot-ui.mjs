@@ -3,10 +3,10 @@ import test from "node:test";
 import {transcript} from "../frontend/voice.js";
 
 globalThis.window = {addEventListener() {}};
-const {Markup} = await import("../frontend/pilot.js");
+const {Markup, ReportIssue} = await import("../frontend/pilot.js");
 const {elapsedText} = await import("../frontend/upload.js");
 const {DemoWork, DemoProject, demoProgress, practiceInputs} = await import("../frontend/demo.js");
-const {WelcomeGuide} = await import("../frontend/guide.js");
+const {WelcomeGuide, PracticeReport} = await import("../frontend/guide.js");
 
 function walkthrough(extra={}) {
   const guide={...WelcomeGuide.data(),...WelcomeGuide.methods,draft:{},focusLesson(){},...extra};
@@ -74,11 +74,53 @@ test("Po hlášení následuje gratulace i bez snímku, návrat neztratí dotazn
   assert.equal(guide.index,guide.lessons.length-1);
   guide.previous();
   assert.equal(guide.target,"report");
-  guide.drawing=true;
   guide.previous();
-  assert.equal(guide.drawing,false);
   assert.equal(guide.target,"feedback");
   assert.equal(guide.draft.answer,"Radiátory");
+});
+
+test("Hlášení v průvodci nejdřív nabídne tlačítko a teprve na vyžádání otevře okno se vzorovým snímkem", async () => {
+  const events=[];
+  const dialog={
+    scrollHeight:780,showModal(){events.push("open");},close(){events.push("close");},
+    querySelector(selector){return {focus(){events.push(selector);}};},
+  };
+  const guide=walkthrough({active:true,$refs:{spotlight:dialog,canvas:{}},$nextTick:async()=>{}});
+  guide.go("report");
+  await WelcomeGuide.methods.focusLesson.call({...guide,target:guide.target,overlay:true});
+  assert.deepEqual(events,[".report-button"]);
+  const practice={...PracticeReport.data(),...PracticeReport.methods,$refs:{dialog},
+    $emit:event=>events.push(event),$nextTick:async()=>{}};
+  practice.open();
+  assert.equal(practice.drawing,false);
+  practice.draft.kind="idea";
+  practice.draft.description="Ukázková poznámka";
+  await practice.showSample(true);
+  assert.equal(practice.drawing,true);
+  assert.equal(dialog.scrollTop,dialog.scrollHeight);
+  await practice.showSample(false);
+  assert.equal(dialog.scrollTop,0);
+  assert.equal(practice.draft.description,"Ukázková poznámka");
+  assert.deepEqual(PracticeReport.data().draft,{kind:"bug",description:""});
+  practice.next();
+  assert.deepEqual(events,[".report-button","open","canvas",".report-actions button","close","next"]);
+});
+
+test("Samostatné hlášení odešle jen vybraný typ a vlastní popis, prázdný popis neodešle", async () => {
+  const sent=[];
+  const report={...ReportIssue.methods,draft:{kind:"idea",description:"  "},context:"Projekt",diagnostics:[],
+    $refs:{},$nextTick:fn=>fn(),$emit:()=>{},portalApi:async (path,form)=>{
+      sent.push([path,form.get("kind"),form.get("description")]);
+      return {id:123};
+    }};
+  await report.send();
+  assert.equal(sent.length,0);
+  for (const kind of ["idea","bug"]) {
+    report.draft={kind,description:" Zkouška "};
+    await report.send();
+    assert.deepEqual(report.draft,{kind:"bug",description:""});
+  }
+  assert.deepEqual(sent,[["/auth/feedback","idea","Zkouška"],["/auth/feedback","bug","Zkouška"]]);
 });
 
 test("Závěr odděluje odhlášení dema, otevření formuláře a přeskočení průvodce", async () => {

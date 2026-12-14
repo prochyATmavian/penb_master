@@ -2,7 +2,7 @@
 
 PENB master je webová aplikace pro energetické specialisty, kteří připravují **průkaz energetické náročnosti budovy (PENB)**. V jednom projektu mají původní dokumentaci, odpovědi zákazníka, výpočtové zadání i výsledný návrh průkazu.
 
-V režimu **Vyzkoušet DEMO bez registrace** vás PENBáček provede ukázkovým projektem **Bytový dům A**. Ukázka obsahuje podklady, doplňující otázky, číselné vstupy i výsledný průkaz. Funguje bez spuštění Codexu. [Otevřít ukázkový projekt](https://penb.sunio.cz/?ukazka=1)
+V režimu **Vyzkoušet DEMO bez registrace** vás PENBík provede ukázkovým projektem **Bytový dům A**. Ukázka obsahuje podklady, doplňující otázky, číselné vstupy i výsledný průkaz. Funguje bez spuštění Codexu. [Otevřít ukázkový projekt](https://penb.sunio.cz/?ukazka=1)
 
 ## Od podkladů k průkazu
 

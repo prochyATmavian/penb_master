@@ -1,6 +1,6 @@
-import { DemoProject, ProjectHome, loadDemo, customerForm } from "./demo.js?v=12";
+import { DemoProject, ProjectHome, loadDemo, customerForm } from "./demo.js?v=13";
 import { IntakeForm } from "./intake.js?v=6";
-import { ReportButton, CaptureButton, Markup } from "./pilot.js?v=7";
+import { ReportButton, ReportFields, CaptureButton, Markup } from "./pilot.js?v=8";
 import { newPractice } from "./upload.js?v=4";
 
 const lessons = [
@@ -27,7 +27,7 @@ const LessonIntro = {
   computed: {pose() { return this.lesson[0]==="toggle" ? "up" : "down"; }},
   template: `<aside class="guide-tip lesson-intro" id="guide-tip" :data-pose="pose" aria-live="polite">
     <div v-if="lesson[0]!=='feedback'" class="guide-character" :class="{mirror:returnToAi}">
-      <img :src="'/assets/penbacek-'+pose+'.png'" alt="PENBáček" width="100" height="100">
+      <img :src="'/assets/penbacek-'+pose+'.png'" alt="PENBík" width="100" height="100">
     </div>
     <div class="guide-copy"><h2>{{returnToAi?'Teď zadáváte údaje ručně':lesson[1]}}</h2>
       <p><template v-for="(part,i) in support"><strong v-if="i%2">{{part}}</strong><template v-else>{{part}}</template></template></p>
@@ -36,12 +36,83 @@ const LessonIntro = {
   </aside>`,
 };
 
+// A separate dialog keeps this exercise offline, including the sample image.
+export const PracticeReport = {
+  components: {ReportButton, ReportFields, CaptureButton, Markup},
+  props: {grade:String, title:String, progress:String},
+  emits: ["back", "next"],
+  data: () => ({draft:{kind:"bug",description:""}, drawing:false}),
+  methods: {
+    open() {
+      const dialog=this.$refs.dialog;
+      dialog.showModal();
+      dialog.scrollTop=0;
+    },
+    async showSample(draw) {
+      this.drawing=draw;
+      await this.$nextTick();
+      const dialog=this.$refs.dialog;
+      if (!dialog) return;
+      dialog.querySelector(draw ? "canvas" : ".report-actions button")?.focus({preventScroll:true});
+      dialog.scrollTop=draw ? dialog.scrollHeight : 0;
+    },
+    next() {
+      this.$refs.dialog.close();
+      this.$emit("next");
+    },
+  },
+  template: `
+    <div class="guide-launch">
+      <aside class="guide-tip character-end" data-pose="down">
+        <div class="guide-character"><img src="/assets/penbacek-down.png" alt="PENBík ukazuje na tlačítko hlášení" width="100" height="100"></div>
+        <div class="guide-copy">
+          <small>{{progress}}</small>
+          <h2 id="guide-end-title">{{title}}</h2>
+          <p id="report-tip">Klikněte na tlačítko <strong>Chyba nebo podnět</strong> vpravo dole.</p>
+          <button type="button" class="link" @click="$emit('back')">Zpět</button>
+        </div>
+      </aside>
+      <report-button class="guide-target" aria-describedby="report-tip" @report="open"></report-button>
+      <dialog ref="dialog" class="report-dialog guide-practice" aria-labelledby="practice-report-title"
+        aria-describedby="practice-report-help" @drop.prevent @dragover.prevent>
+        <div class="dialog-head">
+          <h2 id="practice-report-title" tabindex="-1" autofocus>Zpětná vazba</h2>
+          <button class="close" type="button" aria-label="Zavřít" @click="$refs.dialog.close()"><ui-icon name="close"></ui-icon></button>
+        </div>
+        <div class="report-form" :class="{'practice-drawing':drawing}">
+          <div class="guide-draw">
+            <div class="guide-character"><img src="/assets/penbacek-down.png" alt="PENBík" width="80" height="80"></div>
+            <p v-if="drawing" id="practice-report-help">Zkuste <strong>tužkou</strong> označit energetickou třídu domu.</p>
+            <p v-else id="practice-report-help">Vyberte <strong>chybu</strong> nebo <strong>návrh na zlepšení</strong> a napište krátký popis. Můžete také <strong>vyfotit stránku</strong> a tužkou označit, co je špatně.</p>
+          </div>
+          <report-fields practice :draft="draft"></report-fields>
+          <markup v-if="drawing" practice @remove="showSample(false)">
+            <div class="practice-grade" aria-hidden="true">
+              <strong>Bytový dům A</strong>
+              <div class="grade-scale"><span v-for="letter in 'ABCDEFG'" :key="letter" :class="['grade-'+letter,{selected:letter===grade}]">{{letter}}</span></div>
+            </div>
+          </markup>
+          <template v-else>
+            <div class="report-actions">
+              <capture-button practice aria-describedby="practice-note" @click="showSample(true)"></capture-button>
+            </div>
+            <small id="practice-note">V ukázce pracujete se vzorovým snímkem. Nic se neodesílá.</small>
+          </template>
+          <footer>
+            <button type="button" class="link" @click="$refs.dialog.close()">Zpět</button>
+            <button type="button" class="primary" @click="next">Další krok <ui-icon name="arrow"></ui-icon></button>
+          </footer>
+        </div>
+      </dialog>
+    </div>`,
+};
+
 export const WelcomeGuide = {
-  components: { DemoProject, ProjectHome, IntakeForm, LessonIntro, ReportButton, CaptureButton, Markup },
+  components: { DemoProject, ProjectHome, IntakeForm, LessonIntro, PracticeReport },
   inject: ["portalApi"],
   props: { guest:Boolean, canCreate:Boolean, firstProject:Boolean, draftFull:Boolean, steps:Array },
-  emits: ["create","exit-demo","error","report","submitted"],
-  data: () => ({index:0, pose:"up", lessons, sample:null, draft:null, saving:false, error:"", active:false, history:[], manual:false, drawing:false}),
+  emits: ["create","exit-demo","error","submitted"],
+  data: () => ({index:0, pose:"up", lessons, sample:null, draft:null, saving:false, error:"", active:false, history:[], manual:false}),
   computed: {
     lesson() { return this.lessons[this.index]; },
     target() { return this.lesson[0]; },
@@ -98,7 +169,6 @@ export const WelcomeGuide = {
       if (typeof index==="string") index=this.lessons.findIndex(lesson=>lesson[0]===index);
       if (index<0 || index>=lessons.length) return;
       if (index === this.index || this.saving) return;
-      this.drawing=false;
       if (this.target==="toggle") this.draft.manualMode=false;
       if (index === 3) this.draft.received = false;
       if (index <= 4) this.manual = false;
@@ -116,7 +186,7 @@ export const WelcomeGuide = {
       if (!canvas || !this.active) return;
       if (this.overlay) {
         this.$refs.spotlight.scrollTop=0;
-        this.$refs.spotlight.querySelector("h2").focus({preventScroll:true});
+        this.$refs.spotlight.querySelector(this.target==="report" ? ".report-button" : "h2").focus({preventScroll:true});
         return;
       }
       const button = canvas.querySelector('[data-guide="' + this.target + '"]');
@@ -202,11 +272,6 @@ export const WelcomeGuide = {
       if (scroll || end > viewport.scrollTop + viewport.clientHeight || start < viewport.scrollTop)
         viewport.scrollTop = Math.max(0, (start+end-viewport.clientHeight)/2);
     },
-    async practiceCapture(draw) {
-      this.drawing=draw;
-      await this.$nextTick();
-      this.$refs.spotlight?.querySelector(draw ? "canvas" : ".guide-point button")?.focus({preventScroll:true});
-    },
     async finish(action) {
       if (this.saving) return;
       if (action==="exit-demo" && !this.guest) return;
@@ -226,7 +291,7 @@ export const WelcomeGuide = {
     },
   },
   template: `
-    <dialog ref="dialog" class="guide" aria-label="Průvodce s PENBáčkem" closedby="none" @cancel.self.prevent>
+    <dialog ref="dialog" class="guide" aria-label="Průvodce s PENBíkem" closedby="none" @cancel.self.prevent>
       <header class="guide-top" :inert="overlay">
         <span class="brand">PENB <b>master</b></span>
         <span>Průvodce · {{index+1}} z {{lessons.length}}</span>
@@ -284,10 +349,10 @@ export const WelcomeGuide = {
           <aside v-if="!inline" class="guide-tip" ref="tip" id="guide-tip" aria-live="polite">
             <div class="guide-character" ref="character">
               <img v-for="direction in ['up','side','down']" :key="direction" v-show="direction===pose"
-                :src="'/assets/penbacek-'+direction+'.png'" alt="PENBáček" width="100" height="100">
+                :src="'/assets/penbacek-'+direction+'.png'" alt="PENBík" width="100" height="100">
             </div>
             <div class="guide-copy">
-              <h2 v-if="target==='sample'">Jsem PENBáček</h2>
+              <h2 v-if="target==='sample'">Jsem PENBík</h2>
               <h2 v-else><span>Klikněte na</span> {{lesson[1]}}</h2>
               <p>{{support[0]}}<strong>{{support[1]}}</strong>{{support[2]}}</p>
 
@@ -297,43 +362,11 @@ export const WelcomeGuide = {
         <p v-else-if="!error" role="status">Načítám ukázku…</p>
       </div>
       <aside v-if="active && overlay" ref="spotlight" class="guide-shade" aria-labelledby="guide-end-title">
-        <div v-if="target==='report'" class="guide-report panel">
-          <small>Průvodce · {{index+1}} z {{lessons.length}}</small>
-          <h2 id="guide-end-title" tabindex="-1">{{lesson[1]}}</h2>
-          <div class="guide-launch">
-            <report-button aria-describedby="report-tip" @report="$emit('report')"></report-button>
-            <p id="report-tip">Tímto tlačítkem otevřete formulář pro správce.</p>
-          </div>
-          <div class="guide-practice">
-            <template v-if="!drawing">
-              <p>Ve formuláři můžete <strong>vyfotit aktuální stránku</strong> nebo přiložit snímek. <strong>Tužkou označte</strong>, co je špatně.</p>
-              <div class="guide-point">
-                <div class="guide-character"><img src="/assets/penbacek-side.png" alt="PENBáček ukazuje na vyfocení karty" width="104" height="104"></div>
-                <capture-button class="guide-target" aria-describedby="practice-screen" @click="practiceCapture(true)"></capture-button>
-              </div>
-              <small id="practice-screen">Zkuste si to na vzorovém snímku. Vaši obrazovku teď nesnímáme.</small>
-            </template>
-            <template v-else>
-              <div class="guide-draw">
-                <div class="guide-character"><img src="/assets/penbacek-down.png" alt="PENBáček ukazuje na tužku" width="80" height="80"></div>
-                <p>Zkuste <strong>tužkou</strong> označit energetickou třídu domu.</p>
-              </div>
-              <markup practice @remove="practiceCapture(false)">
-                <div class="practice-grade" aria-hidden="true">
-                  <strong>Bytový dům A</strong>
-                  <div class="grade-scale"><span v-for="letter in 'ABCDEFG'" :key="letter" :class="['grade-'+letter,{selected:letter===sample.grade}]">{{letter}}</span></div>
-                </div>
-              </markup>
-            </template>
-          </div>
-          <footer>
-            <button type="button" class="link" @click="previous">Zpět</button>
-            <button type="button" class="primary" @click="go('complete')">Další krok <ui-icon name="arrow"></ui-icon></button>
-          </footer>
-        </div>
+        <practice-report v-if="target==='report'" :grade="sample.grade" :title="lesson[1]"
+          :progress="'Průvodce · '+(index+1)+' z '+lessons.length" @back="previous" @next="go('complete')"></practice-report>
         <div v-else class="guide-report guide-complete panel">
           <small>Průvodce · {{index+1}} z {{lessons.length}}</small>
-          <div class="guide-character"><img src="/assets/penbacek.png" alt="PENBáček mává na rozloučenou" width="124" height="124"></div>
+          <div class="guide-character"><img src="/assets/penbacek.png" alt="PENBík mává na rozloučenou" width="124" height="124"></div>
           <h2 id="guide-end-title" tabindex="-1">{{lesson[1]}}</h2>
           <p>Prošli jste celý <strong>PENB master</strong> od prvních podkladů až po hotový průkaz.</p>
           <p v-if="guest">Děkuji za vyzkoušení. Po ukončení dema se vrátíte na přihlášení.</p>
