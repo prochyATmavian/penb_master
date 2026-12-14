@@ -158,19 +158,20 @@ test("Návrat na projekty respektuje neuložený vstupní dotazník a probíhaj�
 test("Snímek je poslední samostatný krok před gratulací, návrat neztratí dotazník", () => {
   const guide=walkthrough({draft:{answer:"Radiátory"}});
   guide.go("feedback");
-  for (const step of ["report","capture","complete"]) {
+  for (const step of ["report","report-kind","capture","complete"]) {
     guide.go(guide.index+1);
     assert.equal(guide.target,step);
+    assert.equal(WelcomeGuide.computed.overlay.call(guide),true);
   }
   assert.equal(guide.index,guide.lessons.length-1);
-  for (const step of ["capture","report","feedback"]) {
+  for (const step of ["capture","report-kind","report","feedback"]) {
     guide.previous();
     assert.equal(guide.target,step);
   }
   assert.equal(guide.draft.answer,"Radiátory");
 });
 
-test("Hlášení udrží popis i kresbu při návratu a jde dokončit i bez snímku", async () => {
+test("Hlášení vyžaduje přepnutí typu, při návratu zachová popis i kresbu", async () => {
   const guide=walkthrough();
   guide.go("report");
   const events=[];
@@ -181,27 +182,40 @@ test("Hlášení udrží popis i kresbu při návratu a jde dokončit i bez sní
     querySelector(selector){return {focus(){events.push(selector);}};},
   };
   const practice={...PracticeReport.data(),...PracticeReport.methods,
-    get capture(){return guide.target==="capture";},
+    get step(){return guide.target;},
+    get capture(){return PracticeReport.computed.capture.call(this);},
     $refs:{dialog,launch:{$el:{focus(){events.push("launch");}}}},
-    $emit:event=>event==="next"?guide.go(guide.index+1):guide.previous(),$nextTick:async()=>{}};
+    $emit:(event,count)=>event==="next"?guide.go(guide.index+1):guide.previous(count),$nextTick:async()=>{}};
   practice.focusStep();
   assert.deepEqual(events,["launch"]);
-  dialog.showModal();
+  practice.next();
+  practice.focusStep();
+  assert.equal(guide.target,"report-kind");
+  assert.deepEqual(events,["launch","open",".mode-switch button[aria-pressed=false]"]);
+  practice.next();
+  assert.equal(guide.target,"report-kind");
+  assert.equal(practice.switched,false);
   practice.draft.kind="idea";
+  PracticeReport.watch["draft.kind"].call(practice);
+  assert.equal(practice.switched,true);
+  assert.equal(guide.target,"report-kind");
   practice.draft.description="Ukázková poznámka";
   practice.next();
   practice.focusStep();
   assert.equal(guide.target,"capture");
-  assert.deepEqual(events,["launch","open",".report-actions button"]);
+  assert.equal(events.at(-1),".report-actions button");
   await practice.showSample(true);
   assert.equal(events.at(-1),"canvas");
   assert.equal(dialog.scrollTop,dialog.scrollHeight);
   practice.back();
   practice.focusStep();
-  assert.equal(guide.target,"report");
+  assert.equal(guide.target,"report-kind");
   assert.equal(dialog.open,true);
-  assert.equal(dialog.scrollTop,0);
+  assert.equal(events.at(-1),"footer .primary");
+  assert.equal(practice.draft.kind,"idea");
   assert.equal(practice.draft.description,"Ukázková poznámka");
+  practice.draft.kind="bug";
+  PracticeReport.watch["draft.kind"].call(practice);
   practice.next();
   practice.focusStep();
   assert.equal(events.at(-1),"canvas");
@@ -219,6 +233,7 @@ test("Hlášení udrží popis i kresbu při návratu a jde dokončit i bez sní
   assert.equal(guide.target,"report");
   assert.equal(dialog.open,false);
   assert.equal(events.at(-1),"launch");
+  assert.deepEqual(guide.history,[0]);
   assert.deepEqual(PracticeReport.data().draft,{kind:"bug",description:""});
 });
 

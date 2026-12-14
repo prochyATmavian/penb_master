@@ -319,8 +319,8 @@ dialog.guide { position:fixed; inset:0; margin:0; width:100%; height:100dvh; max
   .guide .result-feedback { padding-inline:10px; }
 }
 
-.guide :is([data-lesson=feedback],[data-lesson=report],[data-lesson=capture]) { padding-block:22px; }
-.guide :is([data-lesson=feedback],[data-lesson=report],[data-lesson=capture]) .workspace { margin-top:0; }
+.guide :is([data-lesson=feedback],[data-lesson^=report],[data-lesson=capture]) { padding-block:22px; }
+.guide :is([data-lesson=feedback],[data-lesson^=report],[data-lesson=capture]) .workspace { margin-top:0; }
 @media(min-width:850px) {
   .guide [data-lesson=action] .lesson-intro,
   .guide [data-lesson=upload] .lesson-intro,
@@ -370,6 +370,17 @@ dialog.guide { position:fixed; inset:0; margin:0; width:100%; height:100dvh; max
 .guide-practice { overscroll-behavior:contain; }
 .guide-practice h2:focus { outline:none; }
 .guide-practice .report-form { gap:14px; margin-top:16px; }
+.guide-practice .practice-switch .guide-draw { flex-direction:row-reverse; }
+.guide-practice .practice-switch .guide-character { transform:scaleX(-1); }
+.guide-practice .practice-switch .mode-switch button[aria-pressed=false] {
+  outline:2px solid var(--blue); outline-offset:2px; color:var(--deep); background:var(--mist);
+  box-shadow:0 0 0 7px #266fe116;
+}
+.guide-practice .practice-switch .mode-switch button[aria-pressed=false]:focus-visible { outline-width:3px; }
+.guide-practice .practice-switch .mode-switch { margin-block:4px; }
+.guide-practice .practice-switch textarea { background:#f7f9fc; }
+.guide-practice footer .guide-character { width:clamp(42px,14vw,56px); height:auto; aspect-ratio:1; margin:4px 6px 0 auto; }
+.guide-practice footer .guide-target { margin:4px 8px 6px 0; outline-width:2px !important; outline-offset:3px; }
 .guide-practice .practice-drawing { gap:10px; margin-top:10px; }
 .practice-drawing .guide-draw .guide-character { width:46px; height:46px; }
 .guide-practice .practice-drawing footer { padding-top:10px; }
