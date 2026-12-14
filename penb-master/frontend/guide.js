@@ -1,4 +1,4 @@
-import { DemoProject, ProjectHome, loadDemo, customerForm, practiceEditor } from "./demo.js?v=18";
+import { DemoProject, ProjectHome, loadDemo, customerForm, practiceEditor } from "./demo.js?v=19";
 import { IntakeForm } from "./intake.js?v=7";
 import { ReportButton, ReportFields, CaptureButton, Markup } from "./pilot.js?v=10";
 import { newPractice } from "./upload.js?v=5";

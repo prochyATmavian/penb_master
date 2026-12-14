@@ -2,12 +2,12 @@ import { AccountMenu } from "./account.js?v=1";
 import { requestMessage } from "./request-error.js?v=1";
 import { AnalysisPanel, DocumentPicker, elapsedText } from "./upload.js?v=5";
 import { windowFetch, windowLink, newWindowSession } from "./session.js?v=2";
-import { WelcomeGuide } from "./guide.js?v=20";
+import { WelcomeGuide } from "./guide.js?v=21";
 import { ReportIssue, ResultFeedback, recordIssue } from "./pilot.js?v=10";
 import { AdminBoard } from "./admin.js?v=1";
 import { createApp, markRaw } from "vue";
 import { IntakeForm, IntakePanel, VoiceInput } from "./intake.js?v=7";
-import { DemoProject, ProjectHome, ProjectModeSwitch, loadDemo } from "./demo.js?v=18";
+import { DemoProject, ProjectHome, ProjectModeSwitch, loadDemo } from "./demo.js?v=19";
 import { ResultOverview } from "./results.js?v=1";
 import { Specialist } from "./specialist.js?v=15";
 import { Catalogue, Pick, loadPresets, answerSpec } from "./catalogue.js?v=3";
@@ -469,15 +469,18 @@ createApp({
       finally { await this.checkInbox(); this.busy=false; }
     },
     formatDate(v) { return projectDate.format(new Date(v)); },
-    async goHome() {
+    goHome() { return this.openOverview("projects"); },
+    async openOverview(destination) {
+      const admin = destination==="admin";
+      if (admin && !this.user?.admin) return;
       if (this.returnLocked || this.$refs.intake?.canLeave()===false) return;
+      const question=admin ? "Přejít do administrace?" : "Vrátit se na přehled projektů?";
       if ((this.pending || this.description.trim()) &&
-          !window.confirm("Vrátit se na přehled projektů? Neuložené odpovědi a rozepsaný popis se ztratí.")) return;
+          !window.confirm(question + " Neuložené odpovědi a rozepsaný popis se ztratí.")) return;
       if (this.manualDirty) {
         await this.work(()=>this.saveEditor());
         if (this.manualDirty || this.error) return;
       }
-      this.dashboard=false;
       this.archiveOpen=false;
       this.projectNotice="";
       this.description="";
@@ -486,8 +489,12 @@ createApp({
       this.sequence++; clearTimeout(this.timer); clearInterval(this.desktopTimer);
       this.demo=null; this.setEditor(null); this.doc=null; this.form=null; this.drafts={};
       this.aiOutput=null; this.phase="upload"; this.picking=false; this.pairCode="";
-      history.replaceState(null,"","/");
-      await this.loadWorkspace();
+      if (admin) this.showDashboard(this.dashboard || "uzivatele");
+      else {
+        this.dashboard=false;
+        history.replaceState(null,"","/");
+        await this.loadWorkspace();
+      }
       await this.$nextTick();
       window.scrollTo(0,0);
       document.getElementById("project-title")?.focus({preventScroll:true});

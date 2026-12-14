@@ -11,8 +11,8 @@
     <script type="importmap">
       { "imports": { "vue": "/engine-ui/vue.js" } }
     </script>
-    <link rel="stylesheet" href="/pilot.css?v=21" />
-    <script type="module" src="/main.js?v=55"></script>
+    <link rel="stylesheet" href="/pilot.css?v=22" />
+    <script type="module" src="/main.js?v=56"></script>
   </head>
   <body>
     <div id="app" v-cloak>
@@ -81,6 +81,14 @@
         <div class="topbar-inner">
           <button class="brand" @click="goHome" :disabled="returnLocked" aria-label="PENB master – domů"><span>PENB <b>master</b></span></button>
           <nav class="project-tools" aria-label="Nástroje a účet">
+            <button v-if="user.admin" type="button" class="board-link" :aria-current="dashboard?'page':null"
+              :disabled="returnLocked" @click="openOverview('admin')">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="9" cy="8" r="3.5"/><path d="M2 20v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1M16 5a3.5 3.5 0 0 1 0 6.5M18 14a6 6 0 0 1 4 5.5"/>
+              </svg>
+              Administrace
+              <b v-if="reportCount" title="Nová zpětná vazba"><span class="sr">Nová hlášení </span>{{reportCount}}</b>
+            </button>
             <button v-if="user.admin" class="inbox-button" aria-label="Notifikační centrum" title="Notifikační centrum" @click="openInbox">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7Zm4.8 10a2.5 2.5 0 0 0 4.4 0"/></svg>
               <b v-if="waiting.length">{{waiting.length}}</b>
@@ -117,9 +125,6 @@
           <demo-project v-else-if="demo" :hosted="hosted" @submitted="reportSubmitted" :sample="demo" :steps="steps" :start="demoStart" @step="demoStep=$event" @home="goHome"></demo-project>
           <project-home v-else-if="!doc" :quota="accountQuota" :draft-full="draftFull" :empty="!projectList.length" :guest="guest"
             @create="guest ? $refs.guide.show(true) : showDialog('new')">
-            <template #heading>
-              <button class="link board-link" v-if="user.admin" @click="showDashboard()">Administrace <b v-if="reportCount" title="Nová zpětná vazba">{{reportCount}}</b></button>
-            </template>
             <nav class="library-tabs" aria-label="Seznam projektů" v-if="projectList.length">
               <button :aria-pressed="!archiveOpen" @click="archiveOpen=false;projectNotice=''">Aktivní <span>{{activeProjects.length}}</span></button>
               <button :aria-pressed="archiveOpen" @click="archiveOpen=true;projectNotice=''">Archiv <span>{{archivedProjects.length}}</span></button>

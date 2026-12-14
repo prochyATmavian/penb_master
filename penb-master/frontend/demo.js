@@ -40,9 +40,7 @@ export const ProjectHome = {
   emits: ["create"],
   template: `<section class="project-home" :aria-labelledby="titleId">
       <div class="home-top">
-        <div class="project-headings"><h1 :id="titleId" tabindex="-1">Moje projekty</h1>
-          <slot name="heading"></slot>
-        </div>
+        <h1 :id="titleId" tabindex="-1">Moje projekty</h1>
         <button v-if="!empty" type="button" class="primary" :disabled="draftFull" @click="$emit('create')"><ui-icon name="plus"></ui-icon>Založit projekt</button>
       </div>
       <p v-if="quota?.open_limit != null" class="pick-hint quota-summary">Rozpracované projekty {{quota.open}} / {{quota.open_limit}} · Dokončené tento měsíc {{quota.completed}} / {{quota.limit}}. <span v-if="draftFull">Pro založení dalšího projektu jeden rozpracovaný dokončete nebo odstraňte.</span></p>
