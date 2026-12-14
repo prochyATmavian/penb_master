@@ -61,64 +61,134 @@ export function customerForm(sample, draft) {
     documents:{...form.documents, max_files:Math.max(0, form.documents.max_files - draft.files.length)}};
 }
 
-// Only the two sample views use these timings. One owner per view keeps a guided
-// step from playing twice when the guide replaces its embedded DemoProject.
-const previews = {
-  upload: [1050, "Přidáváme vzorový řez k podkladům…"],
-  2: [1900, "Procházíme podklady a připravujeme otázky…"],
-  3: [1450, "Převádíme odpovědi na vstupy do výpočtu…"],
-  4: [1850, "Počítáme energetickou třídu a sestavujeme PENB…"],
+const DemoSheet = {
+  props: {sample:Object, sheet:Number, scanning:Boolean},
+  data: () => ({sheets, directions}),
+  methods: {fmt},
+  template: `<div class="demo-paper" :aria-live="scanning ? 'off' : 'polite'">
+            <div class="demo-paper-head"><strong>{{sheets[sheet][1]}}</strong><span>List 0{{sheet+1}} / 03</span></div>
+            <template v-if="sheet===0">
+              <div class="demo-plates">
+                <svg viewBox="0 0 280 195" aria-hidden="true" fill="none" stroke="currentColor">
+                  <g v-for="n in 3" :key="n" :transform="'translate(0 '+((3-n)*37)+')'">
+                    <path d="M22 51 115 7 250 61 208 81 126 48 73 73Z" fill="#fff" stroke-width="1.6"/>
+                    <path d="M22 51v5l51 22 53-25 82 33 42-20v-5l-42 20-82-33-53 25Z" fill="#dbe9fe"/>
+                    <path d="M35 45 74 61 124 37 220 75M59 34l25 10 54-27M91 19l23 10m-15 33L60 46M158 25l-26 13m58-1-26 13m58 0-27 13m-89-17 13 6m25-6-10 5m45 9-10 6m44 8-8 5"/>
+                  </g>
+                </svg>
+                <div><small>Čistá podlahová plocha</small><strong>{{fmt(sample.net)}} m²</strong><span>{{sample.flats}} bytů · {{sample.floors.length}} podlaží</span></div>
+              </div>
+              <table><thead><tr><th>Podlaží</th><th>Místnosti</th><th>Čistá plocha</th></tr></thead>
+                <tbody><tr v-for="f in sample.floors" :key="f.storey"><th>{{f.storey}}. NP</th><td>{{f.rooms}}</td><td>{{fmt(f.net_m2)}} m²</td></tr></tbody>
+              </table>
+              <p>Plochy jsou sečtené z výkazů místností po odečtení výtahové šachty. Kresba je schematická.</p>
+            </template>
+            <template v-else-if="sheet===1">
+              <div class="demo-section">
+                <svg viewBox="0 0 470 210" role="img" aria-label="Schéma řezu třemi vytápěnými podlažími" fill="none" stroke="currentColor">
+                  <path d="M28 181h405M60 181V25h314v156M54 21h326v7H54z" stroke-width="2"/>
+                  <g v-for="i in 3" :key="i" :transform="'translate(0 '+(i-1)*51+')'">
+                    <path d="M60 29h314v46H60z" fill="#eaf3ff"/><path d="M60 76h314M138 28v48m164-48v48M65 36v31m304-31v31" stroke-width="2"/>
+                    <path d="M190 75l44-44h18m-62 38h12v-8h8v-8h8v-8h8v-8h8M252 31l-44 44" opacity=".8"/>
+                    <text x="86" y="56" fill="currentColor" stroke="none" font-size="12">{{4-i}}. NP</text>
+                  </g>
+                  <path d="M390 28h20m-20 48h20m-10-52v57m-5-48 10-10m-10 58 10-10"/>
+                  <text x="409" y="56" fill="currentColor" stroke="none" font-size="12">{{fmt(sample.height)}} m</text>
+                  <path d="M43 187h348M60 193h310" opacity=".45"/>
+                </svg>
+              </div>
+              <dl class="demo-data"><div><dt>Vnější objem</dt><dd>{{fmt(sample.volume)}} m³</dd></div><div><dt>Světlá výška</dt><dd>{{fmt(sample.height)}} m</dd></div></dl>
+              <p>Všechna podlaží patří do jedné vytápěné zóny. Řez je schematický.</p>
+            </template>
+            <template v-else>
+              <table><thead><tr><th>Směr</th><th>Stěny</th><th>Okna</th><th>Dveře</th></tr></thead>
+                <tbody><tr v-for="r in sample.facades" :key="r.direction"><th>{{directions[r.direction]}}</th>
+                  <td>{{fmt(r.wall)}}</td><td>{{fmt(r.window)}}</td><td>{{fmt(r.door)}}</td></tr></tbody>
+              </table>
+              <p>Plochy jsou v m². U stěn jsou už odečtené otvory pro okna a dveře.</p>
+            </template>
+          </div>`,
 };
-export const DemoProgress = {
-  emits: ["busy"],
-  data: () => ({pending:null}),
-  beforeUnmount() { clearTimeout(this.timer); },
-  methods: {
-    run(stage, advance) {
-      if (this.pending) return;
-      const [duration, message] = previews[stage] || [420, ""];
-      this.pending = {duration, message};
-      this.$emit("busy", true);
-      this.timer = setTimeout(() => {
-        this.cancel();
-        advance();
-      }, duration);
-    },
-    cancel() {
-      clearTimeout(this.timer);
-      this.pending = null;
-      this.$emit("busy", false);
+
+// A short replay of work on the sample only. Navigation never starts a replay.
+export const DemoWork = {
+  components: {DemoSheet},
+  props: {step:Number, sample:Object, answers:Array},
+  emits: ["done"],
+  data: () => ({current:0}),
+  computed: {
+    title() { return ["", "Rozbor dokumentace", "Příprava vstupů do výpočtu", "Výpočet PENB"][this.step]; },
+    tasks() {
+      const d = this.sample;
+      if (this.step===1) return [
+        ["plan", "Půdorysy", "Sčítáme plochy místností…", d.floors.length+" podlaží · "+fmt(d.net)+" m²"],
+        ["layers", "Řez budovou", "Zjišťujeme světlou výšku…", "Světlá výška "+fmt(d.height)+" m"],
+        ["grid", "Výkaz fasád", "Sčítáme plochy oken…", "Okna celkem "+fmt(d.facades.reduce((sum,f)=>sum+f.window,0))+" m²"],
+        ["note", "Vstupní dotazník", "Hledáme chybějící údaje…", "Otázky jsou připravené"],
+      ];
+      if (this.step===2) return [
+        ["plan", "Geometrie domu", "Kontrolujeme výměry…", "Energeticky vztažná plocha "+fmt(d.area)+" m²"],
+        ["note", "Technické systémy", "Doplňujeme údaje z odpovědí…", "Vytápění, větrání a ohřev vody"],
+      ];
+      return [
+        ["grid", "Roční spotřeba energie", "Vyhodnocujeme provoz domu…", fmt(d.hours)+" hodin provozu"],
+        ["note", "Průkaz budovy", "Sestavujeme grafický list a protokol…", "Energetická třída "+d.grade],
+      ];
     },
   },
-  template: `<transition name="demo-fade">
-    <div v-if="pending" class="demo-progress" role="status" aria-atomic="true"
-      :class="{processing:pending.message}" :style="{'--duration':pending.duration+'ms'}"
-      @dragover.prevent @drop.prevent>
-      <div v-if="pending.message" class="panel">
-        <small>Ukázka · Bytový dům A</small>
-        <strong>{{pending.message}}</strong>
-        <div class="demo-track" aria-hidden="true"></div>
-      </div>
-      <template v-else>
-        <span class="sr">Přechod mezi kroky ukázky…</span>
-        <div class="demo-track" aria-hidden="true"></div>
-      </template>
+  mounted() {
+    this.$refs.heading.focus({preventScroll:true});
+    this.nextTask();
+  },
+  beforeUnmount() { clearTimeout(this.timer); },
+  methods: {
+    nextTask() {
+      const finished = this.current===this.tasks.length;
+      this.timer=setTimeout(() => {
+        if (finished) this.$emit("done");
+        else { this.current++; this.nextTask(); }
+      }, finished ? 420 : this.step===1 ? 900 : 800);
+    },
+  },
+  template: `<div class="demo-work">
+    <div class="work-summary">
+      <h2 tabindex="-1" ref="heading">{{title}}</h2>
+      <small>Hotovo {{current}} / {{tasks.length}}</small>
     </div>
-  </transition>`,
+    <div :class="{'demo-sheets':step===1}">
+      <ol class="work-tasks" aria-label="Průběh zpracování">
+        <li v-for="([icon,label,action,result],i) in tasks" :key="label"
+          :class="{completed:i<current}" :aria-current="i===current?'step':null">
+          <ui-icon :name="i<current?'check':icon"></ui-icon>
+          <div><strong>{{label}}</strong><small v-if="i<=current">{{i===current?action:result}}</small></div>
+        </li>
+      </ol>
+      <demo-sheet v-if="step===1 && current<3" :key="current" :sample="sample" :sheet="current"
+        scanning class="scanning"></demo-sheet>
+      <div v-else-if="step===1" class="demo-paper" :class="{scanning:current===3}">
+        <div class="demo-paper-head"><strong>Vstupní dotazník</strong><span>Odpovědi</span></div>
+        <dl class="demo-data">
+          <div v-for="[key,value] in answers" :key="key"><dt>{{key}}</dt><dd>{{value}}</dd></div>
+        </dl>
+      </div>
+    </div>
+    <span class="sr" role="status" aria-atomic="true">{{tasks[current]?.[2] || 'Hotovo'}}</span>
+  </div>`,
 };
 
 // A replay has no project id or connection to a worker.
 // All navigation after the initial GET is local, including questionnaire search.
 export const DemoProject = {
-  components: { DemoProgress, ResultFeedback, ResultOverview, PracticeUpload, IntakeForm, VoiceInput, Pick },
+  components: { DemoWork, DemoSheet, ResultFeedback, ResultOverview, PracticeUpload, IntakeForm, VoiceInput, Pick },
   props: {hosted:Boolean, sample:Object, steps:Array, start:Number, guided:Boolean, lesson:String, practiceDraft:Object},
-  emits: ["submitted", "home", "step", "sample-ready", "systems", "review", "downloaded"],
+  emits: ["submitted", "home", "step", "processing", "sample-ready", "systems", "review", "downloaded"],
   data() {
-    return {step:this.start, transitioning:false, dictating:false, localDraft:newPractice(), survey:"", sheet:0, section:this.start===3 && this.lesson==="action" ? 2 : 0, query:"", kind:"all", sheets, kinds, directions,
+    return {step:this.start, working:false, dictating:false, localDraft:newPractice(), survey:"", sheet:0, section:this.start===3 && this.lesson==="action" ? 2 : 0, query:"", kind:"all", sheets, kinds, directions,
       sections:["Budova", "Konstrukce", "Technické systémy", "Předpoklady"]};
   },
   watch: {
     lesson(value) {
+      this.working = false;
       if (this.step===3 && value==="systems") this.section = 0;
     },
   },
@@ -213,23 +283,27 @@ export const DemoProject = {
       this.kind="all";
       this.go(1);
     },
-    go(step, jump=false) {
-      if (step === this.step || this.transitioning) return;
-      if (this.guided) return this.$emit("step", step);
-      this.$refs.progress.run(!jump && step > this.step ? step : null, () => {
-        this.step=step;
-        this.$emit("step", step);
-        history.replaceState(null,"","?ukazka="+step);
-        this.$nextTick(() => {
-          this.$refs.title?.focus({preventScroll:true});
-          window.scrollTo(0,0);
-        });
+    process() {
+      if (this.working || this.dictating) return;
+      this.working = true;
+      if (this.guided) this.$emit("processing");
+      else window.scrollTo(0,0);
+    },
+    go(step) {
+      this.working=false;
+      if (step === this.step) return;
+      this.$emit("step", step);
+      if (this.guided) return;
+      this.step=step;
+      history.replaceState(null,"","?ukazka="+step);
+      this.$nextTick(() => {
+        this.$refs.title?.focus({preventScroll:true});
+        window.scrollTo(0,0);
       });
     },
   },
   template: `
-    <demo-progress v-if="!guided" ref="progress" @busy="transitioning=$event"></demo-progress>
-    <div class="demo" :inert="transitioning" @dragover="guided && $event.preventDefault()" @drop="guided && $event.preventDefault()">
+    <div class="demo" @dragover="guided && $event.preventDefault()" @drop="guided && $event.preventDefault()">
       <section v-if="lesson!=='feedback'" class="project-panel panel" :aria-labelledby="guided?'guided-project':'project-title'">
         <div class="project-banner">
           <div class="project-identity">
@@ -240,21 +314,24 @@ export const DemoProject = {
         </div>
         <ol class="step-list" aria-label="Kroky ukázky">
           <li v-for="(label,i) in steps" :key="label" :class="{done:i+1<step,current:i+1===step}">
-            <button type="button" :disabled="guided" :aria-current="i+1===step?'step':null" @click="go(i+1,true)">
+            <button type="button" :disabled="guided" :aria-current="i+1===step?'step':null" @click="go(i+1)">
               <span class="step-marker" aria-hidden="true"><ui-icon v-if="i+1<step" name="check"></ui-icon><template v-else>{{i+1}}</template></span>
               <span class="step-label">{{label}}</span>
             </button>
           </li>
         </ol>
       </section>
-      <section class="workspace work-card panel" :aria-labelledby="lesson==='feedback'?'guide-tip':guided?'guided-stage':'demo-heading'">
+      <section v-if="working" class="workspace work-card panel" aria-label="Zpracování ukázkového projektu">
+        <demo-work :sample="sample" :step="step" :answers="customerAnswers" @done="go(step+1)"></demo-work>
+      </section>
+      <section v-else class="workspace work-card panel" :aria-labelledby="lesson==='feedback'?'guide-tip':guided?'guided-stage':'demo-heading'">
         <slot v-if="guided && step!==2 && lesson!=='feedback'"></slot>
         <div class="stage-bar" v-if="lesson!=='feedback'">
           <div class="work-head" aria-live="polite">
             <h2 tabindex="-1" ref="title" :id="guided?'guided-stage':'demo-heading'">{{stage[0]}}</h2>
             <p v-if="lesson!=='upload'">{{stage[1]}}</p>
           </div>
-          <button v-if="step===3 && lesson!=='systems'" class="primary" data-guide="action" @click="go(step+1)">{{actionLabel}}<ui-icon name="arrow"></ui-icon></button>
+          <button v-if="step===3 && lesson!=='systems'" class="primary" data-guide="action" @click="process">{{actionLabel}}<ui-icon name="arrow"></ui-icon></button>
           <div class="sample-download" v-else-if="step===4">
             <a :class="guided && draft.downloaded?'secondary':'primary'" :data-guide="draft.downloaded?null:'pdf'" :href="windowLink('/studio/demo/penb.pdf')" download="ukazka-penb.pdf"
               @click="draft.downloaded=true; $emit('downloaded')"><ui-icon name="download"></ui-icon>Stáhnout PENB (PDF)</a>
@@ -303,7 +380,7 @@ export const DemoProject = {
           <div v-if="lesson!=='upload'" class="process-sample">
             <p v-if="guided && draft.extra" role="status"><ui-icon name="check"></ui-icon>Řez budovou.pdf · přidáno k podkladům</p>
             <p v-else class="practice-meta">Ukázka pracuje s připravenými údaji o domě.</p>
-            <button type="button" class="primary" data-guide="action" @click="go(2)">{{actionLabel}}<ui-icon name="arrow"></ui-icon></button>
+            <button type="button" class="primary" data-guide="action" @click="process">{{actionLabel}}<ui-icon name="arrow"></ui-icon></button>
           </div>
           <details v-if="lesson!=='upload'" class="practice-sheets" open>
             <summary>Vzorové podklady · půdorysy, řez a fasády</summary>
@@ -313,49 +390,7 @@ export const DemoProject = {
               <ui-icon :name="icon"></ui-icon><span>{{title}}<small>{{hint}}</small></span>
             </button>
           </div>
-          <div class="demo-paper" aria-live="polite">
-            <div class="demo-paper-head"><strong>{{sheets[sheet][1]}}</strong><span>List 0{{sheet+1}} / 03</span></div>
-            <template v-if="sheet===0">
-              <div class="demo-plates">
-                <svg viewBox="0 0 280 195" aria-hidden="true" fill="none" stroke="currentColor">
-                  <g v-for="n in 3" :key="n" :transform="'translate(0 '+((3-n)*37)+')'">
-                    <path d="M22 51 115 7 250 61 208 81 126 48 73 73Z" fill="#fff" stroke-width="1.6"/>
-                    <path d="M22 51v5l51 22 53-25 82 33 42-20v-5l-42 20-82-33-53 25Z" fill="#dbe9fe"/>
-                    <path d="M35 45 74 61 124 37 220 75M59 34l25 10 54-27M91 19l23 10m-15 33L60 46M158 25l-26 13m58-1-26 13m58 0-27 13m-89-17 13 6m25-6-10 5m45 9-10 6m44 8-8 5"/>
-                  </g>
-                </svg>
-                <div><small>Čistá podlahová plocha</small><strong>{{fmt(sample.net)}} m²</strong><span>{{sample.flats}} bytů · {{sample.floors.length}} podlaží</span></div>
-              </div>
-              <table><thead><tr><th>Podlaží</th><th>Místnosti</th><th>Čistá plocha</th></tr></thead>
-                <tbody><tr v-for="f in sample.floors" :key="f.storey"><th>{{f.storey}}. NP</th><td>{{f.rooms}}</td><td>{{fmt(f.net_m2)}} m²</td></tr></tbody>
-              </table>
-              <p>Plochy jsou sečtené z výkazů místností po odečtení výtahové šachty. Kresba je schematická.</p>
-            </template>
-            <template v-else-if="sheet===1">
-              <div class="demo-section">
-                <svg viewBox="0 0 470 210" role="img" aria-label="Schéma řezu třemi vytápěnými podlažími" fill="none" stroke="currentColor">
-                  <path d="M28 181h405M60 181V25h314v156M54 21h326v7H54z" stroke-width="2"/>
-                  <g v-for="i in 3" :key="i" :transform="'translate(0 '+(i-1)*51+')'">
-                    <path d="M60 29h314v46H60z" fill="#eaf3ff"/><path d="M60 76h314M138 28v48m164-48v48M65 36v31m304-31v31" stroke-width="2"/>
-                    <path d="M190 75l44-44h18m-62 38h12v-8h8v-8h8v-8h8v-8h8M252 31l-44 44" opacity=".8"/>
-                    <text x="86" y="56" fill="currentColor" stroke="none" font-size="12">{{4-i}}. NP</text>
-                  </g>
-                  <path d="M390 28h20m-20 48h20m-10-52v57m-5-48 10-10m-10 58 10-10"/>
-                  <text x="409" y="56" fill="currentColor" stroke="none" font-size="12">{{fmt(sample.height)}} m</text>
-                  <path d="M43 187h348M60 193h310" opacity=".45"/>
-                </svg>
-              </div>
-              <dl class="demo-data"><div><dt>Vnější objem</dt><dd>{{fmt(sample.volume)}} m³</dd></div><div><dt>Světlá výška</dt><dd>{{fmt(sample.height)}} m</dd></div></dl>
-              <p>Všechna podlaží patří do jedné vytápěné zóny. Řez je schematický.</p>
-            </template>
-            <template v-else>
-              <table><thead><tr><th>Směr</th><th>Stěny</th><th>Okna</th><th>Dveře</th></tr></thead>
-                <tbody><tr v-for="r in sample.facades" :key="r.direction"><th>{{directions[r.direction]}}</th>
-                  <td>{{fmt(r.wall)}}</td><td>{{fmt(r.window)}}</td><td>{{fmt(r.door)}}</td></tr></tbody>
-              </table>
-              <p>Plochy jsou v m². U stěn jsou už odečtené otvory pro okna a dveře.</p>
-            </template>
-          </div>
+          <demo-sheet :sample="sample" :sheet="sheet"></demo-sheet>
         </div>
           </details>
         </template>
@@ -384,7 +419,7 @@ export const DemoProject = {
             </details>
           </div>
           <div class="practice-next">
-            <button type="button" class="primary" :disabled="dictating" @click="go(3)">{{actionLabel}}<ui-icon name="arrow"></ui-icon></button>
+            <button type="button" class="primary" :disabled="dictating" @click="process">{{actionLabel}}<ui-icon name="arrow"></ui-icon></button>
           </div>
           <details class="practice-sheets" :open="!guided">
             <summary>Vzorové odpovědi k bytovému domu</summary>
@@ -442,7 +477,7 @@ export const DemoProject = {
         </div>
         <div v-if="!guided" class="demo-controls">
           <button class="link" @click="step===1?$emit('home'):go(step-1)"><ui-icon name="back"></ui-icon>{{step===1?'Moje projekty':steps[step-2]}}</button>
-          <button v-if="step>2" class="link" @click="step===4?restart():go(step+1)">{{stage[2]}}<ui-icon :name="step===4?'repeat':'arrow'"></ui-icon></button>
+          <button v-if="step>2" class="link" @click="step===4?restart():process()">{{stage[2]}}<ui-icon :name="step===4?'repeat':'arrow'"></ui-icon></button>
         </div>
       </section>
     </div>

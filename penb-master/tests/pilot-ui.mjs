@@ -4,48 +4,57 @@ import {transcript} from "../frontend/voice.js";
 
 globalThis.window = {addEventListener() {}};
 const {Markup} = await import("../frontend/pilot.js");
-const {DemoProgress, DemoProject} = await import("../frontend/demo.js");
+const {DemoWork, DemoProject} = await import("../frontend/demo.js");
 const {WelcomeGuide} = await import("../frontend/guide.js");
 
-test("Přechod v ukázce proběhne i při dvojkliku jen jednou a při zavření se zruší", async () => {
-  const events = [];
-  const progress = {...DemoProgress.data(), ...DemoProgress.methods, $emit:(_,busy)=>events.push(busy)};
-  const done = new Promise(resolve => {
-    progress.run(null, () => { events.push("krok"); resolve(); });
-    progress.run(2, () => events.push("dvojklik"));
-    assert.equal(progress.pending.message, "");
-  });
-  await done;
-  assert.deepEqual(events,[true,false,"krok"]);
-  for (const stage of ["upload",2,3,4]) {
-    progress.run(stage, () => assert.fail("Přerušený krok nesmí pokračovat"));
-    assert.ok(progress.pending.duration >= 1000 && progress.pending.duration <= 2000);
-    assert.ok(progress.pending.message.length);
-    progress.cancel();
-    assert.equal(progress.pending,null);
-  }
+test("Navigace a přiložení řezu jsou okamžité, rozbor spustí jen zpracování", () => {
+  const events=[];
+  const guide={...WelcomeGuide.methods,index:5,history:[],focusLesson(){}};
+  const demo={...DemoProject.methods,guided:true,step:1,draft:{},working:false,
+    $emit(name) {
+      events.push(name);
+      if (name==="sample-ready") guide.go(6);
+    }};
+  demo.addSample(true);
+  assert.equal(guide.index,6);
+  assert.equal(demo.working,false);
+  demo.process();
+  demo.process();
+  assert.equal(demo.working,true);
+  assert.deepEqual(events,["sample-ready","processing"]);
+  guide.previous();
+  DemoProject.watch.lesson.call(demo,"upload");
+  assert.equal(guide.index,5);
+  assert.equal(demo.working,false);
+  assert.deepEqual(guide.history,[]);
+  demo.go(3);
+  assert.deepEqual(events,["sample-ready","processing","step"]);
 });
 
-test("Ukázka a průvodce čekají se změnou kroku na konec přechodu", () => {
-  const progress = {run(stage, advance) { this.stage = stage; this.finish = advance; }};
-  const demo = {$refs:{progress},step:1};
-  DemoProject.methods.go.call(demo,2);
-  assert.equal(demo.step,1);
-  assert.equal(progress.stage,2);
-  DemoProject.methods.go.call(demo,4,true);
-  assert.equal(progress.stage,null);
-  const guide = {...WelcomeGuide.methods,$refs:{progress},index:6,history:[],focusLesson(){}};
-  guide.go(7,2);
-  assert.equal(guide.index,6);
-  assert.equal(progress.stage,2);
-  progress.finish();
-  assert.equal(guide.index,7);
-  guide.previous();
-  assert.equal(progress.stage,null);
-  assert.equal(guide.index,7);
-  progress.finish();
-  assert.equal(guide.index,6);
-  assert.deepEqual(guide.history,[]);
+test("Rozbor ukazuje údaje z výkresů postupně a při odchodu ukázku zastaví", t => {
+  const sample={floors:[{},{}],net:112,height:2.6,facades:[{window:3},{window:8}]};
+  const queue=new Set();
+  t.mock.method(globalThis,"setTimeout",fn=>{queue.add(fn);return fn;});
+  t.mock.method(globalThis,"clearTimeout",fn=>queue.delete(fn));
+  const events=[];
+  const work={...DemoWork.data(),...DemoWork.methods,step:1,sample,$emit:name=>events.push(name)};
+  work.tasks=DemoWork.computed.tasks.call(work);
+  assert.equal(work.tasks[0][3],"2 podlaží · 112 m²");
+  assert.equal(work.tasks[1][3],"Světlá výška 2,6 m");
+  assert.equal(work.tasks[2][3],"Okna celkem 11 m²");
+  work.nextTask();
+  DemoWork.beforeUnmount.call(work);
+  assert.equal(queue.size,0);
+  work.nextTask();
+  for(let i=0;i<=work.tasks.length;i++) {
+    assert.equal(work.current,i);
+    assert.deepEqual(events,[]);
+    const [fn]=queue;
+    queue.delete(fn);
+    fn();
+  }
+  assert.deepEqual(events,["done"]);
+  assert.equal(queue.size,0);
 });
 
 test("Živý přepis opravuje rozpoznávanou větu a zachová ruční text i předchozí věty", () => {

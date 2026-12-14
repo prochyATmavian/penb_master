@@ -1,4 +1,4 @@
-import { DemoProgress, DemoProject, ProjectHome, loadDemo, customerForm } from "./demo.js?v=8";
+import { DemoProject, ProjectHome, loadDemo, customerForm } from "./demo.js?v=9";
 import { IntakeForm } from "./intake.js?v=6";
 import { ReportButton } from "./pilot.js?v=5";
 import { newPractice } from "./upload.js?v=3";
@@ -32,11 +32,11 @@ const LessonIntro = {
 };
 
 export const WelcomeGuide = {
-  components: { DemoProgress, DemoProject, ProjectHome, IntakeForm, LessonIntro, ReportButton },
+  components: { DemoProject, ProjectHome, IntakeForm, LessonIntro, ReportButton },
   inject: ["portalApi"],
   props: { guest: Boolean, home: Boolean, steps: Array },
   emits: ["create","error","report","submitted"],
-  data: () => ({index:0, pose:"up", lessons, sample:null, draft:null, saving:false, transitioning:false, error:"", active:false, history:[], manual:false}),
+  data: () => ({index:0, pose:"up", lessons, sample:null, draft:null, saving:false, error:"", active:false, history:[], manual:false}),
   computed: {
     lesson() { return this.lessons[this.index]; },
     target() { return this.lesson[0]; },
@@ -76,19 +76,17 @@ export const WelcomeGuide = {
         await this.focusLesson();
       } catch (e) { this.error = e.message; }
     },
-    go(index, stage=null, back=false) {
-      if (index === this.index || this.saving || this.transitioning) return;
-      this.$refs.progress.run(stage, () => {
-        if (index === 3) this.draft.received = false;
-        if (index <= 4) this.manual = false;
-        if (back) this.history.pop();
-        else this.history.push(this.index);
-        this.index = index;
-        this.focusLesson();
-      });
+    go(index, back=false) {
+      if (index === this.index || this.saving) return;
+      if (index === 3) this.draft.received = false;
+      if (index <= 4) this.manual = false;
+      if (back) this.history.pop();
+      else this.history.push(this.index);
+      this.index = index;
+      this.focusLesson();
     },
     previous() {
-      if (this.history.length) this.go(this.history.at(-1), null, true);
+      if (this.history.length) this.go(this.history.at(-1), true);
     },
     async focusLesson() {
       await this.$nextTick();
@@ -184,7 +182,6 @@ export const WelcomeGuide = {
     },
     async finish(create=false) {
       if (this.saving) return;
-      this.$refs.progress.cancel();
       this.saving = true;
       try {
         await this.portalApi("/auth/welcome", {});
@@ -201,8 +198,7 @@ export const WelcomeGuide = {
   },
   template: `
     <dialog ref="dialog" class="guide" aria-label="Průvodce s PENBáčkem" @cancel.self.prevent="finish()">
-      <demo-progress ref="progress" @busy="transitioning=$event"></demo-progress>
-      <header class="guide-top" :inert="transitioning || target==='report'">
+      <header class="guide-top" :inert="target==='report'">
         <span class="brand">PENB <b>master</b></span>
         <span>Průvodce · {{index+1}} z {{lessons.length}}</span>
         <button class="link" v-if="history.length" @click="previous">Zpět</button>
@@ -211,7 +207,7 @@ export const WelcomeGuide = {
         <button v-else class="link" @click="finish()" :disabled="saving">Přeskočit</button>
       </header>
       <p v-if="error" class="notice" role="alert">{{error}}</p>
-      <div class="guide-viewport" ref="viewport" :inert="transitioning || target==='report'">
+      <div class="guide-viewport" ref="viewport" :inert="target==='report'">
         <div v-if="active && sample" class="guide-canvas" ref="canvas" :data-lesson="target">
           <project-home v-if="target==='sample'" title-id="guide-projects" @sample="go(1)" @create="go(1)"></project-home>
           <section v-else-if="target==='handoff'" class="public-survey tour-survey">
@@ -246,7 +242,7 @@ export const WelcomeGuide = {
             </div>
           </section>
           <demo-project v-else :lesson="target==='report'?'feedback':target" :practice-draft="draft" :key="page" :sample="sample" :steps="steps" :start="page" :guided="true"
-            @step="go([0,5,7,8,10][$event], $event)" @sample-ready="go(6, draft.extra ? 'upload' : null)" @downloaded="focusLesson" @review="go(11)" @systems="go(9)" @home="finish()" @submitted="$emit('submitted')">
+            @step="go([0,5,7,8,10][$event])" @processing="$refs.viewport.scrollTop=0" @sample-ready="go(6)" @downloaded="focusLesson" @review="go(11)" @systems="go(9)" @home="finish()" @submitted="$emit('submitted')">
             <lesson-intro v-if="target!=='report'" :key="target" :lesson="lesson" :support="support"></lesson-intro>
             <template #after-review><div class="practice-next">
               <button type="button" class="primary" @click="go(12)">Další krok · Hlášení chyb <ui-icon name="arrow"></ui-icon></button>
@@ -267,7 +263,7 @@ export const WelcomeGuide = {
         </div>
         <p v-else-if="!error" role="status">Načítám ukázku…</p>
       </div>
-      <aside v-if="target==='report'" class="guide-shade" :inert="transitioning" aria-labelledby="report-title">
+      <aside v-if="target==='report'" class="guide-shade" aria-labelledby="report-title">
         <div ref="spotlight" class="guide-report panel">
           <small>Průvodce · {{index+1}} z {{lessons.length}}</small>
           <h2 id="report-title">{{lesson[1]}}</h2>
