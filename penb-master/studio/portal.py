@@ -31,7 +31,7 @@ CONSENT = "/codex/confirm"
 DESKTOP = {"/desktop/" + key for key in ("pair", "next", "finish", "read", "close")}
 READ = re.compile(rf"/studio/projects/{UUID}(?:/(?:intake|desktop|manual(?:/prepared)?|(?:manual/)?download/[a-z0-9_-]+\.(?:pdf|json|xml|zip)))?"
                   rf"|/api/projects/{UUID}/assets/{UUID}(?:/thumbnail)?|/studio/(?:catalog|manual-schema|projects|demo/(?:(?:project|vstupy|vypocet)\.json|penb\.pdf))")
-WRITE = re.compile(rf"/studio/projects(?:/{UUID}/(?:intake(?:/link|/revoke|/file)?|manage|files|note|analyze|prepare|working-prepare|facade-prepare|calculate|stop|review|undo-answer|answers?|manual|desktop/(?:connect|disconnect)))?")
+WRITE = re.compile(rf"/studio/projects(?:/{UUID}/(?:intake(?:/link|/revoke|/file)?|manage|files|note|analyze|prepare|working-prepare|facade-prepare|calculate|stop|review|verify-address|undo-answer|answers?|manual|desktop/(?:connect|disconnect)))?")
 
 
 def authorized(request, pid):

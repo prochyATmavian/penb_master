@@ -18,7 +18,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from . import ai_quota, owner_codex, intake, agent, comparison, contract, evidence, facades, manual, manual_evidence, mapping, records, room_areas, parts
 from .engine import DATA, ENGINE, ROOT, native, penb, penb_pipeline, source_data, store
 from .catalogue import catalogue
-from . import detailed as expert, project_lifecycle
+from . import addressing, detailed as expert, project_lifecycle, review
 
 ACTIVE = {"running", "queued"}
 ANALYSIS = "studio-analysis"
@@ -519,11 +519,19 @@ def state(pid: str, request: Request = None):
             if owner:
                 out["analyzed_pages"][owner] = out["analyzed_pages"].get(owner, 0) + 1
     if stage in ("questions", "prepare_failed"):
-        _, _, form = mapping.project_form(doc)
+        _, saved_answers, form = mapping.project_form(doc)
         out["map"] = extraction.get("map", {})
+        if out["map"].get("address"):
+            current_query = review.find_address(doc, extraction.get("raw_facts", extraction["facts"]), saved_answers)
+            if current_query.text != out["map"].get("query"):
+                out["map"] = dict(message="Adresa se změnila. Ověřte novou adresu a okolí domu.", status="changed")
         for q in form["questions"]:
             q["gap"] = extraction.get("gaps", {}).get(q["key"]) if q["kind"]=="text" else None
             q["basis"] = extraction.get("supplements", {}).get(q["key"])
+            if q["key"] == addressing.KEY:
+                # Never prepend prose about a failed search to the actual address.
+                q["gap"] = q["basis"] = None
+                q["observations"] = extraction.get("raw_facts", extraction["facts"]).get(addressing.KEY, [])
         out["remaining"] = form["remaining"]
         out["working_available"] = (
             stage == "prepare_failed" and not form["remaining"] and comparison.supported(form["resolved"])
@@ -746,6 +754,25 @@ def analyze(pid: str, body: Revision, request: Request = None):
     if not any(a["kind"] != "sketchup" for a in doc.evidence):
         raise ValueError("Nahrajte čitelný podklad nebo uložte popis budovy.")
     return start_agent(doc, ANALYSIS, request)
+
+
+@app.post("/studio/projects/{pid}/verify-address")
+def verify_address(pid: str, body: Submit, request: Request):
+    require_phase(pid, "questions", "prepare_failed")
+    doc = current(pid, body.revision)
+    if body.token != form_token(doc):
+        raise HTTPException(409, "Dotazník se změnil. Obnovte projekt.")
+    if getattr(request.state, "hosted", False):
+        from . import accounts
+        accounts.limit(request, "verify-address", 12, 300)
+    ex, answers, _ = mapping.project_form(doc)
+    folder = records.directory(pid)
+    undo = records.read(folder / "answers-undo.json", {})
+    review.recheck_address(doc, ex, answers)
+    records.write(folder / "extraction.json", ex)
+    if undo.get("after") == body.token:
+        records.write(folder / "answers-undo.json", dict(undo, after=form_token(doc)))
+    return state(pid, request)
 
 
 @app.post("/studio/projects/{pid}/review", status_code=202)

@@ -12,7 +12,7 @@ import sys
 from shapely import affinity
 from shapely.geometry import Polygon
 
-from . import contract, records
+from . import addressing, contract, records
 from .engine import ENGINE, ROOT, penb
 from . import engine
 
@@ -137,6 +137,68 @@ def schema(keys, last):
     )
 
 
+def find_address(doc, raw, answers):
+    key = addressing.KEY
+    supplied = answers.get(key, "")
+    receipt = next((a for a in doc.evidence if a.get("studio_intake")), None)
+    if receipt and not supplied:
+        from .intake import FIELDS
+
+        note = (engine.DATA / "evidence" / doc.id / receipt["id"] / receipt["filename"]).read_text()
+        match = re.search(re.escape(FIELDS["address"]) + r"\n(.+)", note)
+        if match and re.search(r"\d", match[1]):
+            supplied = match[1]
+    return addressing.resolve(raw.get(key, []), supplied=supplied, title=doc.name)
+
+
+def verify_map(query, previous):
+    if not query.text or not addressing.valid(query.text):
+        return dict(message=query.message, status="incomplete")
+    if previous.get("outline_en_m") and query.text == previous.get("query"):
+        return previous
+    return dict(lookup(query.text), query=query.text)
+
+
+def apply_address(query, result, facts, gaps, supplements):
+    """Certify a sourced address only. The map query itself is never evidence."""
+    key = addressing.KEY
+    if not query.sources or not result.get("address"):
+        return
+    address = result["address"]
+    facts[key] = [
+        dict(row, value=address, quality="complete",
+             locator=f'{row["locator"][:850]} · {row["value"]} · Adresa ověřena v ČÚZK (RÚIAN).')
+        for row in query.sources
+    ]
+    gaps.pop(key, None)
+    supplements.pop(key, None)
+
+
+def update_digest(ex):
+    ex["review_sha"] = penb.digest([ex["facts"], ex["gaps"],
+                                    {k: v for k, v in ex["map"].items() if k != "map_png"}])
+
+
+def recheck_address(doc, ex, answers):
+    """Retry the deterministic part of the review, keeping all other findings and answers."""
+    if "raw_facts" not in ex:
+        ex["raw_facts"] = copy.deepcopy(ex["facts"])
+    raw = ex["raw_facts"]
+    query = find_address(doc, raw, answers)
+    previous = ex.get("map", {})
+    result = verify_map(query, previous)
+    if result is previous:
+        return ex
+    if previous.get("registration") and previous.get("building") != result.get("building"):
+        # A rotation of the previous building cannot be transferred to a different one.
+        ex["facts"]["geometry.north"] = raw.get("geometry.north", [])
+    ex["map"] = result
+    gaps, supplements = ex.setdefault("gaps", {}), ex.setdefault("supplements", {})
+    apply_address(query, result, ex["facts"], gaps, supplements)
+    update_digest(ex)
+    return ex
+
+
 def run(doc, ex, job, call, progress):
     folder = records.directory(doc.id)
     raw = ex.get("raw_facts", ex["facts"])
@@ -147,51 +209,6 @@ def run(doc, ex, job, call, progress):
     questions = {q["key"]: q for q in form["questions"]}
     relevant = [p for p in pages if p.get("legible", True)]
     evidence_keys = {k for p in relevant for k in p.get("fields", [])}
-    address = form["resolved"].get("identity.address", "")
-    # Prefer the customer's labeled address to an ambiguous title block or the name of a designer.
-    receipt = next((a for a in doc.evidence if a.get("studio_intake")), None)
-    if receipt and not answers.get("identity.address"):
-        from .intake import FIELDS
-
-        note = (engine.DATA / "evidence" / doc.id / receipt["id"] / receipt["filename"]).read_text()
-        match = re.search(re.escape(FIELDS["address"]) + r"\n(.+)", note)
-        if match and re.search(r"\d", match[1]):
-            address = match[1].strip()
-    if not address:
-        partial = {
-            str(o["value"]).strip()
-            for o in raw.get("identity.address", [])
-            if o["quality"] != "conflict" and re.search(r"\d", str(o["value"]))
-        }
-        if len(partial) == 1:
-            address = partial.pop()
-    if not address:
-        # A project may identify the street and number while its plans name only the municipality.
-        street = re.fullmatch(
-            r"(?:(?:BD|RD|Bytový dům|Rodinný dům)\s*[-–:]?\s+)?([A-ZÁ-Ž][^,;:.!?]{1,55}\s+\d{1,5}(?:/\d{1,4})?)",
-            doc.name.strip(),
-            re.I,
-        )
-        cities = {
-            str(o["value"]).strip().rstrip(".")
-            for o in raw.get("identity.address", [])
-            if re.fullmatch(r"[A-ZÁ-Ž][a-zá-ž]+(?: [a-zá-ž]+){0,2}\.?", str(o["value"]).strip())
-        }
-        # Only use a locality repeated independently on several source pages.
-        unique = [
-            c
-            for c in cities
-            if len(
-                {
-                    (o["asset_id"], o["page"])
-                    for o in raw["identity.address"]
-                    if str(o["value"]).strip().rstrip(".") == c
-                }
-            )
-            >= 2
-        ]
-        if street and len(unique) == 1:
-            address = street[1] + ", " + unique[0]
     map_data = {}
     reasons = {}
     supplements = {}
@@ -201,15 +218,14 @@ def run(doc, ex, job, call, progress):
         "shading.details",
         "openings.types",
     }
-    if active_geometry and isinstance(address, str) and re.search(r"\d", address) and len(address) <= 100:
-        progress(job, "Ověřuji adresu, obrys a okolí budovy v ČÚZK.")
-        map_data = ex.get("map", {})
-        if not (map_data.get("outline_en_m") and map_data.get("query") == address):
-            map_data = dict(lookup(address), query=address)
-    elif active_geometry:
-        map_data = {
-            "message": "K načtení ČÚZK chybí jednoznačná adresa domu. Po jejím doplnění lze podklady ověřit znovu."
-        }
+    if active_geometry or addressing.KEY in questions:
+        query = find_address(doc, raw, answers)
+        if query.text:
+            progress(job, "Ověřuji adresu, obrys a okolí budovy v ČÚZK.")
+        map_data = verify_map(query, ex.get("map", {}))
+        apply_address(query, map_data, facts, reasons, supplements)
+        if query.sources and map_data.get("address"):
+            questions.pop(addressing.KEY, None)
     geometric = bool(
         evidence_keys
         & {"geometry.plans", "geometry.north", "opaque.walls", "openings.inventory", "shading.details"}
@@ -273,7 +289,7 @@ def run(doc, ex, job, call, progress):
                     ],
                     "stav": form["resolved"].get("purpose.state"),
                     "strany": ledger,
-                    "mapa": {k: v for k, v in map_data.items() if k not in ("map_png", "sha256")},
+                    "mapa": {k: v for k, v in map_data.items() if k not in ("map_png", "sha256", "query", "message", "status")},
                 },
                 ensure_ascii=False,
             )
@@ -404,5 +420,5 @@ def run(doc, ex, job, call, progress):
     ex.update(
         facts=facts, raw_facts=raw, map=map_data, gaps=reasons, supplements=supplements, review_version=1
     )
-    ex["review_sha"] = penb.digest([facts, reasons, {k: v for k, v in map_data.items() if k != "map_png"}])
+    update_digest(ex)
     return ex

@@ -11,8 +11,8 @@
     <script type="importmap">
       { "imports": { "vue": "/engine-ui/vue.js" } }
     </script>
-    <link rel="stylesheet" href="/pilot.css?v=2" />
-    <script type="module" src="/main.js?v=32"></script>
+    <link rel="stylesheet" href="/pilot.css?v=3" />
+    <script type="module" src="/main.js?v=34"></script>
   </head>
   <body>
     <div id="app" v-cloak>
@@ -357,9 +357,10 @@
                   </div>
                   <button class="secondary" :disabled="busy" @click="switchMode(true)">Doplnit ručně</button>
                 </div>
-                <details class="map-review"><summary>Ověření výkresů a mapy ČÚZK</summary>
-                  <p v-if="mapContext?.message">{{mapContext.message}}</p>
-                  <template v-if="mapContext?.building"><p>{{mapContext.address}} · {{mapContext.building}}</p>
+                <details class="map-review" :open="!!mapContext?.message">
+                  <summary>ČÚZK · {{mapContext?.address || 'Ověření adresy a okolí domu'}}</summary>
+                  <p v-if="mapContext?.message" role="status">{{mapContext.message}}</p>
+                  <template v-if="mapContext?.building"><p><strong>Adresa ověřena</strong> · Obrys domu {{mapContext.building}}</p>
                     <img :src="'data:image/png;base64,'+mapContext.map_png" alt="Obrys posuzované budovy a okolních staveb. Sever je nahoře.">
                     <small>{{mapContext.attribution}} · {{mapContext.fetched_at?.slice(0,10)}}</small>
                     <p v-if="mapContext.registration">Natočení výkresu {{mapContext.registration.angle}}° · {{mapContext.registration.method==='edges'?'dvě kótované fasády':'překryv '+Math.round(mapContext.registration.overlap*100)+' %'}}{{mapContext.registration.conflict?' · rozpor se severkou':''}}.</p>
@@ -367,7 +368,10 @@
                     <p v-for="f in mapContext.facades" :key="f.edge">Fasáda {{f.edge}} · {{f.azimuth_deg}}° · délka {{f.length_m}} m<span v-if="f.profile.length"> · nejvyšší překážka z výšky 1,5 m: {{Math.max(...f.profile.map(r=>r.horizon_deg[0]))}}° nad obzorem</span><span v-if="f.direct_sun"> · přímé sluneční záření ve výškách 1,5 / 4,5 / 7,5 m: {{f.direct_sun.shaded_kwh_m2_year.join(' / ')}} kWh/m² za rok</span></p><small>Modelový klimatický rok MPO. Přímá složka na venkovní straně svislé fasády.</small></details>
                   </template>
                   <p v-else-if="!mapContext?.message">Společná kontrola porovná půdorysy, řez a dostupnou adresu s mapou.</p>
-                  <button class="secondary" :disabled="busy||!aiReady" @click="act('review')">Znovu ověřit podklady</button>
+                  <div class="survey-options">
+                    <button class="secondary" :disabled="busy" @click="verifyAddress">{{checkingMap?'Ověřuji adresu…':'Ověřit adresu a mapu'}}</button>
+                    <button class="link" :disabled="busy||!aiReady" @click="act('review')">Znovu ověřit všechny podklady s AI</button>
+                  </div>
                 </details>
                 <div v-if="form.can_undo" class="survey-options"><button class="link" :disabled="busy" @click="undoAnswer">Vrátit poslední změnu</button></div>
                 <details v-if="form.known.length" class="known">

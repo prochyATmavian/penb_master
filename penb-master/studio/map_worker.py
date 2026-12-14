@@ -15,10 +15,8 @@ from PIL import Image, ImageDraw
 from shapely.geometry import Point, Polygon
 from shapely.geometry.polygon import orient
 
+from .addressing import POSTAL, clean, valid
 from backend import location_search, penb_climate, penb_solar, site_context, store
-
-
-POSTAL = re.compile(r"\b(\d{3})\s*(\d{2})\b")
 
 
 def words(s):
@@ -31,12 +29,18 @@ def words(s):
 def address_candidate(query):
     if not isinstance(query, str) or not 4 <= len(query) <= 100 or not re.search(r"\d", query):
         return None
+    query = clean(query)
+    if not valid(query):
+        return None
     hits = [
         c
         for c in location_search.search(POSTAL.sub("", query).strip(" ,"))["candidates"]
         if c["attributes"].get("Type") == "AdresniMisto"
         and c["score"] == 100
         and words(query) <= words(c["address"])
+        # A match only on the orientation number after "/" is not a house-number match.
+        and all(re.search(r"(?<![\d/])" + re.escape(n) + r"\b", POSTAL.sub("", c["address"]), re.I)
+                for n in re.findall(r"\b\d+(?:/\d+[a-z]?)?\b", POSTAL.sub("", query), re.I))
     ]
     return hits[0] if len(hits) == 1 else None
 
@@ -168,14 +172,28 @@ def summarize(out, meta):
 
 
 def fetch(query):
-    hit = address_candidate(query)
+    try:
+        hit = address_candidate(query)
+    except Exception as exc:
+        print("address", type(exc).__name__, file=sys.stderr)
+        return {"message": "Registr adres ČÚZK teď neodpověděl. Zkuste ověření znovu.", "status": "unavailable"}
     if not hit:
-        return {"message": "ČÚZK nenašel jediné přesné adresní místo. Zkontrolujte ulici, číslo domu a obec."}
-    with TemporaryDirectory() as temp:
-        store.DATA = Path(temp)
-        meta = site_context.download(hit["latitude"], hit["longitude"], 100)
-        out = site_context.folder(meta["bundle_id"])
-        return dict(address=hit["address"], **summarize(out, meta))
+        return {"message": "ČÚZK nenašel jedinou přesnou shodu. Zkontrolujte obec, ulici a číslo domu.",
+                "status": "unmatched"}
+    result = dict(address=hit["address"], status="address_only")
+    # Keep an exact RÚIAN match even if terrain, imagery, or the outline is unavailable.
+    previous = store.DATA
+    try:
+        with TemporaryDirectory() as temp:
+            store.DATA = Path(temp)
+            meta = site_context.download(hit["latitude"], hit["longitude"], 100)
+            out = site_context.folder(meta["bundle_id"])
+            return dict(address=hit["address"], status="verified", **summarize(out, meta))
+    except Exception as exc:
+        print("geometry", type(exc).__name__, file=sys.stderr)
+        return dict(result, message="Adresu jsme ověřili. Obrys domu nebo výšky okolí se nepodařilo načíst. Zkuste ověření znovu.")
+    finally:
+        store.DATA = previous
 
 
 def main():

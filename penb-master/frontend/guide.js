@@ -1,17 +1,17 @@
 import { DemoProject } from "./demo.js?v=3";
 
 const lessons = [
-  ["create", "Ahoj, jsem PENBáček!", "Klikněte na Založit projekt. Ukážu vám celý postup na Bytovém domě A. Vlastní projekty ani měsíční limit tím neovlivníte."],
-  ["invite", "Získejte podklady před prohlídkou", "Klikněte na Připravit odkaz pro zákazníka. Majitel může z domova dodat výkresy, fotky a údaje o vytápění. Na místě pak ověříte hlavně to, co chybí."],
-  ["preview", "Pošlete odkaz majiteli", "Ve vlastním projektu zvolíte Kopírovat odkaz a pošlete ho majiteli e-mailem. Přihlášení nepotřebuje. Tady se po kliknutí jen otevře ukázka jeho formuláře."],
-  ["handoff", "Teď jste v roli zákazníka", "Zákazník může nahrát dokumenty i štítky zařízení, zvolit Nevím a vrátit se k rozpracovanému formuláři. Klikněte na Odevzdat dotazník. Odpovědi a přílohy se přidají k projektu."],
-  ["mode", "Podklady jsou u specialisty", "Zvolte Zpracovat s AI. Otevře se dokumentace, kterou můžete doplnit. Pokud chcete zadat hodnoty sami, zvolte Zadat ručně."],
-  ["section", "Prohlédněte si dokumentaci", "Vyberte Řez budovou. Uvidíte výšku a vytápěný objem. Ve vlastním projektu sem můžete doplnit další výkresy nebo fotografie.", 1],
-  ["action", "Spusťte rozbor", "Klikněte na Zpracovat podklady. AI vyhledá údaje ve výkresech a odpovědích. Připraví otázky pro specialistu k údajům, které chybí. V ukázce už je rozbor hotový.", 1],
-  ["action", "Zkontrolujte odpovědi", "Tady doplníte, co se nepodařilo zjistit. Odpovědi můžete i diktovat. Klikněte na Pokračovat ve zpracování a uvidíte konkrétní hodnoty pro výpočet.", 2],
-  ["systems", "Ověřte technické systémy", "Klikněte na Technické systémy. Uvidíte zdroj tepla, účinnosti i větrání. Ve vlastním projektu můžete před výpočtem přepnout do ručního zadání a hodnoty upravit.", 3],
-  ["action", "Spusťte výpočet PENB", "Zkontrolujte nastavené hodnoty a klikněte na Vypracovat PENB. Výpočtové jádro určí energetickou třídu a sestaví návrh průkazu.", 3],
-  ["pdf", "Průkaz je připravený", "Tlačítkem Stáhnout ukázku PENB získáte PDF s grafickým listem a protokolem. Máte námět? Po zavření průvodce ho pošlete přes Nahlásit chybu vpravo dole.", 4],
+  ["create", "Založit projekt", "Jsem PENBáček. Projdeme si *ukázkový dům*. Váš limit se nezmění."],
+  ["invite", "Připravit odkaz pro zákazníka", "Majitel pošle *výkresy a fotky předem*. Na místě ověříte jen to, co chybí."],
+  ["preview", "Kopírovat odkaz", "Odkaz pošlete majiteli e-mailem. *Nepotřebuje účet.* V demu se rovnou otevře jeho formulář."],
+  ["handoff", "Odevzdat dotazník", "Teď jste majitel. *Odpovědi a přílohy* dostane specialista. Když něco nevíte, zvolte Nevím."],
+  ["mode", "Zpracovat s AI", "AI předvyplní údaje z podkladů. Chcete vše vyplnit sami? Zvolte *Zadat ručně*."],
+  ["section", "Řez budovou", "Na řezu uvidíte *výšku domu* a vytápěný prostor.", 1],
+  ["action", "Zpracovat podklady", "AI projde dokumentaci a zeptá se jen na *chybějící údaje*.", 1],
+  ["action", "Pokračovat ve zpracování", "Po doplnění odpovědí uvidíte *hodnoty pro výpočet*. Odpovědi můžete i diktovat.", 2],
+  ["systems", "Technické systémy", "Zkontrolujte *vytápění a větrání*. Hodnoty můžete upravit v ručním zadání.", 3],
+  ["action", "Vypracovat PENB", "Výpočet určí *energetickou třídu* a připraví návrh průkazu.", 3],
+  ["pdf", "Stáhnout ukázku PENB", null, 4],
 ];
 
 export const WelcomeGuide = {
@@ -19,11 +19,18 @@ export const WelcomeGuide = {
   inject: ["portalApi"],
   props: { guest: Boolean, home: Boolean, steps: Array },
   emits: ["create","error"],
-  data: () => ({index:0, lessons, sample:null, saving:false, error:"", active:false, history:[], manual:false}),
+  data: () => ({index:0, pose:"up", lessons, sample:null, saving:false, error:"", active:false, history:[], manual:false}),
   computed: {
     lesson() { return this.lessons[this.index]; },
     target() { return this.lesson[0]; },
     page() { return this.lesson[3]; },
+    support() {
+      if (this.manual && this.target === "systems")
+        return ["V ručním režimu zadáváte ", "vytápění a větrání", " sami."];
+      if (this.target === "pdf")
+        return ["Dům má ", "třídu " + this.sample.grade, ". V PDF najdete grafický list i protokol."];
+      return this.lesson[2].split("*");
+    },
   },
   beforeUnmount() { this.observer?.disconnect(); },
   methods: {
@@ -40,6 +47,7 @@ export const WelcomeGuide = {
         if (!this.active) return;
         this.observer = new ResizeObserver(() => this.place(false));
         this.observer.observe(this.$refs.dialog);
+        this.observer.observe(this.$refs.canvas || this.$refs.viewport);
         await this.focusLesson();
       } catch (e) { this.error = e.message; }
     },
@@ -71,24 +79,70 @@ export const WelcomeGuide = {
       this.observer.observe(this.$refs.tip);
       button.focus({preventScroll:true});
       this.place(true);
+      // Keep all three source images mounted so a new step never waits for a new download.
+      this.$nextTick(() => {
+        for (const animation of this.$refs.character?.getAnimations?.({subtree:true}) || []) {
+          animation.currentTime = 0;
+          animation.play();
+        }
+      });
     },
     place(scroll) {
-      const {canvas, tip, viewport} = this.$refs;
+      const {canvas, tip, viewport, character} = this.$refs;
       const button = canvas?.querySelector(".guide-target");
-      if (!this.active || !button || !tip) return;
+      if (!this.active || !button || !tip || !character) return;
       const anchor = button.getBoundingClientRect();
       const origin = canvas.getBoundingClientRect();
-      const center = anchor.left - origin.left + anchor.width / 2;
-      const left = Math.max(12, Math.min(center-tip.offsetWidth/2, canvas.clientWidth-tip.offsetWidth-12));
-      const above = anchor.top - origin.top > tip.offsetHeight + 40 &&
-        (this.page || anchor.bottom - origin.top + tip.offsetHeight + 36 > viewport.clientHeight);
-      const top = above ? anchor.top - origin.top - tip.offsetHeight - 22 : anchor.bottom - origin.top + 22;
-      tip.style.left = left + "px";
-      tip.style.top = top + "px";
-      tip.style.setProperty("--pointer", Math.max(20,Math.min(center-left,tip.offsetWidth-20))+"px");
-      tip.classList.toggle("above", above);
-      const start = Math.min(top,anchor.top-origin.top);
-      const end = Math.max(top+tip.offsetHeight,anchor.bottom-origin.top);
+      const x = anchor.left - origin.left, y = anchor.top - origin.top;
+      const cx = x + anchor.width / 2, cy = y + anchor.height / 2;
+      const width = tip.offsetWidth, height = tip.offsetHeight;
+      const margin = 12, gap = 22, sprite = character.offsetWidth;
+      const space = canvas.clientWidth - width - margin;
+      const roomLeft = x - gap - width >= margin;
+      const roomRight = x + anchor.width + gap <= space;
+      const lateral = ["invite","handoff","section","systems"].includes(this.target)
+        && cy > height / 2 + margin && (roomLeft || roomRight);
+      let left, top, flip, atEnd, pose;
+      if (lateral) {
+        flip = roomRight && (!roomLeft || cx < canvas.clientWidth / 2);
+        atEnd = !flip;
+        pose = "side";
+        left = flip ? x + anchor.width + gap : x - gap - width;
+        top = cy - height/2 + sprite*.06;
+      } else {
+        const above = y > height + gap + margin &&
+          (this.target==="action" || this.target==="pdf" || this.target==="mode" ||
+           y + anchor.height + height + gap + margin > viewport.clientHeight);
+        pose = above ? "down" : "up";
+        top = above ? y - height - gap : y + anchor.height + gap;
+        // Put the extended finger on a diagonal through the highlighted control.
+        // On narrow screens the character may face inward from either edge of the card.
+        let best = Infinity;
+        const inset = tip.clientLeft + parseFloat(getComputedStyle(tip).paddingLeft);
+        const preferredEnd = anchor.width > canvas.clientWidth * .6 ? this.index % 2 === 0 : cx >= canvas.clientWidth / 2;
+        for (const end of [preferredEnd, !preferredEnd]) {
+          for (const mirror of [!end, end]) {
+            const finger = (end ? width-inset-sprite : inset) + sprite * (mirror ? .05 : .95);
+            const aim = cx + (mirror ? 1 : -1) * (gap+inset+6);
+            const position = Math.max(margin, Math.min(aim-finger, space));
+            const delta = Math.abs(position+finger-aim);
+            if (delta < best - 1) {
+              best = delta;
+              left = position;
+              flip = mirror;
+              atEnd = end;
+            }
+          }
+        }
+      }
+      tip.style.left = Math.round(left) + "px";
+      tip.style.top = Math.round(top) + "px";
+      tip.classList.toggle("character-end", atEnd);
+      tip.dataset.pose = pose;
+      character.classList.toggle("mirror", flip);
+      if (this.pose !== pose) this.pose = pose;
+      const start = Math.min(top,y);
+      const end = Math.max(top+height,y+anchor.height);
       if (scroll || end > viewport.scrollTop + viewport.clientHeight || start < viewport.scrollTop)
         viewport.scrollTop = Math.max(0, (start+end-viewport.clientHeight)/2);
     },
@@ -161,10 +215,13 @@ export const WelcomeGuide = {
           <demo-project v-else :key="page" :sample="sample" :steps="steps" :start="page" :guided="true"
             @step="go([0,5,7,8,10][$event])" @section="go(6)" @systems="go(9)" @home="finish()"></demo-project>
           <aside class="guide-tip" ref="tip" id="guide-tip" aria-live="polite">
-            <img src="/assets/penbacek.png" alt="PENBáček" width="86" height="86">
-            <div><h2>{{lesson[1]}}</h2>
-              <p v-if="manual && target==='systems'">V ručním režimu zadáváte hodnoty sami. Zvolte Technické systémy a podívejte se, jaké údaje o vytápění a větrání vstupují do výpočtu.</p>
-              <p v-else>{{lesson[2]}}</p>
+            <div class="guide-character" ref="character">
+              <img v-for="direction in ['up','side','down']" :key="direction" v-show="direction===pose"
+                :src="'/assets/penbacek-'+direction+'.png'" alt="PENBáček" width="100" height="100">
+            </div>
+            <div class="guide-copy">
+              <h2><span>Klikněte na</span> {{lesson[1]}}</h2>
+              <p>{{support[0]}}<strong>{{support[1]}}</strong>{{support[2]}}</p>
               <div v-if="target==='pdf'" class="report-actions">
                 <button class="secondary" @click="finish()">{{guest ? 'Objevit demo' : 'Hotovo'}}</button>
                 <button v-if="home" class="primary" @click="finish(true)">Založit vlastní projekt</button>

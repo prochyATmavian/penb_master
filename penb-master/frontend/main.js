@@ -1,4 +1,4 @@
-import { WelcomeGuide } from "./guide.js?v=1";
+import { WelcomeGuide } from "./guide.js?v=3";
 import { ReportIssue, FeedbackBoard, recordIssue } from "./pilot.js?v=1";
 import { createApp, markRaw } from "vue";
 import { IntakeForm, IntakePanel, VoiceInput } from "./intake.js?v=3";
@@ -122,7 +122,7 @@ createApp({
     projectList: [],
     archiveOpen: false, projectNotice: "", selectedDraft: null,
     form: null,
-    mapContext: null,
+    mapContext: null, checkingMap: false,
     drafts: {},
     dictating: false,
     speech: !!Speech,
@@ -970,6 +970,20 @@ createApp({
         this.error = e.message;
       }
     },
+    async verifyAddress() {
+      await this.work(async () => {
+        this.checkingMap = true;
+        try {
+          const address = [...this.form.questions, ...this.form.known].find(q => q.key === "identity.address");
+          if (address && this.dirty(address)) await this.persistAnswers(address);
+          const result = await api(this.path("verify-address"), {revision:this.doc.revision, token:this.form.token});
+          this.form = result.form;
+          this.mapContext = result.map;
+          this.remaining = result.remaining;
+          this.workingAvailable = !!result.working_available;
+        } finally { this.checkingMap = false; }
+      });
+    },
     async act(action) {
       if (action === "analyze" && this.doc.intake_saved_at && !window.confirm(
         "Dotazník je rozpracovaný. Spuštěním rozboru se vyplňování uzavře a neodevzdané odpovědi se nepoužijí. Spustit rozbor?"
@@ -1008,10 +1022,11 @@ createApp({
         token: this.form.token,
         values: Object.fromEntries(Object.entries(submitted).map(([k,v])=>{
           const row=this.form.questions.find(q=>q.key===k);
-          return [k,row?.basis && v && !String(v).includes(row.basis) ? row.basis+"\nDoplnění specialisty: "+v : v];
+          return [k,k!=="identity.address" && row?.basis && v && !String(v).includes(row.basis) ? row.basis+"\nDoplnění specialisty: "+v : v];
         })),
       });
       this.form = state.form;
+      this.mapContext = state.map;
       this.remaining = state.remaining;
       this.workingAvailable = !!state.working_available;
       const active = new Set([...state.form.questions, ...state.form.known].map((row) => row.key));
@@ -1022,7 +1037,7 @@ createApp({
     async undoAnswer() {
       await this.work(async () => {
         const s = await api(this.path("undo-answer"), {revision:this.doc.revision, token:this.form.token});
-        this.form=s.form; this.remaining=s.remaining; this.workingAvailable=!!s.working_available;
+        this.form=s.form; this.mapContext=s.map; this.remaining=s.remaining; this.workingAvailable=!!s.working_available;
       });
     },
     async saveAnswer(q) {

@@ -36,6 +36,8 @@ Na testovacím webu otevřete v novém projektu **Vstupní dotazník**. Zvolte *
 
 Zákazník může nahrát dokumentaci, odpovědět na otázky o využití budovy a technických zařízeních a přiložit fotografii výrobního štítku. Tlačítko **Uložit rozpracované** zpřístupní uložené odpovědi a přílohy také specialistovi. Po kliknutí na **Odevzdat dotazník** se dokumenty i odpovědi zařadí mezi podklady pro rozbor. Před prohlídkou tak můžete zjistit, co ještě potřebujete ověřit na místě.
 
+Mapová kontrola vyhledá přesnou adresu v RÚIAN. Dokáže spojit název obce z dokumentace s číslem domu na fotografii. Do zadání převezme jen jednoznačnou shodu doloženou podklady. Pokud se údaje rozcházejí, aplikace nechá adresu k ověření specialistou. V kroku **Doplnění údajů** lze rozbalit **ČÚZK** a zvolit **Ověřit adresu a mapu**. Tím zopakujete jen mapovou kontrolu bez spuštění AI. Při nedostupnosti výškových dat zůstane adresa ověřená.
+
 V seznamu **Aktivní** můžete hotový PENB přesunout do **Archivu**. Podklady i výsledky zůstanou uložené. Pro další práci zvolte **Vrátit mezi aktivní**. Archivace nezmění počet dokončených projektů. U rozpracovaného projektu bez hotového PENB můžete zvolit **Odstranit**. Po potvrzení aplikace zruší odkaz pro zákazníka, smaže projekt i s dokumentací a uvolní místo v limitu. Tento krok nelze vrátit. Během zpracování jsou obě akce nedostupné.
 
 ### Ukázka pro nového uživatele
@@ -47,6 +49,20 @@ Na přihlašovací stránce zvolte **Vyzkoušet DEMO bez registrace**. Dostanete
 [Obrázek](frontend/assets/penbacek.png) vznikl ve vestavěném nástroji ImageGen podle tohoto zadání.
 
 > PENBáček, malý usměvavý bílý domek s modrou střechou, kulatými brýlemi, svinutým plánem a mávající rukou. Původní česká knižní ilustrace, čistá tmavomodrá linka, modrá a jantarová, jednoduchá silueta čitelná ve 120 px. Jedna postava vcelku, těsně v čtvercovém formátu, průhledné pozadí, bez textu, loga nebo dalších objektů.
+
+Směr gesta se mění podle polohy tlačítka. Nové pózy vznikly ve vestavěném nástroji ImageGen s původním obrázkem jako předlohou. Při zapnutém omezení pohybu v systému se přechody mezi kroky neanimují.
+
+[Nahoru](frontend/assets/penbacek-up.png)
+
+> Edit the supplied PENBáček house mascot, a transparent PNG used as the original design reference. Make ONE full-body sticker of this exact same character in one new gesture. Preserve the white house, bold navy outline, blue gable roof, chimney, two golden windows, golden door, round glasses, and blue shoes. Keep the rolled golden drawing in the viewer's LEFT hand. The other arm on the viewer's RIGHT is now pointing with ONE fully extended white index finger and curled other fingers. The fingertip must be the outermost feature on that side. Point steeply UP and RIGHT towards the very top right corner, above the roofline. Look up to the right, with an excited open smile, lean into the gesture and lift one foot. Same flat vector-like illustration, saturated solid colors, no additions, no arrows, no captions or surrounding marks, no shadow. Tight square canvas with a small safe margin. Entire figure visible on fully transparent background.
+
+[Dolů](frontend/assets/penbacek-down.png)
+
+> Edit the supplied PENBáček house mascot, a transparent PNG used as the original design reference. Make ONE full-body sticker of this exact same character in one new gesture. Preserve the white house, bold navy outline, blue gable roof, chimney, two golden windows, golden door, round glasses, and blue shoes. Keep the rolled golden drawing in the viewer's LEFT hand. The other arm on the viewer's RIGHT is now pointing with ONE fully extended white index finger and curled other fingers. The fingertip must be the outermost feature on that side. Reach well DOWN and RIGHT towards the bottom right corner below the windows, point the index finger downwards at 60 degrees below horizontal. Look down at the finger, lean forward, with a warm closed smile and feet braced. Same flat vector-like illustration, saturated solid colors, no additions, no arrows, no captions or surrounding marks, no shadow. Tight square canvas with a small safe margin. Entire figure visible on fully transparent background.
+
+[Do strany](frontend/assets/penbacek-side.png)
+
+> Edit the supplied PENBáček house mascot, a transparent PNG used as the original design reference. Make ONE full-body sticker of this exact same character in one new gesture. Preserve the white house, bold navy outline, blue gable roof, chimney, two golden windows, golden door, round glasses, and blue shoes. Keep the rolled golden drawing in the viewer's LEFT hand. The other arm on the viewer's RIGHT is now pointing with ONE fully extended white index finger and curled other fingers. The fingertip must be the outermost feature on that side. Point straight horizontally RIGHT at eye level. Look to the right along the outstretched arm, smile broadly and take a confident step forward. Same flat vector-like illustration, saturated solid colors, no additions, no arrows, no captions or surrounding marks, no shadow. Tight square canvas with a small safe margin. Entire figure visible on fully transparent background.
 
 </details>
 
