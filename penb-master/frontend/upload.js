@@ -1,4 +1,4 @@
-import { VoiceInput } from "./intake.js?v=5";
+import { VoiceInput } from "./intake.js?v=6";
 
 const formats = ".pdf,.docx,.txt,.md,.jpg,.jpeg,.png,.webp,.heic,.heif,.ifc,.skp,.skb";
 
@@ -22,9 +22,9 @@ export const DocumentPicker = {
       <strong v-if="over">Pusťte soubory zde</strong>
       <strong v-else>Přetáhněte sem podklady k budově</strong>
       <small>PDF, DOCX, fotografie, IFC, SketchUp a text · až 100 MB na soubor</small>
-      <span class="primary upload-action" aria-hidden="true"><ui-icon name="upload"></ui-icon>Vybrat soubory</span>
+      <span class="primary upload-action" aria-hidden="true"><ui-icon name="upload"></ui-icon>Nahrát soubory</span>
     </span>
-    <input type="file" multiple :accept="accept" :disabled="busy" @change="selectFiles" aria-label="Vybrat soubory" />
+    <input type="file" multiple :accept="accept" :disabled="busy" @change="selectFiles" aria-label="Nahrát soubory" />
   </label>
   <button class="note-toggle" @click="$emit('toggle')" :aria-expanded="noteOpen" :aria-controls="noteId">
     <ui-icon name="note"></ui-icon>{{description.trim()?'Upravit popis':'Přidat popis'}}<ui-icon class="expand-icon" name="chevron"></ui-icon>
@@ -34,14 +34,14 @@ export const DocumentPicker = {
 };
 
 export function newPractice() {
-  return {files:[], description:"", answer:"", saved:"", cooling:"", yearRound:"", customer:null, received:false};
+  return {files:[], description:"", answer:"", saved:"", cooling:"", yearRound:"", customer:null, received:false, extra:false, downloaded:false};
 }
 
 // Keep just the names after selection. No upload, project or analysis in a replay.
 export const PracticeUpload = {
   components: { DocumentPicker, VoiceInput },
   props: ["draft", "noteId"],
-  data: () => ({noteOpen:false, error:""}),
+  data: () => ({noteOpen:false, dictating:false, error:""}),
   methods: {
     select(files) {
       this.error = "";
@@ -57,8 +57,8 @@ export const PracticeUpload = {
       :note-id="noteId" @toggle="noteOpen=!noteOpen" @files="select"><slot></slot></document-picker>
     <div v-if="noteOpen" :id="noteId" class="note-body">
       <label>Popis budovy<textarea rows="4" v-model="draft.description" placeholder="Popište budovu, její využití a způsob vytápění…"></textarea></label>
-      <div class="row"><voice-input @words="draft.description=[draft.description,$event].filter(Boolean).join(' ')"></voice-input>
-        <button class="secondary" @click="noteOpen=false" :disabled="!draft.description.trim()">Uložit popis</button></div>
+      <div class="row"><voice-input :text="draft.description" @words="draft.description=$event" @busy="dictating=$event"></voice-input>
+        <button class="secondary" @click="noteOpen=false" :disabled="dictating || !draft.description.trim()">Uložit popis</button></div>
     </div>
     <p v-if="error" class="notice" role="alert">{{error}}</p>
     <p class="practice-meta" role="status">Ukázka · Soubory a popis zůstanou jen v tomto okně.</p>

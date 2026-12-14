@@ -48,20 +48,125 @@ async function captureTab() {
   }
 }
 
+// Coordinates are in the exported image's pixels, independent of the dialog size.
+export function makeRing(start, end, scale) {
+  const dx = end.x - start.x, dy = end.y - start.y;
+  if (Math.hypot(dx, dy) < 5 * scale)
+    return {x:start.x, y:start.y, rx:20*scale, ry:20*scale};
+  return {x:start.x+dx/2, y:start.y+dy/2,
+    rx:Math.max(5*scale, Math.abs(dx)/2), ry:Math.max(5*scale, Math.abs(dy)/2)};
+}
+
+const Markup = {
+  props: ["image", "disabled"],
+  data: () => ({rings:[], drag:null, cursor:null}),
+  computed: {
+    scale() { return Math.min(1,2400/Math.max(this.image.naturalWidth,this.image.naturalHeight)); },
+    width() { return Math.max(1,Math.round(this.image.naturalWidth*this.scale)); },
+    height() { return Math.max(1,Math.round(this.image.naturalHeight*this.scale)); },
+  },
+  watch: {
+    image() { this.rings=[]; this.drag=null; this.cursor=null; this.$nextTick(this.paint); },
+  },
+  mounted() { this.paint(); },
+  methods: {
+    point(e) {
+      const area = this.$refs.canvas.getBoundingClientRect();
+      return {x:Math.min(this.width,Math.max(0,(e.clientX-area.left)*this.width/area.width)),
+        y:Math.min(this.height,Math.max(0,(e.clientY-area.top)*this.height/area.height))};
+    },
+    begin(e) {
+      if (this.disabled || this.drag || e.button !== 0 || !e.isPrimary) return;
+      this.cursor = null;
+      this.$refs.canvas.setPointerCapture(e.pointerId);
+      this.drag={id:e.pointerId, start:this.point(e), scale:this.width/this.$refs.canvas.clientWidth};
+      this.move(e);
+    },
+    move(e) {
+      if (this.drag?.id !== e.pointerId) return;
+      this.paint(makeRing(this.drag.start,this.point(e),this.drag.scale));
+    },
+    end(e, save) {
+      if (this.drag?.id !== e.pointerId) return;
+      if (save && !this.disabled) this.rings.push(makeRing(this.drag.start,this.point(e),this.drag.scale));
+      this.drag=null;
+      this.paint();
+    },
+    undo() { this.rings.pop(); this.paint(); },
+    key(e) {
+      if (this.disabled || this.drag) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==="z") { e.preventDefault(); this.undo(); return; }
+      if (!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Enter"," "].includes(e.key)) return;
+      e.preventDefault();
+      if (!this.cursor) this.cursor={x:this.width/2,y:this.height/2};
+      const p=this.cursor;
+      const scale=this.width/this.$refs.canvas.clientWidth;
+      const delta=(e.shiftKey ? 20 : 5)*scale;
+      p.x=Math.min(this.width,Math.max(0,p.x+(e.key==="ArrowLeft"?-delta:e.key==="ArrowRight"?delta:0)));
+      p.y=Math.min(this.height,Math.max(0,p.y+(e.key==="ArrowUp"?-delta:e.key==="ArrowDown"?delta:0)));
+      if (e.key==="Enter" || e.key===" ") this.rings.push(makeRing(p,p,scale));
+      this.paint();
+    },
+    paint(draft) {
+      const ctx=this.$refs.canvas.getContext("2d");
+      ctx.fillStyle="#fff";
+      ctx.fillRect(0,0,this.width,this.height);
+      ctx.drawImage(this.image,0,0,this.width,this.height);
+      const stroke=Math.max(2,Math.max(this.width,this.height)/280);
+      for (const ring of draft ? [...this.rings,draft] : this.rings) {
+        ctx.beginPath();
+        ctx.ellipse(ring.x,ring.y,ring.rx,ring.ry,0,0,Math.PI*2);
+        ctx.strokeStyle="#fff";
+        ctx.lineWidth=stroke*1.65;
+        ctx.stroke();
+        ctx.strokeStyle="#e11d33";
+        ctx.lineWidth=stroke;
+        ctx.stroke();
+      }
+    },
+    async file(original) {
+      if (!this.rings.length) return original;
+      this.paint();
+      for (const quality of [.94,.82,.7]) {
+        const blob=await new Promise(resolve=>this.$refs.canvas.toBlob(resolve,"image/jpeg",quality));
+        if (blob && blob.size <= 5*1024**2) return blob;
+      }
+      throw Error("Snímek se značkami je příliš velký. Zkuste menší obrázek.");
+    },
+  },
+  emits:["remove"],
+  template: `<div class="report-preview">
+    <div class="mark-tools"><strong>Označte místo na snímku</strong>
+      <button class="link" type="button" :disabled="disabled||!rings.length" @click="undo">Vrátit kroužek</button>
+      <button class="link" type="button" :disabled="disabled" @click="$emit('remove')">Odebrat snímek</button>
+    </div>
+    <p id="mark-help">Kliknutím přidáte kroužek. Tažením vyznačíte větší oblast.</p>
+    <div class="mark-sheet" :style="{'--aspect':width/height}">
+      <canvas ref="canvas" :width="width" :height="height" tabindex="0"
+        aria-label="Zakroužkovat místo na snímku. Šipkami posunete kurzor, Enter vloží kroužek." aria-describedby="mark-help"
+        @pointerdown="begin" @pointermove="move" @pointerup="end($event,true)"
+        @pointercancel="end($event,false)" @lostpointercapture="end($event,false)" @keydown="key" @blur="cursor=null"></canvas>
+      <i v-if="cursor" :style="{left:100*cursor.x/width+'%',top:100*cursor.y/height+'%'}"></i>
+    </div>
+    <small v-if="rings.length" role="status">Označených míst {{rings.length}} · Odesílá se snímek včetně kroužků.</small>
+  </div>`,
+};
+
 export const ReportButton = {
   emits:["report"],
-  template: `<button class="report-button" aria-haspopup="dialog" aria-label="Nahlásit chybu nebo podnět" title="Nahlásit chybu nebo podnět" @click="$emit('report')">
-      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="6" width="10" height="14" rx="5"/><path d="M7 11h10M10 6 8 3m6 3 2-3M4 6l3 3m10 0 3-3M3 13h4m10 0h4M4 20l3-3m10 0 3 3m-8-9v9"/></svg><span>Nahlásit chybu nebo podnět</span>
-    </button>`,
+  template: `<button class="secondary report-button" type="button" aria-haspopup="dialog" aria-label="Nahlásit chybu nebo podnět" title="Nahlásit chybu nebo podnět" @click="$emit('report')">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-9l-5 3v-3a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/><path d="M12 8v3m0 3h.01"/></svg>
+    <span>Chyba nebo podnět</span>
+  </button>`,
 };
 
 export const ReportIssue = {
-  components: {ReportButton},
+  components: {ReportButton, Markup},
   inject: ["portalApi"],
   props: { page: String },
   emits: ["submitted"],
   data: () => ({
-    kind: "bug", description: "", error: "", saved: null, preview: "", attachment: null, busy: false,
+    kind: "bug", description: "", error: "", saved: null, preview: null, attachment: null, busy: false,
     canCapture: !!navigator.mediaDevices?.getDisplayMedia, capturing: false, context: "", diagnostics: [],
   }),
   methods: {
@@ -75,10 +180,10 @@ export const ReportIssue = {
     },
     clearImage() {
       this.attachment = null;
-      this.preview = "";
+      this.preview = null;
     },
     async attach(file) {
-      if (!file) return;
+      if (!file || this.busy) return;
       this.error = "";
       this.busy = true;
       try {
@@ -88,8 +193,12 @@ export const ReportIssue = {
         const image = new Image();
         image.src = preview;
         await image.decode();
-        this.preview = preview;
+        if (image.naturalWidth*image.naturalHeight > 16000000 || Math.max(image.naturalWidth,image.naturalHeight)>8192)
+          throw Error("Snímek je příliš velký. Zmenšete jej na 16 megapixelů.");
+        this.preview = image;
         this.attachment = file;
+        await this.$nextTick();
+        this.$refs.markup?.$el.scrollIntoView({block:"nearest"});
       } catch (e) {
         this.error = e.name === "EncodingError" ? "Obrázek se nepodařilo otevřít." : e.message;
       } finally { this.busy = false; }
@@ -126,7 +235,7 @@ export const ReportIssue = {
         form.set("page", this.context);
         form.set("version", release);
         form.set("diagnostics", JSON.stringify(this.diagnostics));
-        if (this.attachment) form.set("image", this.attachment, "snimek");
+        if (this.attachment) form.set("image", await this.$refs.markup.file(this.attachment), "snimek");
         const result = await this.portalApi("/auth/feedback", form);
         this.saved = result.id;
         this.description = "";
@@ -140,33 +249,38 @@ export const ReportIssue = {
   },
   template: `
     <report-button v-show="!capturing" @report="open()"></report-button>
-    <dialog ref="dialog" class="report-dialog" aria-labelledby="report-heading" @paste="paste" @cancel="busy && $event.preventDefault()">
-      <div class="dialog-head"><h2 id="report-heading">{{saved ? 'Děkujeme za zpětnou vazbu' : 'Nahlásit chybu nebo podnět'}}</h2>
+    <dialog ref="dialog" class="report-dialog" :class="{'has-preview':!!preview}" aria-labelledby="report-heading" @paste="paste" @cancel="busy && $event.preventDefault()">
+      <div class="dialog-head">
+        <div><small class="report-context">{{context}}</small>
+          <h2 id="report-heading">{{saved ? 'Děkujeme za zpětnou vazbu' : 'Zpětná vazba'}}</h2>
+        </div>
         <button class="close" :disabled="busy" aria-label="Zavřít" @click="$refs.dialog.close()"><ui-icon name="close"></ui-icon></button>
       </div>
-      <div v-if="saved" class="report-form" role="status"><p>Hlášení č. {{saved}} jsme předali správci PENB master.</p>
+      <div v-if="saved" class="report-form" role="status"><p>Hlášení č. {{saved}} jsme předali správci PENB masteru.</p>
         <button class="primary" ref="done" @click="$refs.dialog.close()">Hotovo</button>
       </div>
-      <form class="report-form" v-else @submit.prevent="send">
-        <fieldset><legend>Typ hlášení</legend>
-          <label><input type="radio" name="kind" value="bug" v-model="kind"> Chyba</label>
-          <label><input type="radio" name="kind" value="idea" v-model="kind"> Podnět</label>
-        </fieldset>
-        <div><label for="report-body">{{kind==='bug' ? 'Co se stalo?' : 'Co bychom mohli zlepšit?'}}</label>
-          <textarea ref="field" id="report-body" v-model="description" rows="4" maxlength="4000" required :placeholder="kind==='bug' ? 'Co jste dělali, co jste čekali a co se stalo místo toho?' : 'Co by vám při práci pomohlo?'"></textarea>
-          <small>S hlášením odešleme účet, místo v aplikaci ({{context}}), verzi aplikace a kódy posledních chyb.</small>
+      <form class="report-form" v-else @submit.prevent="send" @dragover.prevent @drop.prevent="attach($event.dataTransfer.files[0])">
+        <div class="mode-switch" role="group" aria-label="Typ zpětné vazby">
+          <button type="button" :aria-pressed="kind==='bug'" :disabled="busy" @click="kind='bug'">Nahlásit chybu</button>
+          <button type="button" :aria-pressed="kind==='idea'" :disabled="busy" @click="kind='idea'">Navrhnout zlepšení</button>
         </div>
-        <div v-if="preview" class="report-preview"><img :src="preview" alt="Přiložený snímek"><button class="link" type="button" @click="clearImage" :disabled="busy">Odebrat snímek</button></div>
-        <div v-else>
-          <div class="report-actions"><button type="button" v-if="canCapture" class="secondary" :disabled="busy" @click="capture">Vyfotit tuto kartu</button>
-            <button type="button" class="secondary" :disabled="busy" @click="$refs.upload.click()">Nahrát obrázek</button>
+        <div><label for="report-body">{{kind==='bug' ? 'Co se nepovedlo?' : 'Co by vám usnadnilo práci?'}}</label>
+          <textarea ref="field" id="report-body" v-model="description" rows="3" maxlength="4000" required :disabled="busy"
+            :placeholder="kind==='bug' ? 'Popište, na co jste klikli a co se stalo.' : 'Popište, co byste změnili a proč.'"></textarea>
+        </div>
+        <markup v-if="preview" ref="markup" :image="preview" :disabled="busy" @remove="clearImage"></markup>
+        <div v-else class="report-source">
+          <div class="report-actions">
+            <button type="button" class="secondary" :disabled="busy" @click="$refs.upload.click()"><ui-icon name="upload"></ui-icon>Přiložit snímek</button>
+            <button type="button" v-if="canCapture" class="link" :disabled="busy" @click="capture">Vyfotit tuto kartu</button>
             <input hidden ref="upload" type="file" accept="image/png,image/jpeg,image/webp" @change="attach($event.target.files[0]); $event.target.value=''">
           </div>
-          <small>Volitelně vložte snímek ze schránky nebo nahrajte obrázek do 5 MB. Před odesláním zakryjte osobní údaje.</small>
+          <small>Snímek můžete také vložit ze schránky nebo přetáhnout. Místo na obrázku pak zakroužkujte. PNG, JPG nebo WebP do 5 MB.</small>
         </div>
+        <p class="report-privacy">Správce uvidí váš účet, část aplikace, verzi a kódy posledních chyb. Vynechte osobní údaje i na snímku.</p>
         <p v-if="error" class="entry-error" role="alert">{{error}}</p>
         <footer><button type="button" class="secondary" :disabled="busy" @click="$refs.dialog.close()">Zrušit</button>
-          <button class="primary" :disabled="busy || !description.trim()">Odeslat hlášení</button></footer>
+          <button class="primary" :disabled="busy || !description.trim()">{{kind==='bug'?'Odeslat hlášení':'Odeslat podnět'}}</button></footer>
       </form>
     </dialog>`,
 };

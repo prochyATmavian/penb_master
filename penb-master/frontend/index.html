@@ -11,8 +11,8 @@
     <script type="importmap">
       { "imports": { "vue": "/engine-ui/vue.js" } }
     </script>
-    <link rel="stylesheet" href="/pilot.css?v=6" />
-    <script type="module" src="/main.js?v=38"></script>
+    <link rel="stylesheet" href="/pilot.css?v=7" />
+    <script type="module" src="/main.js?v=40"></script>
   </head>
   <body>
     <div id="app" v-cloak>
@@ -239,7 +239,7 @@
                 <div id="note-body" v-show="noteOpen" class="note-body">
                   <label for="description">Popis budovy</label>
                   <textarea id="description" rows="4" v-model="description" placeholder="Popište budovu, její využití a způsob vytápění…"></textarea>
-                  <div class="row"><voice-input :disabled="busy" @busy="dictating=$event" @words="description=[description,$event].filter(Boolean).join(' ')"></voice-input>
+                  <div class="row"><voice-input :disabled="busy" @busy="dictating=$event" :text="description" @words="description=$event"></voice-input>
                     <button class="secondary" @click="saveNote" :disabled="busy||!description.trim()||dictating">Uložit popis</button></div>
                 </div>
               </template>
@@ -393,9 +393,9 @@
                           @input="drafts[k.key]=$event.target.value"
                           required
                         />
-                        <voice-input v-if="k.kind==='text'" :disabled="busy" @words="drafts[k.key]=[value(k),$event].filter(Boolean).join(' ').slice(0,12000)"></voice-input>
+                        <voice-input v-if="k.kind==='text'" :disabled="busy" :text="value(k)" :limit="12000" @words="drafts[k.key]=$event" @busy="dictating=$event"></voice-input>
                       <pick :spec="answerCatalogue(k)" :disabled="busy" label="Katalog"></pick>
-                        <button class="secondary" :disabled="busy||!dirty(k)">Uložit změnu</button>
+                        <button class="secondary" :disabled="busy||dictating||!dirty(k)">Uložit změnu</button>
                       </form>
                     </details>
                   </article>
@@ -453,9 +453,9 @@
                         @input="drafts[q.key]=$event.target.value"
                         required
                       />
-                      <voice-input v-if="q.kind==='text'" :disabled="busy" @words="drafts[q.key]=[value(q),$event].filter(Boolean).join(' ').slice(0,12000)"></voice-input>
+                      <voice-input v-if="q.kind==='text'" :disabled="busy" :text="value(q)" :limit="12000" @words="drafts[q.key]=$event" @busy="dictating=$event"></voice-input>
                       <pick :spec="answerCatalogue(q)" :disabled="busy" label="Katalog"></pick>
-                      <button class="secondary" :disabled="busy||!dirty(q)">Uložit</button>
+                      <button class="secondary" :disabled="busy||dictating||!dirty(q)">Uložit</button>
                     </div>
                   </form>
                 </details>
@@ -464,7 +464,7 @@
               <div v-if="form" class="actions form-actions">
                 <button v-if="emptyQuestions" class="link" @click="nextQuestion">Další otázka · zbývá {{emptyQuestions}}</button>
                 <small v-else>Všechny otázky jsou vyplněné.</small>
-                <button class="primary" :disabled="busy||emptyQuestions>0||!aiReady" @click="act('prepare')">
+                <button class="primary" :disabled="busy||dictating||emptyQuestions>0||!aiReady" @click="act('prepare')">
                   {{codexPlugin?'Pokračovat v Codexu':'Pokračovat ve zpracování'}}
                 </button>
               </div>

@@ -1,5 +1,5 @@
 import { windowFetch } from "./session.js?v=2";
-import { VoiceInput } from "./voice.js";
+import { VoiceInput } from "./voice.js?v=2";
 export { VoiceInput };
 
 async function request(path, options = {}) {
@@ -80,7 +80,7 @@ export const IntakeForm = {
   props: ["token", "pid", "preview", "prefix"],
   emits: ["done", "close", "saved"],
   data: () => ({ fields: {}, pickers: {}, documentSettings: null, attachmentError: "", answers: {}, files: [], version: 0, savedAt: null,
-    pending: false, sent: false, error: "", notice: "", conflict: false, dirty: false, sequence: 0, baseline: {}, savedRoles: {}, disagreements: {} }),
+    dictating:false, pending: false, sent: false, error: "", notice: "", conflict: false, dirty: false, sequence: 0, baseline: {}, savedRoles: {}, disagreements: {} }),
   mounted() {
     if (this.preview) {
       this.fields = this.preview.fields;
@@ -215,7 +215,7 @@ export const IntakeForm = {
     },
     stamp() { return new Date(this.savedAt).toLocaleString("cs-CZ", {dateStyle:"short", timeStyle:"short"}); },
     async persist(action) {
-      if (this.pending || this.conflict || Object.keys(this.disagreements).length) return;
+      if (this.dictating || this.pending || this.conflict || Object.keys(this.disagreements).length) return;
       this.error = this.notice = "";
       if (this.preview) {
         this.dirty = false;
@@ -296,15 +296,15 @@ export const IntakeForm = {
           <textarea :id="elementId('survey-'+k)" v-model="answers[k].text" :disabled="answers[k].unknown" :rows="k==='address'?1:2"
             maxlength="3000" @input="changed"></textarea>
           <div class="survey-options"><label><input type="checkbox" v-model="answers[k].unknown" @change="changed"> Nevím</label>
-            <voice-input v-if="!answers[k].unknown" @words="answers[k].text=[answers[k].text,$event].filter(Boolean).join(' ').slice(0,3000);changed()"></voice-input></div>
+            <voice-input v-if="!answers[k].unknown" :text="answers[k].text" :limit="3000" @words="answers[k].text=$event;changed()" @busy="dictating=$event"></voice-input></div>
         </fieldset>
         <p v-if="error" class="notice" role="alert">{{error}}</p>
         <button v-if="conflict" type="button" class="secondary" @click="reconcile()">Sloučit s uloženou verzí</button>
         <div class="survey-actions">
           <p>Uložené odpovědi může doplnit zákazník i specialista. Odevzdáním se uzavřou a přidají k podkladům.</p>
           <div class="survey-options">
-            <button type="button" class="secondary" :disabled="conflict || Object.keys(disagreements).length>0" @click="persist('save')">Uložit rozpracované</button>
-            <button type="submit" class="primary" :disabled="conflict || Object.keys(disagreements).length>0">Odevzdat dotazník</button>
+            <button type="button" class="secondary" :disabled="dictating || conflict || Object.keys(disagreements).length>0" @click="persist('save')">Uložit rozpracované</button>
+            <button type="submit" class="primary" :disabled="dictating || conflict || Object.keys(disagreements).length>0">Odevzdat dotazník</button>
             <button v-if="!token && !preview" type="button" class="link" @click="canDiscard() && $emit('close')">Zavřít</button>
           </div>
           <span role="status">{{pending?'Ukládám…':notice || (dirty?'Máte neuložené změny.':'')}}</span>

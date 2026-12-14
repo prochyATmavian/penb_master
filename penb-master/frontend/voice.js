@@ -41,10 +41,30 @@ function stopAudio(session) {
   if (session.ctx?.state && session.ctx.state !== "closed") session.ctx.close().catch(()=>{});
 }
 
+// A recognizer can revise its partial phrase many times. Only completed
+// phrases advance the insertion point, while the field shows the latest draft.
+export function transcript(initial, limit = Infinity) {
+  let committed = String(initial ?? "");
+  return (event, result) => {
+    const final = event === "result" || event === "closed";
+    if (!final && event !== "partialresult") return null;
+    const phrase = cleanSpeech(final ? result?.text : result?.partial);
+    const next = phrase ? (committed + (committed && !/\s$/.test(committed) ? " " : "") + phrase).slice(0,limit) : committed;
+    if (final) committed = next;
+    return next;
+  };
+}
+
 export const VoiceInput = {
-  props: ["disabled"],
+  props: ["disabled", "text", "limit"],
   emits: ["busy", "words"],
   data: () => ({phase:"", message:""}),
+  watch: {
+    text(value) {
+      // A manual edit or a catalogue selection takes precedence over late audio.
+      if (active?.owner === this && String(value ?? "") !== active.written) active.cancel();
+    },
+  },
   beforeUnmount() { if (active?.owner === this) active.cancel(); },
   methods: {
     async toggle() {
@@ -54,7 +74,8 @@ export const VoiceInput = {
         return;
       }
       active?.cancel();
-      const session = {owner:this, id:String(++sequence)};
+      const session = {owner:this, id:String(++sequence), written:String(this.text ?? "")};
+      const update = transcript(this.text, this.limit);
       active = session;
       this.phase = "loading";
       this.$emit("busy", true);
@@ -84,15 +105,16 @@ export const VoiceInput = {
         this.$el.parentElement?.parentElement?.querySelector("textarea:not(:disabled)")?.focus();
       };
       session.receive = ({event,result}) => {
-        const words = cleanSpeech(result?.text);
-        if (words) {
-          session.hasText = true;
-          this.$emit("words", words);
+        const next = update(event, result);
+        if (next !== null && next !== session.written) {
+          session.written = next;
+          this.$emit("words", next);
         }
+        if (cleanSpeech(result?.text)) session.hasText = true;
         if (event === "closed") {
           session.cancel();
-          this.message = session.hasText ? "Přepis můžete upravit." : "Nerozpoznal jsem řeč. Zkuste mluvit blíž k mikrofonu.";
-        } else if (this.phase === "listening") this.message = cleanSpeech(result?.partial) || "Poslouchám…";
+          this.message = session.hasText ? "" : "Nerozpoznal jsem řeč. Zkuste mluvit blíž k mikrofonu.";
+        }
       };
       session.stop = () => {
         if (session !== active || this.phase !== "listening") return;
@@ -133,7 +155,7 @@ export const VoiceInput = {
         ctx.createMediaStreamSource(stream).connect(node).connect(ctx.destination);
         stream.getAudioTracks()[0].onended = session.stop;
         this.phase = "listening";
-        this.message = "Poslouchám…";
+        this.message = "";
       } catch (error) {
         const errors = {
           NotAllowedError:"V nastavení stránky povolte mikrofon a zkuste to znovu.",

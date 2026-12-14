@@ -1,15 +1,15 @@
 import { windowLink } from "./session.js?v=2";
-import { PracticeUpload, newPractice } from "./upload.js?v=2";
-import { IntakeForm, VoiceInput } from "./intake.js?v=5";
+import { PracticeUpload, newPractice } from "./upload.js?v=3";
+import { IntakeForm, VoiceInput } from "./intake.js?v=6";
 import { Pick, answerSpec, loadPresets } from "./catalogue.js?v=3";
-import { ResultFeedback } from "./pilot.js?v=3";
+import { ResultFeedback } from "./pilot.js?v=4";
 import { ResultOverview } from "./results.js?v=1";
 
 const numbers = new Intl.NumberFormat("cs-CZ", {maximumFractionDigits: 3});
 const directions = {N:"S", NE:"SV", E:"V", SE:"JV", S:"J", SW:"JZ", W:"Z", NW:"SZ", horizontal:"Vodorovně"};
 const kinds = {wall:"Stěna", window:"Okno", door:"Dveře", roof:"Střecha", ground:"Podlaha na zemině"};
 const stages = [
-  ["Dokumentace budovy", "Podklady jsou připravené. Můžete si prohlédnout půdorysy, řez a fasády.", "Otevřít dotazník"],
+  ["Dokumentace budovy", "K odpovědím zákazníka můžete přidat další výkresy, fotky nebo vlastní popis.", "Zpracovat podklady"],
   ["Doplnění údajů", "Vyzkoušejte si odpověď. Výpočet v ukázce používá vzorová data.", "Pokračovat ve zpracování"],
   ["Vstupy do výpočtu", "Takhle se údaje z dokumentace a dotazníku promítly do výpočtu za celý rok.", "Zobrazit výsledek"],
   ["Návrh PENB", "Ukázkový průkaz obsahuje grafický list a protokol A až K. Slouží pouze k ukázce aplikace.", "Projít znovu"],
@@ -66,9 +66,9 @@ export function customerForm(sample, draft) {
 export const DemoProject = {
   components: { ResultFeedback, ResultOverview, PracticeUpload, IntakeForm, VoiceInput, Pick },
   props: {hosted:Boolean, sample:Object, steps:Array, start:Number, guided:Boolean, lesson:String, practiceDraft:Object},
-  emits: ["submitted", "home", "step", "sample-ready", "systems"],
+  emits: ["submitted", "home", "step", "sample-ready", "systems", "review", "downloaded"],
   data() {
-    return {step:this.start, localDraft:newPractice(), survey:"", sheet:0, section:this.start===3 && this.lesson==="action" ? 2 : 0, query:"", kind:"all", sheets, kinds, directions,
+    return {step:this.start, dictating:false, localDraft:newPractice(), survey:"", sheet:0, section:this.start===3 && this.lesson==="action" ? 2 : 0, query:"", kind:"all", sheets, kinds, directions,
       sections:["Budova", "Konstrukce", "Technické systémy", "Předpoklady"]};
   },
   watch: {
@@ -81,6 +81,21 @@ export const DemoProject = {
     draft() { return this.practiceDraft || this.localDraft; },
     question() { return this.sample.practice.question; },
     customerView() { return customerForm(this.sample, this.draft); },
+    customerAnswers() {
+      const submitted = this.draft.received && this.draft.customer;
+      if (!submitted) return [
+        ["Posuzovaná budova","Bytový dům A · celý dům"],
+        ["Využití", this.sample.flats+" bytů, celoroční bydlení"],
+        ["Vytápění a teplá voda","Dálkové vytápění, centrální ohřev vody"],
+        ["Větrání a chlazení","Otevíráním oken, bez klimatizace"],
+        ["Přílohy","Půdorysy a výkaz fasád"],
+      ];
+      return Object.entries(this.customerView.fields).map(([key,title]) => {
+        const a = submitted.answers[key];
+        const text = a && !a.unknown ? [...Object.values(a.picks),a.text].filter(Boolean).join(" · ") : "";
+        return [title,text || "Neuvedeno"];
+      });
+    },
     answerChoices() {
       const spec = answerSpec(this.question, {"heating.kind":"district"}, this.draft.answer,
         value => { this.draft.answer = value.slice(0,12000); });
@@ -90,7 +105,6 @@ export const DemoProject = {
         hint:"Vyberte zařízení. Do odpovědi pak dopište, kde se používá."};
     },
     actionLabel() {
-      if (this.guided && this.step===1) return "Zpracovat podklady";
       return this.guided && this.step===3 ? "Vypracovat PENB" : this.stage[2];
     },
     output() { return {energy_class:this.sample.grade, rows:this.sample.rows}; },
@@ -140,6 +154,10 @@ export const DemoProject = {
   },
   methods: {
     fmt, windowLink,
+    addSample(add) {
+      this.draft.extra = add;
+      this.$emit("sample-ready");
+    },
     restart() {
       this.localDraft = newPractice();
       this.survey = "";
@@ -179,26 +197,6 @@ export const DemoProject = {
           </li>
         </ol>
       </section>
-      <section v-if="step===1 && !guided" class="survey-panel">
-        <h3>Vstupní dotazník</h3>
-        <p v-if="draft.received">Odpovědi a přílohy zákazníka jsou mezi podklady projektu.</p>
-        <template v-else>
-          <p>Dotazník vyplňte sami, nebo pošlete odkaz zákazníkovi. Může vám předem dodat dokumentaci a fotky.</p>
-          <div class="survey-options" v-if="!survey">
-            <button class="secondary" @click="survey='form'">{{draft.customer?'Pokračovat ve vyplňování':'Vyplnit zde'}}</button>
-            <button class="link" @click="survey='link'">Připravit odkaz pro zákazníka</button>
-          </div>
-          <div v-else-if="survey==='link'" class="survey-share">
-            <label>Odkaz ke společnému vyplnění<input readonly value="Ukázkový odkaz · bez odeslání zákazníkovi"></label>
-            <button class="secondary" @click="survey='form'">Ukázat pohled zákazníka</button>
-          </div>
-          <template v-else>
-            <p class="practice-meta">Ukázka · Odpovědi ani soubory se neodesílají.</p>
-            <intake-form prefix="demo-" :preview="customerView" @saved="draft.customer=$event" @done="draft.received=true;survey=''"></intake-form>
-          </template>
-          <button v-if="survey" type="button" class="link" @click="survey=''">Zavřít ukázku dotazníku</button>
-        </template>
-      </section>
       <section class="workspace work-card panel" :aria-labelledby="lesson==='feedback'?'guide-tip':guided?'guided-stage':'demo-heading'">
         <slot v-if="guided && step!==2 && lesson!=='feedback'"></slot>
         <div class="stage-bar" v-if="lesson!=='feedback'">
@@ -206,22 +204,58 @@ export const DemoProject = {
             <h2 tabindex="-1" ref="title" :id="guided?'guided-stage':'demo-heading'">{{stage[0]}}</h2>
             <p v-if="lesson!=='upload'">{{stage[1]}}</p>
           </div>
-          <button v-if="(step===3 && lesson!=='systems') || (step===1 && lesson!=='upload')" class="primary" data-guide="action" @click="go(step+1)">{{actionLabel}}<ui-icon name="arrow"></ui-icon></button>
-          <a v-else-if="step===4" class="primary" data-guide="pdf" :href="windowLink('/studio/demo/penb.pdf')" download><ui-icon name="download"></ui-icon>Stáhnout ukázku PENB</a>
+          <button v-if="step===3 && lesson!=='systems'" class="primary" data-guide="action" @click="go(step+1)">{{actionLabel}}<ui-icon name="arrow"></ui-icon></button>
+          <div class="sample-download" v-else-if="step===4">
+            <a :class="guided && draft.downloaded?'secondary':'primary'" :data-guide="draft.downloaded?null:'pdf'" :href="windowLink('/studio/demo/penb.pdf')" download="ukazka-penb.pdf"
+              @click="draft.downloaded=true; $emit('downloaded')"><ui-icon name="download"></ui-icon>Stáhnout PENB (PDF)</a>
+            <button type="button" v-if="guided && draft.downloaded" data-guide="pdf" class="primary" @click="$emit('review')">Další krok · Hodnocení<ui-icon name="arrow"></ui-icon></button>
+          </div>
         </div>
         <template v-if="step===1">
-          <template v-if="lesson==='upload'">
-            <ul class="sample-ready">
-              <li v-for="[icon,title,hint] in sheets" :key="title">
-                <ui-icon :name="icon"></ui-icon><span>{{title}}<small>{{hint}}</small></span>
-                <span><ui-icon name="check"></ui-icon>Nahráno</span>
-              </li>
+          <details class="received-summary">
+            <summary>
+              <ui-icon name="check"></ui-icon>
+              <span>Vstupní dotazník odevzdán<small>{{draft.received?'Odpovědi z vašeho cvičného dotazníku':'Vzorové odpovědi zákazníka a přílohy'}}</small></span>
+              <span>Odpovědi</span><ui-icon name="chevron" class="expand-icon"></ui-icon>
+            </summary>
+            <dl class="demo-data"><div v-for="[label,text] in customerAnswers" :key="label"><dt>{{label}}</dt><dd>{{text}}</dd></div></dl>
+            <ul class="practice-files" v-if="guided && draft.received && draft.customer?.files.length">
+              <li v-for="f in draft.customer.files" :key="f.key"><span>{{f.name}}</span><small>Z dotazníku</small></li>
             </ul>
-            <div class="practice-next">
-              <button type="button" class="primary" data-guide="upload" @click="$emit('sample-ready')">Další krok<ui-icon name="arrow"></ui-icon></button>
+            <div class="survey-panel" v-if="!guided">
+              <p>Vyzkoušejte si také vyplnění dotazníku nebo přípravu odkazu pro zákazníka.</p>
+              <div class="survey-options" v-if="!survey">
+                <button class="secondary" @click="survey='form'">{{draft.customer?'Pokračovat ve vyplňování':'Vyplnit zde'}}</button>
+                <button class="link" @click="survey='link'">Připravit odkaz pro zákazníka</button>
+              </div>
+              <div v-else-if="survey==='link'" class="survey-share">
+                <label>Odkaz ke společnému vyplnění<input readonly value="Ukázkový odkaz · bez odeslání zákazníkovi"></label>
+                <button class="secondary" @click="survey='form'">Ukázat pohled zákazníka</button>
+              </div>
+              <template v-else>
+                <p class="practice-meta">Ukázka · Odpovědi ani soubory se neodesílají.</p>
+                <intake-form prefix="demo-" :preview="customerView" @saved="draft.customer=$event" @done="draft.received=true;survey=''"></intake-form>
+              </template>
+              <button v-if="survey" type="button" class="link" @click="survey=''">Zavřít ukázku dotazníku</button>
             </div>
-          </template>
-          <details v-else class="practice-sheets" open>
+          </details>
+          <div v-if="lesson==='upload'" class="sample-add">
+            <button class="picker" type="button" aria-label="Nahrát soubory" data-guide="upload" @click="addSample(true)">
+              <span class="upload-copy">
+                <strong>Přidat další podklady</strong>
+                <small>V ukázce přiložíme vzorový řez budovou.</small>
+                <span class="primary upload-action"><ui-icon name="upload"></ui-icon>Nahrát soubory</span>
+              </span>
+            </button>
+            <button type="button" class="link" @click="addSample(false)">Pokračovat bez dalších souborů →</button>
+          </div>
+          <practice-upload v-else-if="!guided" :draft="draft" note-id="demo-note"></practice-upload>
+          <div v-if="lesson!=='upload'" class="process-sample">
+            <p v-if="guided && draft.extra" role="status"><ui-icon name="check"></ui-icon>Řez budovou.pdf · přidáno k podkladům</p>
+            <p v-else class="practice-meta">Ukázka pracuje s připravenými údaji o domě.</p>
+            <button type="button" class="primary" data-guide="action" @click="go(2)">{{actionLabel}}<ui-icon name="arrow"></ui-icon></button>
+          </div>
+          <details v-if="lesson!=='upload'" class="practice-sheets" open>
             <summary>Vzorové podklady · půdorysy, řez a fasády</summary>
             <div class="demo-sheets">
           <div class="demo-menu" role="group" aria-label="Podklady">
@@ -274,10 +308,6 @@ export const DemoProject = {
           </div>
         </div>
           </details>
-          <details v-if="!guided" class="practice-sheets" :open="draft.received">
-            <summary>{{draft.received ? 'Podklady z dotazníku a vlastní soubory' : 'Vyzkoušet nahrání vlastních podkladů'}}</summary>
-            <practice-upload :draft="draft" note-id="demo-note"></practice-upload>
-          </details>
         </template>
         <template v-else-if="step===2">
           <slot></slot>
@@ -289,9 +319,9 @@ export const DemoProject = {
                 <div class="qinput">
                   <textarea rows="2" maxlength="12000" :id="guided?'tour-heat':'demo-heat'" v-model="draft.answer" required
                     placeholder="Např. Ve všech bytech jsou radiátory."></textarea>
-                  <voice-input @words="draft.answer=[draft.answer,$event].filter(Boolean).join(' ').slice(0,12000)"></voice-input>
+                  <voice-input :text="draft.answer" :limit="12000" @words="draft.answer=$event" @busy="dictating=$event"></voice-input>
                   <pick :spec="answerChoices" label="Katalog"></pick>
-                  <button class="secondary" :disabled="!draft.answer.trim() || draft.answer===draft.saved">Uložit</button>
+                  <button class="secondary" :disabled="dictating || !draft.answer.trim() || draft.answer===draft.saved">Uložit</button>
                 </div>
                 <p class="practice-meta" role="status" v-if="draft.saved && draft.answer===draft.saved">Uloženo v ukázce. Odpověď můžete znovu upravit.</p>
               </form>
@@ -304,7 +334,7 @@ export const DemoProject = {
             </details>
           </div>
           <div class="practice-next">
-            <button type="button" class="primary" @click="go(3)">{{actionLabel}}<ui-icon name="arrow"></ui-icon></button>
+            <button type="button" class="primary" :disabled="dictating" @click="go(3)">{{actionLabel}}<ui-icon name="arrow"></ui-icon></button>
           </div>
           <details class="practice-sheets" :open="!guided">
             <summary>Vzorové odpovědi k bytovému domu</summary>

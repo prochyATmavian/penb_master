@@ -1,7 +1,7 @@
-import { DemoProject, ProjectHome, loadDemo, customerForm } from "./demo.js?v=6";
-import { IntakeForm } from "./intake.js?v=5";
-import { ReportButton } from "./pilot.js?v=3";
-import { newPractice } from "./upload.js?v=2";
+import { DemoProject, ProjectHome, loadDemo, customerForm } from "./demo.js?v=7";
+import { IntakeForm } from "./intake.js?v=6";
+import { ReportButton } from "./pilot.js?v=4";
+import { newPractice } from "./upload.js?v=3";
 
 const lessons = [
   ["sample", "Bytový dům A", "Otevřete *Bytový dům A*. Provedu vás tvorbou PENB."],
@@ -9,20 +9,20 @@ const lessons = [
   ["preview", "Kopírovat odkaz", "Majitel otevře dotazník *bez přihlášení*. V ukázce se rovnou podíváme do formuláře."],
   ["handoff", "Dotazník očima zákazníka", "Poslat odkaz je *dobrovolné*. Zákazník může dodat fotky i výkresy před návštěvou. Formulář můžete vyplnit i sami."],
   ["mode", "Zpracovat s AI", "AI předvyplní údaje z podkladů. Chcete vše vyplnit sami? Zvolte *Zadat ručně*."],
-  ["upload", "Vzorové podklady jsou nahrané", "Do vlastního projektu sem vložíte výkresy a fotky. V ukázce stačí kliknout na *Další krok*.", 1],
-  ["action", "Zpracujte podklady", "Jste v části *1. Podklady*. Klikněte na *Zpracovat podklady*. AI projde dokumentaci a připraví otázky k chybějícím údajům.", 1],
+  ["upload", "Zákazník už dotazník vyplnil", "K odpovědím a přílohám můžete přidat vlastní podklady. Klikněte na *Nahrát soubory* a vyzkoušejte si to na vzorovém řezu.", 1],
+  ["action", "Podklady jsou připravené", "Klikněte na *Zpracovat podklady*. AI projde dotazník i dokumentaci a zeptá se jen na chybějící údaje.", 1],
   ["answer", "Vyzkoušejte první otázku", "Odpověď *napište*, vyberte z *Katalogu* nebo zvolte *Diktovat*. Text můžete upravit. Ukázka dál použije vzorové odpovědi.", 2],
   ["systems", "Jak se údaje použijí", "Projděte si hodnoty a jejich význam v jednotlivých záložkách. Pak otevřete *Technické systémy*.", 3],
   ["action", "Zkontrolujte hodnoty", "V reálném projektu můžete vstupy upravit v ručním zadání. Tlačítkem *Vypracovat PENB* získáte třídu a návrh průkazu.", 3],
   ["pdf", "Průkaz je připravený", null, 4],
-  ["feedback", "Jak se vám pracovalo?", "U každého hotového PENB můžete *ohodnotit průkaz i celý postup*. Chybu nebo podnět pošlete kdykoli *tlačítkem s broučkem vpravo dole*. Hodnocení je dobrovolné.", 4],
+  ["feedback", "Závěrečný dotazník", "U každého hotového PENB můžete *ohodnotit průkaz i celý postup*. Pokud hodnocení vyplnit nechcete, zvolte *Hotovo*.", 4],
 ];
 
 // Long, interactive steps keep the tip in the document flow, above the controls.
 const LessonIntro = {
   props: ["lesson", "support"],
   template: `<aside class="guide-tip lesson-intro" id="guide-tip" data-pose="down" aria-live="polite">
-    <div class="guide-character"><img src="/assets/penbacek-down.png" alt="PENBáček" width="100" height="100"></div>
+    <div v-if="lesson[0]!=='feedback'" class="guide-character"><img src="/assets/penbacek-down.png" alt="PENBáček" width="100" height="100"></div>
     <div class="guide-copy"><h2>{{lesson[1]}}</h2>
       <p><template v-for="(part,i) in support"><strong v-if="i%2">{{part}}</strong><template v-else>{{part}}</template></template></p>
       <slot></slot>
@@ -48,7 +48,9 @@ export const WelcomeGuide = {
       if (this.manual && this.target === "systems")
         return ["V ručním režimu vyplňujete hodnoty sami. Pro pokračování otevřete ", "Technické systémy", "."];
       if (this.target === "pdf")
-        return ["Dům má ", "třídu " + this.sample.grade, ". V PDF najdete grafický list i protokol."];
+        return this.draft.downloaded
+          ? ["Stahování jste spustili. Pokračujte na ", "závěrečný dotazník", "."]
+          : ["Dům má ", "třídu " + this.sample.grade, ". Klikněte na ", "Stáhnout PENB (PDF)", ". Potom se zobrazí poslední krok."];
       return this.lesson[2].split("*");
     },
   },
@@ -197,11 +199,9 @@ export const WelcomeGuide = {
         <span>Průvodce · {{index+1}} z {{lessons.length}}</span>
         <button class="link" v-if="history.length" @click="previous">Zpět</button>
         <button v-if="target==='handoff'" class="primary guide-next" @click="go(4)">Další krok →</button>
-        <button v-else-if="target==='pdf'" class="primary guide-next" @click="go(11)">Další krok →</button>
         <button v-else-if="target==='feedback'" class="primary guide-next" @click="finish()" :disabled="saving">Hotovo</button>
         <button v-else class="link" @click="finish()" :disabled="saving">Přeskočit</button>
       </header>
-      <report-button v-if="target==='feedback'" @report="$emit('report')"></report-button>
       <p v-if="error" class="notice" role="alert">{{error}}</p>
       <div class="guide-viewport" ref="viewport">
         <div v-if="active && sample" class="guide-canvas" ref="canvas" :data-lesson="target">
@@ -238,9 +238,8 @@ export const WelcomeGuide = {
             </div>
           </section>
           <demo-project v-else :lesson="target" :practice-draft="draft" :key="page" :sample="sample" :steps="steps" :start="page" :guided="true"
-            @step="go([0,5,7,8,10][$event])" @sample-ready="go(6)" @systems="go(9)" @home="finish()" @submitted="$emit('submitted')">
+            @step="go([0,5,7,8,10][$event])" @sample-ready="go(6)" @downloaded="focusLesson" @review="go(11)" @systems="go(9)" @home="finish()" @submitted="$emit('submitted')">
             <lesson-intro :key="target" :lesson="lesson" :support="support">
-              <button v-if="target==='pdf'" class="primary" @click="go(11)">Další krok →</button>
               <div v-if="target==='feedback' && home" class="report-actions">
                 <button class="secondary" @click="finish(true)">Založit vlastní projekt</button>
               </div>
@@ -261,5 +260,12 @@ export const WelcomeGuide = {
         </div>
         <p v-else-if="!error" role="status">Načítám ukázku…</p>
       </div>
+      <aside v-if="target==='feedback'" class="guide-report" aria-label="Jak nahlásit chybu nebo podnět">
+        <div><strong>Něco nefunguje nebo máte nápad?</strong>
+          <p>Tímto tlačítkem pošlete správci <b>chybu nebo podnět</b>. Přiložte snímek a zakroužkujte, kde je problém.</p>
+        </div>
+        <img src="/assets/penbacek-side.png" alt="PENBáček ukazuje na tlačítko hlášení" width="82" height="82">
+        <report-button @report="$emit('report')"></report-button>
+      </aside>
     </dialog>`,
 };
