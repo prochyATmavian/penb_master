@@ -1,9 +1,9 @@
-import { DemoProject, loadDemo, customerForm } from "./demo.js?v=4";
+import { DemoProject, ProjectHome, loadDemo, customerForm } from "./demo.js?v=5";
 import { IntakeForm } from "./intake.js?v=4";
-import { PracticeUpload, newPractice } from "./upload.js";
+import { newPractice } from "./upload.js";
 
 const lessons = [
-  ["create", "Založit projekt", "Na vzorovém domě vás provedu *tvorbou PENB*."],
+  ["sample", "Bytový dům A", "Otevřete *Bytový dům A*. Provedu vás tvorbou PENB."],
   ["invite", "Připravit odkaz pro zákazníka", "Majitel vám může poslat *výkresy a fotky před návštěvou*."],
   ["preview", "Kopírovat odkaz", "Majitel otevře dotazník *bez přihlášení*. V ukázce se rovnou podíváme do formuláře."],
   ["handoff", "Takto vidí dotazník zákazník", "*Odeslání odkazu je volitelné.* Doporučuji ho před návštěvou. Dotazník můžete vyplnit i sami."],
@@ -29,7 +29,7 @@ const LessonIntro = {
 };
 
 export const WelcomeGuide = {
-  components: { DemoProject, IntakeForm, PracticeUpload, LessonIntro },
+  components: { DemoProject, ProjectHome, IntakeForm, LessonIntro },
   inject: ["portalApi"],
   props: { guest: Boolean, home: Boolean, steps: Array },
   emits: ["create","error"],
@@ -52,17 +52,17 @@ export const WelcomeGuide = {
   },
   beforeUnmount() { this.observer?.disconnect(); },
   methods: {
-    async show() {
+    async show(fromCreate=false) {
       if (this.active) return;
       this.draft = newPractice();
       this.active = true;
       this.error = "";
-      this.index = 0;
-      this.history = [];
+      this.index = fromCreate ? 1 : 0;
+      this.history = fromCreate ? [0] : [];
       this.manual = false;
       this.$refs.dialog.showModal();
       try {
-        this.sample ||= await loadDemo(this.portalApi);
+        this.sample ||= await loadDemo(this.portalApi, this.guest);
         await this.$nextTick();
         if (!this.active) return;
         this.observer = new ResizeObserver(() => this.place(false));
@@ -201,17 +201,7 @@ export const WelcomeGuide = {
       <p v-if="error" class="notice" role="alert">{{error}}</p>
       <div class="guide-viewport" ref="viewport">
         <div v-if="active && sample" class="guide-canvas" ref="canvas">
-          <section v-if="target==='create'" class="project-home">
-            <div class="home-top"><h1>Moje projekty</h1>
-              <button class="primary" data-guide="create" @click="go(1)"><ui-icon name="plus"></ui-icon>Založit projekt</button>
-            </div>
-            <section class="work-card panel first-upload">
-              <div class="stage-bar"><div class="work-head">
-                <h2>Dokumentace budovy</h2><p>Začněte výkresy, technickou zprávou nebo fotografiemi.</p>
-              </div></div>
-              <practice-upload :draft="draft" note-id="first-note"></practice-upload>
-            </section>
-          </section>
+          <project-home v-if="target==='sample'" title-id="guide-projects" @sample="go(1)" @create="go(1)"></project-home>
           <section v-else-if="target==='handoff'" class="public-survey tour-survey">
             <lesson-intro :lesson="lesson" :support="support">
               <button type="button" class="link" @click="go(4)">Pokračovat bez vyplnění →</button>
@@ -253,11 +243,11 @@ export const WelcomeGuide = {
                 :src="'/assets/penbacek-'+direction+'.png'" alt="PENBáček" width="100" height="100">
             </div>
             <div class="guide-copy">
-              <h2 v-if="target==='create'">Jsem PENBáček</h2>
+              <h2 v-if="target==='sample'">Jsem PENBáček</h2>
               <h2 v-else><span>Klikněte na</span> {{lesson[1]}}</h2>
               <p>{{support[0]}}<strong>{{support[1]}}</strong>{{support[2]}}</p>
               <div v-if="target==='pdf'" class="report-actions">
-                <button class="secondary" @click="finish()">{{guest ? 'Objevit demo' : 'Hotovo'}}</button>
+                <button class="secondary" @click="finish()">Hotovo</button>
                 <button v-if="home" class="primary" @click="finish(true)">Založit vlastní projekt</button>
               </div>
             </div>

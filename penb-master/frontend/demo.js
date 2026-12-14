@@ -1,14 +1,14 @@
 import { windowLink } from "./session.js";
 import { PracticeUpload, newPractice } from "./upload.js";
 import { IntakeForm, VoiceInput } from "./intake.js?v=4";
-import { Pick, answerSpec } from "./catalogue.js?v=3";
+import { Pick, answerSpec, loadPresets } from "./catalogue.js?v=3";
 import { ResultOverview } from "./results.js?v=1";
 
 const numbers = new Intl.NumberFormat("cs-CZ", {maximumFractionDigits: 3});
 const directions = {N:"S", NE:"SV", E:"V", SE:"JV", S:"J", SW:"JZ", W:"Z", NW:"SZ", horizontal:"Vodorovně"};
 const kinds = {wall:"Stěna", window:"Okno", door:"Dveře", roof:"Střecha", ground:"Podlaha na zemině"};
 const stages = [
-  ["Dokumentace budovy", "Začněte výkresy, technickou zprávou nebo fotografiemi.", "Zpracovat podklady"],
+  ["Dokumentace budovy", "Podklady jsou připravené. Můžete si prohlédnout půdorysy, řez a fasády.", "Otevřít dotazník"],
   ["Doplnění údajů", "Vyzkoušejte si odpověď. Výpočet v ukázce používá vzorová data.", "Pokračovat ve zpracování"],
   ["Vstupy do výpočtu", "Takhle se údaje z dokumentace a dotazníku promítly do výpočtu za celý rok.", "Zobrazit výsledek"],
   ["Návrh PENB", "Ukázkový průkaz obsahuje grafický list a protokol A až K. Slouží pouze k ukázce aplikace.", "Projít znovu"],
@@ -21,10 +21,36 @@ const sheets = [
 const fmt = value => typeof value === "number" ? numbers.format(value) : value;
 const normalize = text => String(text).normalize("NFD").replace(/\p{M}/gu,"").toLowerCase();
 
-export async function loadDemo(api) {
+// One project start page for the workspace, the guest and the guided walkthrough.
+export const ProjectHome = {
+  props: {titleId:{type:String, default:"project-title"}, quota:Object, draftFull:Boolean},
+  emits: ["create", "sample"],
+  template: `<section class="project-home" :aria-labelledby="titleId">
+      <div class="home-top">
+        <div class="project-headings"><h1 :id="titleId">Moje projekty</h1>
+          <slot name="heading"></slot>
+        </div>
+        <button class="primary" :disabled="draftFull" @click="$emit('create')"><ui-icon name="plus"></ui-icon>Založit projekt</button>
+      </div>
+      <p v-if="quota?.open_limit != null" class="pick-hint quota-summary">Rozpracované projekty {{quota.open}} / {{quota.open_limit}} · Dokončené tento měsíc {{quota.completed}} / {{quota.limit}}. <span v-if="draftFull">Pro založení dalšího projektu jeden rozpracovaný dokončete nebo odstraňte.</span></p>
+      <button type="button" class="demo-link panel" data-guide="sample" @click="$emit('sample')">
+        <span class="demo-art" aria-hidden="true"></span>
+        <span class="demo-link-copy">
+          <small>Ukázkový projekt</small>
+          <strong>Bytový dům A</strong>
+          <span>Projděte si připravené podklady, odpovědi a výsledný průkaz.</span>
+        </span>
+        <span class="demo-link-action">Projít ukázku <ui-icon name="arrow"></ui-icon></span>
+      </button>
+      <slot></slot>
+    </section>`,
+};
+
+export async function loadDemo(api, guest) {
   const [project, practice] = await Promise.all([
     api("/studio/demo/project.json"), api("/studio/demo/practice.json"),
   ]);
+  if (guest) loadPresets(practice.presets);
   return {...project, practice};
 }
 
@@ -57,8 +83,10 @@ export const DemoProject = {
       return {...spec, entries:spec.entries.filter(row => row.source==="description"),
         hint:"Vyberte zařízení. Do odpovědi pak dopište, kde se používá."};
     },
-    actionLabel() { return this.guided && this.step===3 ? "Vypracovat PENB" : this.stage[2]; },
-    showProcess() { return this.step===1 && this.lesson!=="upload" && (this.guided || this.draft.files.length || this.draft.received); },
+    actionLabel() {
+      if (this.guided && this.step===1) return "Zpracovat podklady";
+      return this.guided && this.step===3 ? "Vypracovat PENB" : this.stage[2];
+    },
     output() { return {energy_class:this.sample.grade, rows:this.sample.rows}; },
     groups() {
       const match = normalize(this.query.trim());
@@ -169,23 +197,18 @@ export const DemoProject = {
         <div class="stage-bar">
           <div class="work-head" aria-live="polite">
             <h2 tabindex="-1" ref="title" :id="guided?'guided-stage':'demo-heading'">{{stage[0]}}</h2>
-            <p v-if="step===1 && showProcess">Ukázkový výpočet používá vzorové podklady bytového domu.</p>
-            <p v-else>{{stage[1]}}</p>
+            <p v-if="lesson!=='upload'">{{stage[1]}}</p>
           </div>
-          <button v-if="step===3 || showProcess" class="primary" data-guide="action" @click="go(step+1)">{{actionLabel}}<ui-icon name="arrow"></ui-icon></button>
+          <button v-if="step===3 || (step===1 && lesson!=='upload')" class="primary" data-guide="action" @click="go(step+1)">{{actionLabel}}<ui-icon name="arrow"></ui-icon></button>
           <a v-else-if="step===4" class="primary" data-guide="pdf" :href="windowLink('/studio/demo/penb.pdf')" download><ui-icon name="download"></ui-icon>Stáhnout ukázku PENB</a>
         </div>
         <template v-if="step===1">
           <slot></slot>
-          <practice-upload :draft="draft" :note-id="guided?'tour-note':'demo-note'"></practice-upload>
-          <div v-if="!guided && !showProcess" class="intake-actions actions">
-            <small><ui-icon name="info"></ui-icon>Pro ukázku použijeme vzorové podklady.</small>
-            <button class="primary" @click="go(2)">Zpracovat podklady<ui-icon name="arrow"></ui-icon></button>
-          </div>
+          <practice-upload v-if="guided" :draft="draft" note-id="tour-note"></practice-upload>
           <div class="practice-next" v-if="lesson==='upload'">
             <button type="button" class="primary" @click="$emit('sample-ready')">Použít vzorové podklady<ui-icon name="arrow"></ui-icon></button>
           </div>
-          <details class="practice-sheets" :open="lesson==='action'">
+          <details class="practice-sheets" :open="lesson!=='upload'">
             <summary>Vzorové podklady · půdorysy, řez a fasády</summary>
             <div class="demo-sheets">
           <div class="demo-menu" role="group" aria-label="Podklady">
@@ -237,6 +260,10 @@ export const DemoProject = {
             </template>
           </div>
         </div>
+          </details>
+          <details v-if="!guided" class="practice-sheets" :open="draft.received">
+            <summary>{{draft.received ? 'Podklady z dotazníku a vlastní soubory' : 'Vyzkoušet nahrání vlastních podkladů'}}</summary>
+            <practice-upload :draft="draft" note-id="demo-note"></practice-upload>
           </details>
         </template>
         <template v-else-if="step===2">

@@ -11,8 +11,8 @@
     <script type="importmap">
       { "imports": { "vue": "/engine-ui/vue.js" } }
     </script>
-    <link rel="stylesheet" href="/pilot.css?v=4" />
-    <script type="module" src="/main.js?v=35"></script>
+    <link rel="stylesheet" href="/pilot.css?v=5" />
+    <script type="module" src="/main.js?v=36"></script>
   </head>
   <body>
     <div id="app" v-cloak>
@@ -115,24 +115,11 @@
         <template v-else-if="!doc || doc.name">
           <feedback-board v-if="user.admin && dashboard" ref="board" @home="goHome" @changed="checkInbox"></feedback-board>
           <demo-project v-else-if="demo" :sample="demo" :steps="steps" :start="demoStart" @step="demoStep=$event" @home="goHome"></demo-project>
-          <p v-else-if="guest" role="status">Ukázku se nepodařilo načíst. <button class="link" @click="goHome">Zpět k přihlášení</button></p>
-          <section v-else-if="!doc" class="project-home" aria-labelledby="project-title">
-            <div class="home-top">
-              <div class="project-headings"><h1 id="project-title">Moje projekty</h1>
-                <button class="link board-link" v-if="user.admin" @click="showDashboard">Zpětná vazba <b v-if="reportCount">{{reportCount}}</b></button>
-              </div>
-              <button class="primary" :disabled="draftFull" @click="showDialog('new')"><ui-icon name="plus"></ui-icon>Založit projekt</button>
-            </div>
-            <p v-if="accountQuota?.open_limit != null" class="pick-hint quota-summary">Rozpracované projekty {{accountQuota.open}} / {{accountQuota.open_limit}} · Dokončené tento měsíc {{accountQuota.completed}} / {{accountQuota.limit}}. <span v-if="draftFull">Pro založení dalšího projektu jeden rozpracovaný dokončete nebo odstraňte.</span></p>
-            <button type="button" class="demo-link panel" @click="openDemo(1)">
-              <span class="demo-art" aria-hidden="true"></span>
-              <span class="demo-link-copy">
-                <small>Ukázkový projekt</small>
-                <strong>Bytový dům A</strong>
-                <span>Projděte si hotový projekt od podkladů po průkaz. Bez nahrávání souborů a bez spuštění AI.</span>
-              </span>
-              <span class="demo-link-action">Projít ukázku <ui-icon name="arrow"></ui-icon></span>
-            </button>
+          <project-home v-else-if="!doc" :quota="accountQuota" :draft-full="draftFull"
+            @create="guest ? $refs.guide.show(true) : showDialog('new')" @sample="openDemo(1)">
+            <template #heading>
+              <button class="link board-link" v-if="user.admin" @click="showDashboard">Zpětná vazba <b v-if="reportCount">{{reportCount}}</b></button>
+            </template>
             <nav class="library-tabs" aria-label="Seznam projektů" v-if="projectList.length">
               <button :aria-pressed="!archiveOpen" @click="archiveOpen=false;projectNotice=''">Aktivní <span>{{activeProjects.length}}</span></button>
               <button :aria-pressed="archiveOpen" @click="archiveOpen=true;projectNotice=''">Archiv <span>{{archivedProjects.length}}</span></button>
@@ -159,8 +146,9 @@
               </div>
             </div>
             <p v-else-if="archiveOpen" class="demo-first">Archiv je prázdný. Hotový projekt sem přesunete volbou Archivovat.</p>
+            <p v-else-if="guest" class="demo-first">V demu si můžete vyzkoušet založení projektu bez ukládání.</p>
             <p v-else class="demo-first">{{archivedProjects.length ? 'Všechny projekty jsou v archivu.' : 'Své projekty tu najdete, jakmile založíte první.'}}</p>
-          </section>
+          </project-home>
           <section v-else-if="picking" class="project-home">
             <button class="link return-projects" @click="goHome"><ui-icon name="back"></ui-icon>Moje projekty</button>
             <h1 id="project-title">{{doc.name}}</h1>

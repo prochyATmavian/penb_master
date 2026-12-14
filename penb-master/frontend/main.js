@@ -1,10 +1,10 @@
 import { DocumentPicker } from "./upload.js";
 import { windowFetch, windowLink, newWindowSession } from "./session.js";
-import { WelcomeGuide } from "./guide.js?v=4";
+import { WelcomeGuide } from "./guide.js?v=5";
 import { ReportIssue, FeedbackBoard, recordIssue } from "./pilot.js?v=2";
 import { createApp, markRaw } from "vue";
 import { IntakeForm, IntakePanel, VoiceInput } from "./intake.js?v=4";
-import { DemoProject, loadDemo } from "./demo.js?v=4";
+import { DemoProject, ProjectHome, loadDemo } from "./demo.js?v=5";
 import { ResultOverview } from "./results.js?v=1";
 import { Specialist } from "./specialist.js?v=14";
 import { Catalogue, Pick, loadPresets, answerSpec } from "./catalogue.js?v=3";
@@ -79,7 +79,7 @@ async function api(path, body) {
 createApp({
   provide(){return {portalApi:api, openCatalogue:spec=>this.$refs.catalogue.show(spec)};},
   components: {DocumentPicker, WelcomeGuide, ReportIssue, FeedbackBoard, IntakeForm, IntakePanel, VoiceInput,
-    Pick, Catalogue, DemoProject, ResultOverview,
+    Pick, Catalogue, ProjectHome, DemoProject, ResultOverview,
     Specialist,
   },
   data: () => ({
@@ -460,7 +460,6 @@ createApp({
     },
     formatDate(v) { return projectDate.format(new Date(v)); },
     async goHome() {
-      if (this.guest) return this.signOut();
       this.dashboard = false;
       this.archiveOpen = false;
       this.projectNotice = "";
@@ -654,8 +653,7 @@ createApp({
       try {
         this.demoStart = step;
         this.demoStep = step;
-        this.demo = markRaw(await loadDemo(api));
-        if (this.guest) loadPresets(this.demo.practice.presets);
+        this.demo = markRaw(await loadDemo(api, this.guest));
         history.replaceState(null, "", "?ukazka=" + step);
         window.scrollTo(0, 0);
       } catch (e) {
@@ -668,19 +666,18 @@ createApp({
       this.loading = true;
       try {
         const params = new URL(location.href).searchParams;
-        if (this.guest) {
-          const step = Number(params.get("ukazka"));
-          return await this.openDemo([1,2,3,4].includes(step) ? step : 1);
+        if (!this.guest) {
+          if (this.hosted) this.accountQuota = await api("/auth/quota");
+          this.catalog = await api("/studio/catalog");
+          loadPresets(this.catalog.presets, this.hosted ? await catalogueScope(this.user.login) : "");
+          this.projectList = await api("/studio/projects");
+          if (params.get("prehled")==="hlaseni" && this.user.admin) return this.showDashboard();
         }
-        if (this.hosted) this.accountQuota = await api("/auth/quota");
-        this.catalog = await api("/studio/catalog");
-        loadPresets(this.catalog.presets, this.hosted ? await catalogueScope(this.user.login) : "");
-        this.projectList = await api("/studio/projects");
-        if (params.get("prehled")==="hlaseni" && this.user.admin) return this.showDashboard();
         if (params.has("ukazka")) {
           const step = Number(params.get("ukazka"));
           return await this.openDemo([1, 2, 3, 4].includes(step) ? step : 1);
         }
+        if (this.guest) return;
         const wanted = params.get("projekt");
         if (this.archivedProjects.some(p => p.id === wanted)) {
           this.archiveOpen = true;
@@ -696,8 +693,8 @@ createApp({
       }
     },
     async retryLoad() {
-      if (this.guest) return this.loadWorkspace();
       this.error = "";
+      if (this.guest) return this.loadWorkspace();
       if (this.manualRunning) return this.loadEditor(this.editor.own, true, this.editor.detailed, this.editor.from_extraction);
       if (this.doc && this.catalog) await this.refresh();
       else await this.loadWorkspace();

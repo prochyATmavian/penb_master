@@ -103,7 +103,6 @@ dialog.guide { position:fixed; inset:0; margin:0; width:100%; height:100dvh; max
 .project-tools .next-window { display:inline-flex; gap:6px; align-items:center; min-height:36px; font-size:.84rem; font-weight:550; color:var(--text); text-decoration:none; white-space:nowrap; }
 .next-window .icon { width:16px; height:16px; }
 .next-window:hover { color:var(--blue); }
-.guide-canvas .first-upload { margin-top:164px; }
 .guide-canvas .focus-invite > :not(.survey-panel) { filter:blur(4px); opacity:.34; user-select:none; }
 .focus-invite .survey-panel p { max-width:325px; font-size:.91rem; }
 .focus-invite .survey-panel { border-color:#a9bfdf; box-shadow:0 6px 24px #172f5412; }
@@ -140,7 +139,6 @@ dialog.guide { position:fixed; inset:0; margin:0; width:100%; height:100dvh; max
   .practice-question .qinput { gap:8px; }
   .practice-question .qinput button { padding-inline:8px; font-size:.82rem; margin-left:0; }
   .practice-question .qinput .secondary { margin-left:auto; }
-  .guide-canvas .first-upload { margin-top:150px; }
   .guide-canvas .tour-survey .survey-pickers { grid-template-columns:1fr; }
 }
 .guide .survey-options .link { padding:6px; text-align:left; }
