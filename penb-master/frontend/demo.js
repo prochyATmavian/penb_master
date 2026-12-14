@@ -1,8 +1,8 @@
 import { windowLink } from "./session.js?v=2";
-import { PracticeUpload, newPractice } from "./upload.js?v=3";
+import { AnalysisPanel, elapsedText, PracticeUpload, newPractice } from "./upload.js?v=4";
 import { IntakeForm, VoiceInput } from "./intake.js?v=6";
 import { Pick, answerSpec, loadPresets } from "./catalogue.js?v=3";
-import { ResultFeedback } from "./pilot.js?v=5";
+import { ResultFeedback } from "./pilot.js?v=6";
 import { ResultOverview } from "./results.js?v=1";
 
 const numbers = new Intl.NumberFormat("cs-CZ", {maximumFractionDigits: 3});
@@ -110,13 +110,35 @@ const DemoSheet = {
           </div>`,
 };
 
+// The sample has a plan per floor, one section, one facade schedule and one
+// questionnaire. Locally selected files never contribute to these counts.
+export function demoProgress(step, sample, ms) {
+  const plans = sample.floors.length;
+  const total = step===1 ? plans+3 : step===2 ? sample.questions.length : 2;
+  const duration = step===1 ? total*1000 : step===2 ? 4000 : 1600;
+  const elapsed = Math.min(duration, Math.max(0,ms));
+  const done = Math.floor(total*elapsed/duration);
+  const current = step===1 ? Math.max(0,done-plans+1) : Math.floor(2*elapsed/duration);
+  return {
+    done, total, current, elapsed:elapsedText(elapsed),
+    eta:elapsed===duration ? "Dokončování…" : "≈ "+Math.ceil((duration-elapsed)/1000)+" s",
+    finished:ms>=duration+550,
+  };
+}
+
 // A short replay of work on the sample only. Navigation never starts a replay.
 export const DemoWork = {
-  components: {DemoSheet},
+  components: {DemoSheet, AnalysisPanel},
   props: {step:Number, sample:Object, answers:Array},
-  emits: ["done"],
-  data: () => ({current:0}),
+  emits: ["done","stop"],
+  data: () => ({ms:0}),
   computed: {
+    progress() { return demoProgress(this.step,this.sample,this.ms); },
+    current() { return this.progress.current; },
+    activity() {
+      if (this.step===1 && this.current===0) return "Sčítáme plochy v "+(this.progress.done+1)+". NP…";
+      return this.tasks[this.current]?.[2] || "Hotovo";
+    },
     title() { return ["", "Rozbor dokumentace", "Příprava vstupů do výpočtu", "Výpočet PENB"][this.step]; },
     tasks() {
       const d = this.sample;
@@ -138,32 +160,39 @@ export const DemoWork = {
   },
   mounted() {
     this.$refs.heading.focus({preventScroll:true});
-    this.nextTask();
+    this.started = performance.now();
+    this.tick();
   },
   beforeUnmount() { clearTimeout(this.timer); },
   methods: {
-    nextTask() {
-      const finished = this.current===this.tasks.length;
-      this.timer=setTimeout(() => {
-        if (finished) this.$emit("done");
-        else { this.current++; this.nextTask(); }
-      }, finished ? 420 : this.step===1 ? 900 : 800);
+    tick() {
+      this.ms = performance.now()-this.started;
+      if (this.progress.finished) this.$emit("done");
+      else this.timer = setTimeout(this.tick,100);
+    },
+    stop() {
+      clearTimeout(this.timer);
+      this.$emit("stop");
     },
   },
   template: `<div class="demo-work">
     <div class="work-summary">
       <h2 tabindex="-1" ref="heading">{{title}}</h2>
-      <small>Hotovo {{current}} / {{tasks.length}}</small>
+      <small v-if="step===3">Hotovo {{current}} / {{tasks.length}}</small>
+      <small v-else>Zrychlená ukázka</small>
     </div>
+    <analysis-panel v-if="step<3" running :elapsed="progress.elapsed" :eta="progress.eta" :analysis="progress"
+      :unit="step===1?'Zpracované strany':'Zpracované odpovědi'" :stop-label="step===1?'Zastavit rozbor':'Zastavit přípravu'"
+      @stop="stop"></analysis-panel>
     <div :class="{'demo-sheets':step===1}">
       <ol class="work-tasks" aria-label="Průběh zpracování">
         <li v-for="([icon,label,action,result],i) in tasks" :key="label"
           :class="{completed:i<current}" :aria-current="i===current?'step':null">
           <ui-icon :name="i<current?'check':icon"></ui-icon>
-          <div><strong>{{label}}</strong><small v-if="i<=current">{{i===current?action:result}}</small></div>
+          <div><strong>{{label}}</strong><small v-if="i<=current">{{i===current?activity:result}}</small></div>
         </li>
       </ol>
-      <demo-sheet v-if="step===1 && current<3" :key="current" :sample="sample" :sheet="current"
+      <demo-sheet v-if="step===1 && current<3" :key="progress.done" :sample="sample" :sheet="current"
         scanning class="scanning"></demo-sheet>
       <div v-else-if="step===1" class="demo-paper" :class="{scanning:current===3}">
         <div class="demo-paper-head"><strong>Vstupní dotazník</strong><span>Odpovědi</span></div>
@@ -172,7 +201,7 @@ export const DemoWork = {
         </dl>
       </div>
     </div>
-    <span class="sr" role="status" aria-atomic="true">{{tasks[current]?.[2] || 'Hotovo'}}</span>
+    <span class="sr" role="status" aria-atomic="true">{{activity}}</span>
   </div>`,
 };
 
@@ -181,7 +210,7 @@ export const DemoWork = {
 export const DemoProject = {
   components: { DemoWork, DemoSheet, ResultFeedback, ResultOverview, PracticeUpload, IntakeForm, VoiceInput, Pick },
   props: {hosted:Boolean, sample:Object, steps:Array, start:Number, guided:Boolean, lesson:String, practiceDraft:Object},
-  emits: ["submitted", "home", "step", "processing", "sample-ready", "systems", "review", "downloaded"],
+  emits: ["submitted", "home", "step", "processing", "stopped", "sample-ready", "systems", "review", "downloaded"],
   data() {
     return {step:this.start, working:false, dictating:false, localDraft:newPractice(), survey:"", sheet:0, section:this.start===3 && this.lesson==="action" ? 2 : 0, query:"", kind:"all", sheets, kinds, directions,
       sections:["Budova", "Konstrukce", "Technické systémy", "Předpoklady"]};
@@ -289,6 +318,11 @@ export const DemoProject = {
       if (this.guided) this.$emit("processing");
       else window.scrollTo(0,0);
     },
+    stop() {
+      this.working=false;
+      if (this.guided) this.$emit("stopped");
+      else this.$nextTick(() => this.$refs.title?.focus({preventScroll:true}));
+    },
     go(step) {
       this.working=false;
       if (step === this.step) return;
@@ -322,7 +356,7 @@ export const DemoProject = {
         </ol>
       </section>
       <section v-if="working" class="workspace work-card panel" aria-label="Zpracování ukázkového projektu">
-        <demo-work :sample="sample" :step="step" :answers="customerAnswers" @done="go(step+1)"></demo-work>
+        <demo-work :sample="sample" :step="step" :answers="customerAnswers" @stop="stop" @done="go(step+1)"></demo-work>
       </section>
       <section v-else class="workspace work-card panel" :aria-labelledby="lesson==='feedback'?'guide-tip':guided?'guided-stage':'demo-heading'">
         <slot v-if="guided && step!==2 && lesson!=='feedback'"></slot>

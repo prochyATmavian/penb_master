@@ -7,12 +7,12 @@
     <title>PENB master</title>
     <link rel="icon" href="/assets/favicon.svg" />
     <link rel="stylesheet" href="/style.css?v=18" />
-    <link rel="stylesheet" href="/survey.css?v=3" />
+    <link rel="stylesheet" href="/survey.css?v=4" />
     <script type="importmap">
       { "imports": { "vue": "/engine-ui/vue.js" } }
     </script>
-    <link rel="stylesheet" href="/pilot.css?v=9" />
-    <script type="module" src="/main.js?v=44"></script>
+    <link rel="stylesheet" href="/pilot.css?v=10" />
+    <script type="module" src="/main.js?v=45"></script>
   </head>
   <body>
     <div id="app" v-cloak>
@@ -243,16 +243,8 @@
                     <button class="secondary" @click="saveNote" :disabled="busy||!description.trim()||dictating">Uložit popis</button></div>
                 </div>
               </template>
-              <section v-if="showAnalysis" class="analysis-panel" aria-label="Průběh rozboru">
-                <div class="analysis-metrics">
-                  <div><small>Uplynulý čas</small><strong>{{elapsed}}</strong></div>
-                  <div v-if="phase==='analyzing'"><small>Odhad zbývajícího času</small><strong>{{eta}}</strong></div>
-                  <div v-if="analysis"><small>Zpracované strany</small><strong>{{analysis.done}} <span>/ {{analysis.total}}</span></strong></div>
-                </div>
-                <progress v-if="analysis?.total" :value="analysis.done" :max="analysis.total" aria-label="Zpracované strany"></progress>
-                <p v-else-if="phase==='analyzing'" role="status">{{job?.progress}}</p>
-                <button v-if="phase==='analyzing'" class="link stop" @click="act('stop')" :disabled="busy">Zastavit rozbor</button>
-              </section>
+              <analysis-panel v-if="showAnalysis" :elapsed="elapsed" :eta="eta" :analysis="analysis"
+                :running="phase==='analyzing'" :message="job?.progress" :busy="busy" @stop="act('stop')"></analysis-panel>
               <details v-if="originals.length" class="inventory" :class="{expanded:stage.number===1}"
                 :key="doc.id + '-' + stage.number" :open="stage.number===1">
                 <summary v-if="stage.number!==1"><ui-icon name="folder"></ui-icon>Podklady projektu ({{originals.length}})<ui-icon name="chevron" class="expand-icon"></ui-icon></summary>

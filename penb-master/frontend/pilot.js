@@ -299,8 +299,11 @@ export const ReportIssue = {
         <markup v-if="preview" ref="markup" :image="preview" :disabled="busy" @remove="clearImage"></markup>
         <div v-else class="report-source">
           <div class="report-actions">
-            <button type="button" class="secondary" :disabled="busy" @click="$refs.upload.click()"><ui-icon name="upload"></ui-icon>Přiložit snímek</button>
-            <button type="button" v-if="canCapture" class="link" :disabled="busy" @click="capture">Vyfotit tuto kartu</button>
+            <button type="button" v-if="canCapture" class="primary" :disabled="busy" @click="capture">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>
+              Vyfotit tuto kartu
+            </button>
+            <button type="button" :class="canCapture?'link':'primary'" :disabled="busy" @click="$refs.upload.click()"><ui-icon v-if="!canCapture" name="upload"></ui-icon>Přiložit snímek</button>
             <input hidden ref="upload" type="file" accept="image/png,image/jpeg,image/webp" @change="attach($event.target.files[0]); $event.target.value=''">
           </div>
           <small>Snímek můžete také vložit ze schránky nebo přetáhnout. Do obrázku můžete kreslit tužkou. PNG, JPG nebo WebP do 5 MB.</small>

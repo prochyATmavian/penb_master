@@ -1,7 +1,7 @@
-import { DemoProject, ProjectHome, loadDemo, customerForm } from "./demo.js?v=9";
+import { DemoProject, ProjectHome, loadDemo, customerForm } from "./demo.js?v=10";
 import { IntakeForm } from "./intake.js?v=6";
-import { ReportButton } from "./pilot.js?v=5";
-import { newPractice } from "./upload.js?v=3";
+import { ReportButton } from "./pilot.js?v=6";
+import { newPractice } from "./upload.js?v=4";
 
 const lessons = [
   ["sample", "Bytový dům A", "Otevřete *Bytový dům A*. Provedu vás tvorbou PENB."],
@@ -242,7 +242,7 @@ export const WelcomeGuide = {
             </div>
           </section>
           <demo-project v-else :lesson="target==='report'?'feedback':target" :practice-draft="draft" :key="page" :sample="sample" :steps="steps" :start="page" :guided="true"
-            @step="go([0,5,7,8,10][$event])" @processing="$refs.viewport.scrollTop=0" @sample-ready="go(6)" @downloaded="focusLesson" @review="go(11)" @systems="go(9)" @home="finish()" @submitted="$emit('submitted')">
+            @step="go([0,5,7,8,10][$event])" @processing="$refs.viewport.scrollTop=0" @stopped="focusLesson" @sample-ready="go(6)" @downloaded="focusLesson" @review="go(11)" @systems="go(9)" @home="finish()" @submitted="$emit('submitted')">
             <lesson-intro v-if="target!=='report'" :key="target" :lesson="lesson" :support="support"></lesson-intro>
             <template #after-review><div class="practice-next">
               <button type="button" class="primary" @click="go(12)">Další krok · Hlášení chyb <ui-icon name="arrow"></ui-icon></button>

@@ -1,10 +1,10 @@
-import { DocumentPicker } from "./upload.js?v=3";
+import { AnalysisPanel, DocumentPicker, elapsedText } from "./upload.js?v=4";
 import { windowFetch, windowLink, newWindowSession } from "./session.js?v=2";
-import { WelcomeGuide } from "./guide.js?v=10";
-import { ReportIssue, ResultFeedback, FeedbackBoard, recordIssue } from "./pilot.js?v=5";
+import { WelcomeGuide } from "./guide.js?v=11";
+import { ReportIssue, ResultFeedback, FeedbackBoard, recordIssue } from "./pilot.js?v=6";
 import { createApp, markRaw } from "vue";
 import { IntakeForm, IntakePanel, VoiceInput } from "./intake.js?v=6";
-import { DemoProject, ProjectHome, loadDemo } from "./demo.js?v=9";
+import { DemoProject, ProjectHome, loadDemo } from "./demo.js?v=10";
 import { ResultOverview } from "./results.js?v=1";
 import { Specialist } from "./specialist.js?v=14";
 import { Catalogue, Pick, loadPresets, answerSpec } from "./catalogue.js?v=3";
@@ -89,7 +89,7 @@ async function api(path, body) {
 }
 createApp({
   provide(){return {portalApi:api, openCatalogue:spec=>this.$refs.catalogue.show(spec)};},
-  components: {DocumentPicker, WelcomeGuide, ReportIssue, ResultFeedback, FeedbackBoard, IntakeForm, IntakePanel, VoiceInput,
+  components: {AnalysisPanel, DocumentPicker, WelcomeGuide, ReportIssue, ResultFeedback, FeedbackBoard, IntakeForm, IntakePanel, VoiceInput,
     Pick, Catalogue, ProjectHome, DemoProject, ResultOverview,
     Specialist,
   },
@@ -213,12 +213,7 @@ createApp({
     elapsed() {
       const start = Date.parse(this.job?.started || this.job?.created);
       const end = this.phase === "analyzing" ? this.now : Date.parse(this.job?.finished);
-      if (!Number.isFinite(start) || !Number.isFinite(end)) return "—";
-      const seconds = Math.max(0, Math.floor((end - start) / 1000));
-      const minutes = Math.floor(seconds / 60);
-      const parts = [String(minutes % 60).padStart(2, "0"), String(seconds % 60).padStart(2, "0")];
-      if (minutes >= 60) parts.unshift(String(Math.floor(minutes / 60)));
-      return parts.join(":");
+      return elapsedText(end-start);
     },
     eta() {
       if (!this.analysis?.eta_at) return "Zjišťuji rozsah…";

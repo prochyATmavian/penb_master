@@ -4,7 +4,8 @@ import {transcript} from "../frontend/voice.js";
 
 globalThis.window = {addEventListener() {}};
 const {Markup} = await import("../frontend/pilot.js");
-const {DemoWork, DemoProject} = await import("../frontend/demo.js");
+const {elapsedText} = await import("../frontend/upload.js");
+const {DemoWork, DemoProject, demoProgress} = await import("../frontend/demo.js");
 const {WelcomeGuide} = await import("../frontend/guide.js");
 
 test("Navigace a přiložení řezu jsou okamžité, rozbor spustí jen zpracování", () => {
@@ -31,29 +32,62 @@ test("Navigace a přiložení řezu jsou okamžité, rozbor spustí jen zpracov�
   assert.deepEqual(events,["sample-ready","processing","step"]);
 });
 
-test("Rozbor ukazuje údaje z výkresů postupně a při odchodu ukázku zastaví", t => {
-  const sample={floors:[{},{}],net:112,height:2.6,facades:[{window:3},{window:8}]};
+const sample={floors:[{},{},{}],net:112,height:2.6,facades:[{window:3},{window:8}],questions:Array(41)};
+
+test("Rozbor počítá strany výkresů a dotazníku a příprava vstupů počítá odpovědi", () => {
+  const tasks=DemoWork.computed.tasks.call({step:1,sample});
+  assert.equal(tasks[0][3],"3 podlaží · 112 m²");
+  assert.equal(tasks[1][3],"Světlá výška 2,6 m");
+  assert.equal(tasks[2][3],"Okna celkem 11 m²");
+  assert.deepEqual([0,1,2,3,4,5,6].map(s=>demoProgress(1,sample,s*1000).current),[0,0,0,1,2,3,4]);
+  for (const [step,total,seconds] of [[1,6,6],[2,41,4]]) {
+    const start=demoProgress(step,sample,0);
+    assert.equal(start.done,0);
+    assert.equal(start.total,total);
+    assert.equal(start.eta,"≈ "+seconds+" s");
+    const half=demoProgress(step,sample,seconds*500);
+    assert.equal(half.done,Math.floor(total/2));
+    assert.equal(half.eta,"≈ "+seconds/2+" s");
+    assert.equal(half.elapsed,"00:0"+seconds/2);
+    const end=demoProgress(step,sample,seconds*1000);
+    assert.equal(end.done,total);
+    assert.equal(end.finished,false);
+    assert.equal(end.eta,"Dokončování…");
+    const later=demoProgress(step,sample,90000);
+    assert.equal(later.done,total);
+    assert.equal(later.finished,true);
+  }
+  assert.equal(elapsedText(3661000),"1:01:01");
+  assert.equal(elapsedText(-100),"00:00");
+  assert.equal(elapsedText(NaN),"—");
+});
+
+test("Zastavení a odchod zruší časovač a zachovají rozepsané odpovědi", t => {
   const queue=new Set();
   t.mock.method(globalThis,"setTimeout",fn=>{queue.add(fn);return fn;});
   t.mock.method(globalThis,"clearTimeout",fn=>queue.delete(fn));
   const events=[];
-  const work={...DemoWork.data(),...DemoWork.methods,step:1,sample,$emit:name=>events.push(name)};
-  work.tasks=DemoWork.computed.tasks.call(work);
-  assert.equal(work.tasks[0][3],"2 podlaží · 112 m²");
-  assert.equal(work.tasks[1][3],"Světlá výška 2,6 m");
-  assert.equal(work.tasks[2][3],"Okna celkem 11 m²");
-  work.nextTask();
+  const work={...DemoWork.methods,step:2,sample,started:performance.now(),
+    get progress(){return demoProgress(this.step,this.sample,this.ms);},
+    $emit:name=>events.push(name)};
+  work.tick();
+  assert.equal(queue.size,1);
   DemoWork.beforeUnmount.call(work);
   assert.equal(queue.size,0);
-  work.nextTask();
-  for(let i=0;i<=work.tasks.length;i++) {
-    assert.equal(work.current,i);
-    assert.deepEqual(events,[]);
-    const [fn]=queue;
-    queue.delete(fn);
-    fn();
-  }
-  assert.deepEqual(events,["done"]);
+  work.tick();
+  work.stop();
+  assert.equal(queue.size,0);
+  assert.deepEqual(events,["stop"]);
+  const demo={...DemoProject.methods,guided:true,working:true,step:2,draft:{answer:"Radiátory"},
+    $emit:name=>events.push(name)};
+  demo.stop();
+  assert.equal(demo.working,false);
+  assert.equal(demo.step,2);
+  assert.equal(demo.draft.answer,"Radiátory");
+  assert.deepEqual(events,["stop","stopped"]);
+  work.started-=5000;
+  work.tick();
+  assert.deepEqual(events,["stop","stopped","done"]);
   assert.equal(queue.size,0);
 });
 

@@ -42,6 +42,9 @@ body:has(.form-actions) .report-button { bottom:90px; }
   .report-form .mode-switch button { padding:9px 5px; font-size:.81rem; }
   .report-form footer { flex-wrap:wrap; }
   .report-source { padding:13px; }
+  .report-source .report-actions { flex-direction:column; }
+  .report-source .primary { width:100%; justify-content:center; }
+  .report-source .link { min-height:32px; }
   .mark-tools { gap:8px 12px; }
 }
 .report-form footer { justify-content:end; padding-top:16px; border-top:1px solid var(--line); }
@@ -112,6 +115,13 @@ body:has(.guide[open]) { overflow:hidden; }
 }
 @media(max-width:820px) {
   .demo-work .demo-sheets { grid-template-columns:minmax(0,1fr); }
+  .demo-work .analysis-panel { margin:10px 0; padding:12px; }
+  .demo-work .analysis-metrics { display:grid; grid-template-columns:1fr 1.35fr 1.1fr; gap:8px; }
+  .demo-work .analysis-metrics>div { display:flex; flex-direction:column; justify-content:space-between; }
+  .demo-work .analysis-metrics small { font-size:.72rem; line-height:1.35; }
+  .demo-work .analysis-metrics strong { margin-top:4px; font-size:.95rem; }
+  .demo-work .analysis-panel .stop { margin-top:0; }
+  .demo-work .analysis-panel progress { margin:8px 0; }
   .work-summary { margin-bottom:10px; }
   .work-summary h2 { font-size:1.04rem; }
   .work-summary small { font-size:.75rem; }
@@ -121,6 +131,10 @@ body:has(.guide[open]) { overflow:hidden; }
   .demo-work .demo-paper svg { max-height:140px; }
   .demo-work :is(.demo-plates,.demo-section)+* { display:none; }
   .demo-work .demo-paper p { display:none; }
+}
+@media(max-width:520px) {
+  .demo-work .work-summary { align-items:flex-start; flex-wrap:wrap; }
+  .demo-work .analysis-metrics strong { font-size:.87rem; overflow-wrap:anywhere; }
 }
 dialog.guide { position:fixed; inset:0; margin:0; width:100%; height:100dvh; max-width:none; max-height:none; background:#f5f6f8; padding:0; border-radius:0; }
 .guide[open] { display:flex; flex-direction:column; }

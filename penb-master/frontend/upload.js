@@ -2,6 +2,35 @@ import { VoiceInput } from "./intake.js?v=6";
 
 const formats = ".pdf,.docx,.txt,.md,.jpg,.jpeg,.png,.webp,.heic,.heif,.ifc,.skp,.skb";
 
+export function elapsedText(ms) {
+  if (!Number.isFinite(ms)) return "—";
+  const seconds = Math.max(0, Math.floor(ms / 1000));
+  const minutes = Math.floor(seconds / 60);
+  const parts = [String(minutes % 60).padStart(2, "0"), String(seconds % 60).padStart(2, "0")];
+  if (minutes >= 60) parts.unshift(String(Math.floor(minutes / 60)));
+  return parts.join(":");
+}
+
+// Real projects supply job metrics. Only the demo generates its own timeline.
+export const AnalysisPanel = {
+  props: {
+    elapsed:String, eta:String, analysis:Object, message:String, running:Boolean, busy:Boolean,
+    unit:{type:String, default:"Zpracované strany"},
+    stopLabel:{type:String, default:"Zastavit rozbor"},
+  },
+  emits:["stop"],
+  template: `<section class="analysis-panel" aria-label="Průběh rozboru">
+    <div class="analysis-metrics">
+      <div><small>Uplynulý čas</small><strong>{{elapsed}}</strong></div>
+      <div v-if="running"><small>Odhad zbývajícího času</small><strong>{{eta}}</strong></div>
+      <div v-if="analysis"><small>{{unit}}</small><strong>{{analysis.done}} <span>/ {{analysis.total}}</span></strong></div>
+    </div>
+    <progress v-if="analysis?.total" :value="analysis.done" :max="analysis.total" :aria-label="unit"></progress>
+    <p v-else-if="running" role="status">{{message}}</p>
+    <button v-if="running" type="button" class="link stop" @click="$emit('stop')" :disabled="busy">{{stopLabel}}</button>
+  </section>`,
+};
+
 export const DocumentPicker = {
   props: ["busy", "hasFiles", "description", "noteOpen", "noteId"],
   emits: ["files", "toggle"],
