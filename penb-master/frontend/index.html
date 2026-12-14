@@ -11,8 +11,8 @@
     <script type="importmap">
       { "imports": { "vue": "/engine-ui/vue.js" } }
     </script>
-    <link rel="stylesheet" href="/pilot.css?v=22" />
-    <script type="module" src="/main.js?v=56"></script>
+    <link rel="stylesheet" href="/pilot.css?v=23" />
+    <script type="module" src="/main.js?v=57"></script>
   </head>
   <body>
     <div id="app" v-cloak>
@@ -135,7 +135,7 @@
                 <div v-if="archiveOpen" class="project-row">
                   <ui-icon name="folder"></ui-icon><span>{{p.name}}<small>Archivováno {{formatDate(p.archived_at)}}</small></span>
                 </div>
-                <button v-else class="project-row" :disabled="busy" @click="choose(p.id)">
+                <button v-else class="project-row" :disabled="busy" @click="choose(p.id, null, true)">
                   <ui-icon name="folder"></ui-icon><span>{{p.name}}<small>{{projectInfo(p)}}</small></span><ui-icon name="right"></ui-icon>
                 </button>
                 <button v-if="archiveOpen" class="link library-action" :disabled="busy" @click="changeProject(p,'restore')">

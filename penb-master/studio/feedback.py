@@ -9,8 +9,8 @@ from fastapi import APIRouter, File, Form, HTTPException, Request, Response, Upl
 from PIL import Image, ImageOps
 from pydantic import BaseModel
 
+from . import accounts, admin_activity
 from .engine import store
-from . import accounts
 
 router = APIRouter()
 MAX_IMAGE = 5 * 1024**2
@@ -76,9 +76,12 @@ def submit(request: Request, kind: Literal["bug", "idea", "review"] = Form(),
         raise HTTPException(422, "Neplatné diagnostické údaje.") from error
     blob = screenshot(image)
     with store.connect() as db:
+        created = store.now()
         row = db.execute("""INSERT INTO feedback(uid,created,kind,description,page,version,diagnostics,image)
                          VALUES(?,?,?,?,?,?,?,?)""",
-                         (user["id"], store.now(), kind, description.strip(), page, version, json.dumps(errors), blob))
+                         (user["id"], created, kind, description.strip(), page, version, json.dumps(errors), blob))
+        if not user.get("demo"):
+            admin_activity.record(db, user["id"], kind, at=created)
         if kind == "review":
             db.execute("INSERT INTO feedback_reviews(feedback_id,rating,workflow) VALUES(?,?,?)",
                        (row.lastrowid, rating, workflow.strip()))

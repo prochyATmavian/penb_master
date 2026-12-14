@@ -1,6 +1,7 @@
 import { FeedbackBoard } from "./pilot.js?v=10";
 
-const date = new Intl.DateTimeFormat("cs-CZ",{day:"numeric",month:"numeric",year:"numeric",hour:"2-digit",minute:"2-digit"});
+const date = new Intl.DateTimeFormat("cs-CZ",{dateStyle:"medium",timeStyle:"short",timeZone:"Europe/Prague"});
+const timestamp = new Intl.DateTimeFormat("cs-CZ",{dateStyle:"medium",timeStyle:"medium",timeZone:"Europe/Prague"});
 const normalize = text => text.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().trim();
 
 const phases = {
@@ -28,8 +29,83 @@ export function loginState(row) {
   return row.prior==="unknown" ? "unknown" : "no";
 }
 
+const activityLabels={
+  login:"Přihlášení", logout:"Odhlášení", guide:"Zavření uvítacího okna",
+  profile:"Úprava profilu", privacy:"Uložení nastavení soukromí",
+  document:"Uložení osobního dokumentu", remove_document:"Odstranění osobního dokumentu",
+  create:"Založení projektu", open:"Otevření projektu", archive:"Archivace projektu",
+  restore:"Obnovení projektu z archivu", discard:"Odstranění projektu",
+  invite:"Vytvoření odkazu na dotazník", revoke:"Zrušení odkazu na dotazník",
+  intake_save:"Uložení rozpracovaného dotazníku", intake_submit:"Odeslání vstupního dotazníku",
+  upload:"Nahrání podkladů", replace_file:"Nahrazení podkladu", remove_file:"Odstranění podkladu",
+  description:"Uložení popisu budovy", analyze:"Spuštění rozboru podkladů", recheck:"Nová kontrola podkladů",
+  answer:"Uložení odpovědí", undo:"Vrácení poslední odpovědi", address:"Spuštění kontroly adresy",
+  prepare:"Spuštění přípravy výpočtu", comparison:"Spuštění přípravy srovnání",
+  calculate:"Spuštění výpočtu PENB", stop:"Žádost o zastavení zpracování",
+  manual_save:"Uložení ručního zadání", manual_calculate:"Spuštění ručního výpočtu",
+  penb:"Stažení PENB v PDF", export:"Stažení výstupu výpočtu",
+  bug:"Nahlášení chyby", idea:"Odeslání podnětu", review:"Odeslání hodnocení PENB",
+};
+
+export const UserHistory = {
+  inject:["portalApi"],
+  props:{uid:Number, revision:Number},
+  data:()=>({events:[], since:"", before:null, logins:false, pending:false, error:"", request:0}),
+  mounted(){ this.load(); },
+  watch:{revision(){ this.load(); }},
+  methods:{
+    label(action){return activityLabels[action] || "Aktivita v aplikaci";},
+    when(iso){return timestamp.format(new Date(iso));},
+    filter(logins){
+      if(this.logins===logins)return;
+      this.logins=logins;
+      return this.load();
+    },
+    async load(append=false){
+      const request=++this.request;
+      this.pending=true;
+      this.error="";
+      if(!append){this.before=null;this.events=[];}
+      const params=new URLSearchParams();
+      if(this.logins)params.set("logins","true");
+      if(this.before)params.set("before",this.before);
+      try{
+        const path="/auth/admin/users/"+this.uid+"/activity";
+        const page=await this.portalApi(path+(params.toString()?"?"+params:""));
+        if(request!==this.request)return;
+        this.events.push(...page.events);
+        this.since=page.since;
+        this.before=page.before;
+      }catch(e){if(request===this.request)this.error=e.message;}
+      finally{if(request===this.request)this.pending=false;}
+    },
+  },
+  template:`
+    <section class="event-history" aria-label="Historie aktivit">
+      <div class="activity-subhead">
+        <h2>Historie aktivit</h2>
+        <div class="event-filter" role="group" aria-label="Typ aktivity">
+          <button type="button" :aria-pressed="!logins" @click="filter(false)">Vše</button>
+          <button type="button" :aria-pressed="logins" @click="filter(true)">Jen přihlášení</button>
+        </div>
+      </div>
+      <p v-if="since" class="event-hint">Pražský čas · Historie od {{when(since)}}. Starší záznamy jsou neúplné.</p>
+      <ol v-if="events.length" :aria-busy="pending">
+        <li v-for="e in events" :key="e.id" :class="{'event-login':e.action==='login'}">
+          <time :datetime="e.happened">{{when(e.happened)}}</time>
+          <strong>{{label(e.action)}}</strong>
+          <span v-if="e.has_project">{{e.project || 'Odstraněný projekt'}}</span>
+        </li>
+      </ol>
+      <p v-if="error" role="alert">{{error}} <button class="link" @click="load(!!before)">Zkusit znovu</button></p>
+      <p v-else-if="pending" role="status">Načítám historii…</p>
+      <p v-else-if="!events.length" role="status">{{logins?'Žádná zaznamenaná přihlášení.':'Zatím žádná zaznamenaná aktivita.'}}</p>
+      <button v-else-if="before" class="link event-more" @click="load(true)">Zobrazit starší záznamy</button>
+    </section>`,
+};
+
 export const AdminBoard = {
-  components:{FeedbackBoard},
+  components:{FeedbackBoard,UserHistory},
   inject:["portalApi"],
   props:{section:String, unread:Number},
   emits:["home","changed","section"],
@@ -155,6 +231,7 @@ export const AdminBoard = {
                   <span>{{projectPhase(project)}}</span>
                 </li>
               </ul>
+              <user-history :key="u.id" :uid="u.id" :revision="request"></user-history>
             </div>
           </article>
         </div>

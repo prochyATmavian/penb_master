@@ -9,7 +9,7 @@ from starlette.responses import JSONResponse
 
 from . import accounts, approval_mail, feedback, intake, bridge, codex_mcp, codex_oauth, private_server, server
 from .engine import store
-from . import user_settings
+from . import admin_activity, user_settings
 
 extra = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 extra.include_router(accounts.router)
@@ -144,4 +144,16 @@ async def app(scope, receive, send):
             }.get(path, extra.state.codex_transport)
         else:
             target = extra if extra_path else server.app
-    await private_server.protected(target, scope, receive, send)
+    user = getattr(request.state, "account", None)
+    if denied or not user or user.get("demo"):
+        return await private_server.protected(target, scope, receive, send)
+
+    async def logged_send(message):
+        if message["type"] == "http.response.start" and 200 <= message["status"] < 300:
+            pid = project[1] if project else None
+            action = admin_activity.action_for(request, pid)
+            if action:
+                await run_in_threadpool(admin_activity.after_success, user["id"], action, pid)
+        await send(message)
+
+    await private_server.protected(target, scope, receive, logged_send)

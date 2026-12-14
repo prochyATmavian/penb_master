@@ -8,7 +8,7 @@ from typing import Literal
 from fastapi import HTTPException
 from pydantic import BaseModel, Field
 
-from . import ai_quota, records
+from . import admin_activity, ai_quota, records
 from .engine import store
 
 
@@ -71,6 +71,9 @@ def change(pid, body, account):
             raise HTTPException(409, "Počkejte na dokončení zpracování projektu.")
         if current["version"] != body.version:
             raise HTTPException(409, "Projekt se mezitím změnil. Obnovte seznam a zkontrolujte podklady.")
+        if account:
+            # Same transaction as the change. Any later rejection rolls this entry back as well.
+            admin_activity.record(db, account["id"], body.action, pid)
         if body.action == "restore":
             if not current["archived_at"]:
                 raise HTTPException(409, "Projekt není v archivu.")

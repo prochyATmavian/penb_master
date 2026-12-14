@@ -1,11 +1,14 @@
-from studio import accounts, records
+from studio import accounts, admin_activity, records
 from studio.engine import store
 from test_ai_quota import finish, login_tester
 from test_pilot import demo, report
 from test_portal import ROOT, USER, auth, client
+from test_project_lifecycle import manage
+from test_workflow import payload
 
 
 USERS = "/auth/admin/users"
+ADMIN_PATHS = (USERS, USERS+"/1/projects", USERS+"/1/activity")
 
 
 def overview(c):
@@ -16,14 +19,14 @@ def overview(c):
 
 def test_login_counts_only_successes_and_keeps_history(client):
     c = client
-    for path in (USERS, USERS+"/1/projects"):
+    for path in ADMIN_PATHS:
         assert c.get(path).status_code == 401
     demo(c)
-    for path in (USERS, USERS+"/1/projects"):
+    for path in ADMIN_PATHS:
         assert c.get(path).status_code in (401,403)
     c.post("/auth/logout", json={}).raise_for_status()
     login_tester(c)
-    for path in (USERS, USERS+"/1/projects"):
+    for path in ADMIN_PATHS:
         assert c.get(path).status_code == 403
     for _ in range(3):
         assert c.get("/auth/session").is_success
@@ -45,6 +48,81 @@ def test_login_counts_only_successes_and_keeps_history(client):
     assert person2["logins"] == 2 and person2["last_login"] >= person["last_login"]
     assert person2["feedback"] == 1
     assert c.get(USERS+"/999999/projects").status_code == 404
+    assert c.get(USERS+"/999999/activity").status_code == 404
+    path=f"{USERS}/{person['id']}/activity"
+    events=c.get(path).json()["events"]
+    assert [r["action"] for r in events] == ["bug","login","logout","guide","login"]
+    assert [r["happened"] for r in c.get(path+"?logins=true").json()["events"]] == [
+        person2["last_login"], person["last_login"]]
+    assert c.get(path+"?before=0").status_code == 422
+    assert c.post(path,json={}).status_code == 405
+
+
+def test_activity_tracks_successes_without_contents_or_customer_actions(client):
+    c=client
+    login_tester(c)
+    pid=c.post(ROOT,json={"name":"Dům A"}).json()["id"]
+    project=f"{ROOT}/{pid}"
+    for _ in range(3):
+        c.get(project).raise_for_status()
+    c.get(project+"?opened=1").raise_for_status()
+    token=c.post(project+"/intake/link",json={}).json()["token"]
+    fields={"answers":(None,'{"heat":"tajný popis"}'),"action":(None,"save")}
+    c.post("/intake/submit",headers={"X-Penb-Intake":token},files=fields).raise_for_status()
+    c.post(project+"/intake",files=dict(fields,version=(None,"1"))).raise_for_status()
+    c.post(project+"/note",json={"revision":1,"text":"tajný text"}).raise_for_status()
+    assert not c.post(project+"/note",json={"revision":1,"text":"chyba"}).is_success
+    assert manage(c,pid,"archive").status_code == 409
+    manual=project+"/manual"
+    c.post(manual,json=payload(c.get(manual).json())).raise_for_status()
+    report(c,kind="idea").raise_for_status()
+    auth(c)
+    uid=overview(c)[USER["login"]]["id"]
+    path=f"{USERS}/{uid}/activity"
+    response=c.get(path)
+    assert all(v not in response.text for v in ("tajný",token,pid,USER["login"],"Problém s formulářem"))
+    events=response.json()["events"]
+    assert [e["action"] for e in events] == [
+        "idea","manual_save","description","intake_save","invite","open","create","login"]
+    assert all(e["project"] == "Dům A" for e in events[1:-1])
+    assert c.get(project+"?opened=1").status_code == 404
+    auth(c,USER)
+    manage(c,pid,"discard").raise_for_status()
+    auth(c)
+    result=c.get(path)
+    assert "Dům A" not in result.text
+    assert result.json()["events"][0]["action"] == "discard"
+
+
+def test_history_import_and_cursor_do_not_invent_or_duplicate_logins(client):
+    c=client
+    login_tester(c)
+    report(c).raise_for_status()
+    auth(c)
+    user=overview(c)[USER["login"]]
+    uid=user["id"]
+    with store.connect() as db:
+        db.execute("DELETE FROM activity_tracking")
+        db.execute("DELETE FROM account_events")
+        db.execute("UPDATE login_totals SET successes=7 WHERE uid=?", (uid,))
+    accounts.init()
+    accounts.init()
+    path=f"{USERS}/{uid}/activity"
+    previous=c.get(path).json()
+    assert [r["action"] for r in previous["events"]] == ["bug","login"]
+    assert previous["events"][-1]["happened"] == user["last_login"]
+    with store.connect() as db:
+        for _ in range(12):
+            admin_activity.signed_in(db,uid)
+    first=c.get(path+"?logins=true").json()
+    assert len(first["events"]) == 10
+    with store.connect() as db:
+        admin_activity.signed_in(db,uid)
+    last=c.get(path+"?logins=true&before="+str(first["before"])).json()
+    assert last["before"] is None and len(last["events"]) == 3
+    assert len({e["id"] for e in first["events"]+last["events"]}) == 13
+    assert last["events"][-1] == previous["events"][-1]
+    assert overview(c)[USER["login"]]["logins"] == 20
 
 
 def test_historical_evidence_does_not_invent_counts(client):

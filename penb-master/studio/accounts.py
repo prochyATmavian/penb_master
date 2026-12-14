@@ -165,7 +165,7 @@ class Credentials(BaseModel):
 
 class PrivacyDecision(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    version: Literal["2026-12-14"]
+    version: Literal["2026-12-14", "2026-12-14.3"]
     acknowledged: Literal[True]
     development: StrictBool = False
     thesis: StrictBool = False
@@ -340,7 +340,8 @@ def logout(request: Request, response: Response):
         response.delete_cookie(window_cookie(request, DEMO_COOKIE), secure=True, httponly=True, samesite="lax", path="/")
         return {"ok": True}
     with store.connect() as db:
-        db.execute("DELETE FROM sessions WHERE token=?", (sid,))
+        if db.execute("DELETE FROM sessions WHERE token=?", (sid,)).rowcount:
+            admin_activity.record(db, request.state.account["id"], "logout")
     bridge.logout(sid)
     response.delete_cookie(window_cookie(request, COOKIE), secure=True, httponly=True, samesite="lax", path="/")
     return {"ok": True}
@@ -356,6 +357,14 @@ def admin_users(request: Request):
 def admin_projects(uid: int, request: Request):
     admin(request)
     return admin_activity.projects(uid)
+
+
+@router.get("/auth/admin/users/{uid}/activity")
+def admin_history(uid: int, request: Request, before: int | None = None, logins: bool = False):
+    admin(request)
+    if before is not None and not 0 < before < 2**63:
+        raise HTTPException(422, "Neplatná stránka historie.")
+    return admin_activity.history(uid, before, logins)
 
 
 @router.get("/auth/notifications")

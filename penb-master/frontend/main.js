@@ -4,7 +4,7 @@ import { AnalysisPanel, DocumentPicker, elapsedText } from "./upload.js?v=5";
 import { windowFetch, windowLink, newWindowSession } from "./session.js?v=2";
 import { WelcomeGuide } from "./guide.js?v=21";
 import { ReportIssue, ResultFeedback, recordIssue } from "./pilot.js?v=10";
-import { AdminBoard } from "./admin.js?v=1";
+import { AdminBoard } from "./admin.js?v=2";
 import { createApp, markRaw } from "vue";
 import { IntakeForm, IntakePanel, VoiceInput } from "./intake.js?v=7";
 import { DemoProject, ProjectHome, ProjectModeSwitch, loadDemo } from "./demo.js?v=19";
@@ -12,7 +12,7 @@ import { ResultOverview } from "./results.js?v=1";
 import { Specialist } from "./specialist.js?v=15";
 import { Catalogue, Pick, loadPresets, answerSpec } from "./catalogue.js?v=3";
 
-const privacyVersion = "2026-12-14";
+const privacyVersion = "2026-12-14.3";
 const steps = ["Podklady", "Doplnění údajů", "Výpočet", "Výsledek"];
 const manualQuery = (own, detailed, fromExtraction) =>
   "own=" + own + "&detailed=" + detailed + "&from_extraction=" + fromExtraction;
@@ -400,7 +400,7 @@ createApp({
       try {
         const body={login:this.loginName,password:this.pass};
         if(this.registering) Object.assign(body, {name:this.person, organization:this.organization, phone:this.phone,
-          privacy:{version:"2026-12-14", acknowledged:this.privacyAck, development:this.development, thesis:this.thesis}});
+          privacy:{version:privacyVersion, acknowledged:this.privacyAck, development:this.development, thesis:this.thesis}});
         if (!this.registering) newWindowSession();
         await api(this.registering?"/auth/register":"/auth/login",body);
         this.pass=""; this.reveal=false;
@@ -744,13 +744,13 @@ createApp({
       }
       return windowLink(this.path("download/" + name));
     },
-    async refresh() {
+    async refresh(opened = false) {
       if (!this.doc) return;
       clearTimeout(this.timer);
       const id = this.doc.id;
       const seq = ++this.sequence;
       try {
-        const d = await api("/studio/projects/" + id);
+        const d = await api("/studio/projects/" + id + (opened === true ? "?opened=1" : ""));
         if (seq !== this.sequence || id !== this.doc?.id) return;
         const changed = this.phase !== d.phase;
         if (d.doc.revision < this.doc.revision) return;
@@ -808,7 +808,7 @@ createApp({
       const p = this.projectList.find(p=>p.id===id);
       return localStorage.getItem("penb-mode-"+id) || (p?.manual_status ? (p.manual_detailed?"detail-":"")+(p.manual_own ? "vlastni" : p.manual_from_extraction ? "podklady" : "rucni") : "ai");
     },
-    async choose(id, mode = null) {
+    async choose(id, mode = null, opened = false) {
       this.projectNotice = "";
       this.archiveOpen = false;
       this.demo = null;
@@ -836,7 +836,7 @@ createApp({
       this.phase = "upload";
 
       this.$refs.dialog?.close();
-      await this.refresh();
+      await this.refresh(opened);
       this.loading = false;
       if(this.hosted&&!this.serverProcessing&&!this.codexPlugin)this.desktopTimer=setInterval(this.checkDesktop,4000);
       if (this.error)return;

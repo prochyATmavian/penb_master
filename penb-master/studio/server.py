@@ -18,7 +18,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from . import ai_quota, owner_codex, intake, agent, comparison, contract, evidence, facades, manual, manual_evidence, mapping, records, room_areas, parts
 from .engine import DATA, ENGINE, ROOT, native, penb, penb_pipeline, source_data, store
 from .catalogue import catalogue
-from . import addressing, detailed as expert, project_lifecycle, review
+from . import addressing, admin_activity, detailed as expert, project_lifecycle, review
 
 ACTIVE = {"running", "queued"}
 ANALYSIS = "studio-analysis"
@@ -470,6 +470,7 @@ def create(body: NewProject, request: Request):
             doc = native.create(model)
             with store.connect() as db:
                 db.execute("INSERT INTO owners VALUES (?,?)", (doc.id, uid))
+                admin_activity.record(db, uid, "create", doc.id)
     else:
         doc = native.create(model)
     return project_view(doc)
@@ -627,7 +628,7 @@ def read_prepared(pid: str):
 
 @app.post("/studio/projects/{pid}/manual")
 def save_manual(pid: str, body: ManualDraft, calculate: bool = False, preview: bool = False,
-                detailed: bool = False, from_extraction: bool = False):
+                detailed: bool = False, from_extraction: bool = False, request: Request = None):
     doc = current(pid, body.revision)
     ctx = manual_context(doc, body.own, detailed, from_extraction)
     if ctx["token"] != body.token:
@@ -667,6 +668,8 @@ def save_manual(pid: str, body: ManualDraft, calculate: bool = False, preview: b
                        from_extraction=ctx["source"] == "extraction", job=saved.get("job")))
     if calculate:
         threading.Thread(target=manual.run, args=(job, doc, inputs), daemon=True).start()
+    if request is not None:
+        request.state.activity = "manual_calculate" if calculate else "manual_save"
     return read_manual(pid, body.own, detailed, from_extraction)
 
 
@@ -701,7 +704,9 @@ def customer_intake_file(request: Request, body: DraftFile):
 
 @app.post("/studio/projects/{pid}/intake")
 async def owner_submit(pid: str, request: Request):
-    return await intake.receive(request, pid)
+    result = await intake.receive(request, pid)
+    request.state.activity = "intake_submit" if result.get("submitted") else "intake_save"
+    return result
 
 
 @app.post("/intake/open")
@@ -727,7 +732,7 @@ def require_editable_files(pid):
 
 
 @app.post("/studio/projects/{pid}/files/change")
-def change_file(pid: str, revision: int = Form(...), asset: str = Form(...),
+def change_file(pid: str, request: Request, revision: int = Form(...), asset: str = Form(...),
                 action: str = Form(...), file: UploadFile | None = File(None)):
     require_editable_files(pid)
     doc = current(pid, revision)
@@ -737,6 +742,7 @@ def change_file(pid: str, revision: int = Form(...), asset: str = Form(...),
     if not original or not evidence.can_change(original):
         raise HTTPException(409, "Tento podklad nelze upravit. Můžete přidat nový soubor.")
     items = [(file.filename or "", file.file, original.get("studio_role") or "document")] if file else []
+    request.state.activity = "replace_file" if file else "remove_file"
     return project_view(evidence.ingest(pid, items, replace_id=asset))
 
 

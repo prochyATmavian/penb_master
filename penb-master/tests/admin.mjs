@@ -2,8 +2,28 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 globalThis.window={addEventListener(){}};
-const {AdminBoard,loginState,projectPhase}=await import("../frontend/admin.js");
+const {AdminBoard,UserHistory,loginState,projectPhase}=await import("../frontend/admin.js");
 const {FeedbackBoard}=await import("../frontend/pilot.js?v=10");
+
+test("Historie účtu zachová filtr přihlášení při stránkování i opožděné odpovědi",async()=>{
+  let release;
+  const slow=new Promise(resolve=>{release=resolve;});
+  const history={...UserHistory.data(),...UserHistory.methods,uid:3,portalApi:path=>{
+    if(path==="/auth/admin/users/3/activity")return slow;
+    if(path.endsWith("?logins=true"))return {events:[{id:12}],before:12};
+    assert.equal(path,"/auth/admin/users/3/activity?logins=true&before=12");
+    return {events:[{id:7}],before:null};
+  }};
+  const all=history.load();
+  await history.filter(true);
+  release({events:[{id:13}],before:null});
+  await all;
+  await history.load(true);
+  assert.deepEqual(history.events,[{id:12},{id:7}]);
+  assert.equal(history.before,null);
+  assert.equal(history.label("login"),"Přihlášení");
+  assert.match(history.when("2026-07-14T13:40:05Z"),/15:40:05/);
+});
 
 test("Přihlášení rozlišuje dřívější přístup, neznámou historii a nový účet",()=>{
   assert.equal(loginState({prior:"unknown",logins:0}),"unknown");

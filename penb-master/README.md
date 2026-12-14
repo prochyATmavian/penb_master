@@ -31,6 +31,8 @@ Správce **PENB** najde pod ikonou zvonku **Notifikační centrum** s žádostmi
 
 Tlačítko **Administrace** v horní liště vedle zvonku otevře správci záložky **Uživatelé** a **Zpětná vazba**. Řádek schváleného účtu rozbalí přehled jeho projektů s poslední uloženou fází a odkazem na případná hlášení. Počet zahrnuje archivované projekty. Správce tu nemá přístup k podkladům ani odpovědím. Počítají se úspěšná přihlášení od data uvedeného v přehledu. U dřívějších účtů se z dochovaných záznamů uvádí pouze doložený přístup nebo neznámá historie. Obnovení stránky, neúspěšný pokus ani vstup do dema počet nezvýší.
 
+V rozbaleném řádku uživatele najdete pod projekty **Historii aktivit**. Volba **Jen přihlášení** zobrazí jednotlivá úspěšná přihlášení. Časy jsou v pražském pásmu. Starší historie obsahuje jen poslední uložené přihlášení a doložené odeslání zpětné vazby. Přehled zaznamenává hlavní úkony účtu, například otevření projektu ze seznamu, uložení dotazníku nebo spuštění výpočtu. Automatické obnovování ani práci zákazníka přes sdílený odkaz nepřipisuje specialistovi. Po odstranění projektu v historii nezůstane jeho název.
+
 V **Moje projekty** zvolte **Založit projekt**, vyplňte název a potvrďte **Vytvořit**. Způsob zadání si vybíráte uvnitř projektu. Můžete jej později přepnout v záhlaví. Samotné založení ani otevření projektu nevolá Codex.
 
 ### Podklady od zákazníka před prohlídkou

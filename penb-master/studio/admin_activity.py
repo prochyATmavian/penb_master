@@ -1,10 +1,27 @@
-"""Aggregate sign-ins and read-only project summaries for the hosted administrator."""
+"""Read-only account summaries and a content-free activity history for the hosted administrator."""
+import logging
+import sqlite3
 import time
 
 from fastapi import HTTPException
 
 from . import records
 from .engine import store
+
+
+# Fixed action names only. Never keep raw paths, request bodies, tokens or filenames.
+PROJECT_WRITES = {
+    "intake/link": "invite", "intake/revoke": "revoke", "files": "upload", "note": "description",
+    "analyze": "analyze", "review": "recheck", "verify-address": "address",
+    "answer": "answer", "answers": "answer", "undo-answer": "undo",
+    "prepare": "prepare", "facade-prepare": "prepare", "working-prepare": "comparison",
+    "calculate": "calculate", "stop": "stop",
+}
+ACCOUNT_WRITES = {
+    "/auth/welcome": "guide", "/auth/profile": "profile", "/auth/privacy": "privacy",
+    "/auth/documents": "document", "/auth/documents/remove": "remove_document",
+}
+PAGE_SIZE = 10
 
 
 def init(db):
@@ -23,12 +40,82 @@ def init(db):
                 OR (a.admin=0 AND a.id IN (SELECT uid FROM owners))
                 THEN 'confirmed' ELSE 'unknown' END
             FROM accounts a WHERE a.status='active'""")
+    db.execute("""CREATE TABLE IF NOT EXISTS activity_tracking(
+        singleton INTEGER PRIMARY KEY CHECK(singleton=1), started_at TEXT NOT NULL)""")
+    db.execute("""CREATE TABLE IF NOT EXISTS account_events(
+        id INTEGER PRIMARY KEY, uid INTEGER NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+        happened TEXT NOT NULL, action TEXT NOT NULL, pid TEXT)""")
+    db.execute("CREATE INDEX IF NOT EXISTS events_account ON account_events(uid,id)")
+    db.execute("CREATE INDEX IF NOT EXISTS events_login ON account_events(uid,id) WHERE action='login'")
+    if db.execute("INSERT OR IGNORE INTO activity_tracking VALUES(1,?)", (store.now(),)).rowcount:
+        # Older counters do not contain individual timestamps. Import only dated records, once.
+        db.execute("""INSERT INTO account_events(uid,happened,action)
+            SELECT uid,last_login,'login' FROM login_totals WHERE last_login IS NOT NULL
+            UNION ALL
+            SELECT f.uid,f.created,f.kind FROM feedback f JOIN accounts a ON a.id=f.uid
+            WHERE f.kind IN ('bug','idea','review')
+            ORDER BY 2""")
+
+
+def record(db, uid, action, pid=None, *, at=None):
+    db.execute("INSERT INTO account_events(uid,happened,action,pid) VALUES(?,?,?,?)",
+               (uid, at or store.now(), action, pid))
 
 
 def signed_in(db, uid):
+    at = store.now()
     db.execute("""INSERT INTO login_totals(uid,successes,last_login) VALUES (?,1,?)
         ON CONFLICT(uid) DO UPDATE SET successes=successes+1, last_login=excluded.last_login""",
-               (uid, store.now()))
+               (uid, at))
+    record(db, uid, "login", at=at)
+
+
+def action_for(request, pid):
+    """Only explicit actions, never background project polling, file previews or page refreshes."""
+    path = request.url.path
+    if request.method == "POST":
+        if not pid:
+            return ACCOUNT_WRITES.get(path)
+        return getattr(request.state, "activity", None) or PROJECT_WRITES.get(path.split("/", 4)[-1])
+    if request.method == "GET" and pid:
+        if path == f"/studio/projects/{pid}" and request.query_params.get("opened") == "1":
+            return "open"
+        if "/download/" in path:
+            return "penb" if path.endswith("/penb.pdf") else "export"
+
+
+def after_success(uid, action, pid):
+    # The application has already accepted the operation. Do not turn a logging error into a retry.
+    try:
+        with store.connect() as db:
+            record(db, uid, action, pid)
+    except sqlite3.Error:
+        logging.exception("Could not save an activity event")
+
+
+def history(uid, before=None, logins=False):
+    with store.connect() as db:
+        if not db.execute("SELECT 1 FROM accounts WHERE id=? AND status='active'", (uid,)).fetchone():
+            raise HTTPException(404, "Účet nebyl nalezen.")
+        since = db.execute("SELECT started_at FROM activity_tracking WHERE singleton=1").fetchone()[0]
+        # Resolve names only for projects still belonging to this account. No copy survives deletion.
+        conditions = ["e.uid=?"]
+        params = [uid]
+        if logins:
+            conditions.append("e.action='login'")
+        if before is not None:
+            conditions.append("e.id<?")
+            params.append(before)
+        rows = db.execute(f"""
+            SELECT e.id, e.happened, e.action, e.pid IS NOT NULL AS has_project,
+                   json_extract(p.document,'$.name') AS project
+            FROM account_events e
+            LEFT JOIN owners o ON o.pid=e.pid AND o.uid=e.uid
+            LEFT JOIN projects p ON p.id=o.pid
+            WHERE {' AND '.join(conditions)}
+            ORDER BY e.id DESC LIMIT ?""", (*params, PAGE_SIZE + 1)).fetchall()
+        return dict(since=since, events=[dict(row) for row in rows[:PAGE_SIZE]],
+                    before=rows[PAGE_SIZE-1]["id"] if len(rows) > PAGE_SIZE else None)
 
 
 def users():
