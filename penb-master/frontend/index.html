@@ -11,8 +11,8 @@
     <script type="importmap">
       { "imports": { "vue": "/engine-ui/vue.js" } }
     </script>
-    <link rel="stylesheet" href="/pilot.css?v=20" />
-    <script type="module" src="/main.js?v=54"></script>
+    <link rel="stylesheet" href="/pilot.css?v=21" />
+    <script type="module" src="/main.js?v=55"></script>
   </head>
   <body>
     <div id="app" v-cloak>
@@ -110,12 +110,15 @@
           <span class="sr">Načítání projektu…</span><div></div><div></div>
         </div>
         <template v-else-if="!doc || doc.name">
-          <feedback-board v-if="user.admin && dashboard" ref="board" @home="goHome" @changed="checkInbox"></feedback-board>
+          <admin-board v-if="user.admin && dashboard" ref="board" :section="dashboard" :unread="reportCount"
+            @section="showDashboard" @home="goHome" @changed="checkInbox">
+            <report-issue :page="reportPage" @submitted="reportSubmitted"></report-issue>
+          </admin-board>
           <demo-project v-else-if="demo" :hosted="hosted" @submitted="reportSubmitted" :sample="demo" :steps="steps" :start="demoStart" @step="demoStep=$event" @home="goHome"></demo-project>
           <project-home v-else-if="!doc" :quota="accountQuota" :draft-full="draftFull" :empty="!projectList.length" :guest="guest"
             @create="guest ? $refs.guide.show(true) : showDialog('new')">
             <template #heading>
-              <button class="link board-link" v-if="user.admin" @click="showDashboard">Zpětná vazba <b v-if="reportCount">{{reportCount}}</b></button>
+              <button class="link board-link" v-if="user.admin" @click="showDashboard()">Administrace <b v-if="reportCount" title="Nová zpětná vazba">{{reportCount}}</b></button>
             </template>
             <nav class="library-tabs" aria-label="Seznam projektů" v-if="projectList.length">
               <button :aria-pressed="!archiveOpen" @click="archiveOpen=false;projectNotice=''">Aktivní <span>{{activeProjects.length}}</span></button>
@@ -500,7 +503,7 @@
       <welcome-guide v-if="hosted" ref="guide" :guest="guest" :steps="steps" :first-project="!doc && !projectList.length"
         :can-create="!guest && !loading && !dashboard && !projectLocked" :draft-full="draftFull"
         @create="showDialog('new')" @exit-demo="guest && signOut()" @submitted="reportSubmitted"></welcome-guide>
-      <report-issue v-if="hosted" :page="reportPage" @submitted="reportSubmitted"></report-issue>
+      <report-issue v-if="hosted && !dashboard" :page="reportPage" @submitted="reportSubmitted"></report-issue>
       <dialog aria-labelledby="dialog-title" ref="dialog" @close="modal=''" @click="onBackdrop">
         <div class="dialog-head">
           <h2 id="dialog-title">{{modal==='discard'?'Odstranit rozpracovaný projekt?':modal==='new'?'Nový projekt':modal==='inbox'?'Notifikační centrum':'Připojit Codex'}}</h2>

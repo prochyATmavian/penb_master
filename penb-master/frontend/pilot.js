@@ -392,19 +392,26 @@ const date = new Intl.DateTimeFormat("cs-CZ", {dateStyle:"medium", timeStyle:"sh
 
 export const FeedbackBoard = {
   inject: ["portalApi"],
-  emits: ["home", "changed"],
+  props: {author:String},
+  emits: ["changed","account","busy"],
   data: () => ({items: [], ratings, states, kind:"", status:"", pending:false, error:"", expanded:null}),
   computed: {
+    reports() { return this.author ? this.items.filter(row=>row.login===this.author) : this.items; },
     visible() {
-      return this.items.filter(row => (!this.kind || row.kind === this.kind) &&
+      return this.reports.filter(row => (!this.kind || row.kind === this.kind) &&
         (!this.status || row.status === this.status));
     },
   },
+  watch: {
+    pending(value){ this.$emit("busy",value); },
+    author(){ this.expanded=null; this.kind=""; this.status=""; },
+  },
   mounted() { this.refresh(); },
+  beforeUnmount() { this.$emit("busy",false); },
   methods: {
     windowLink,
     when(value) { return date.format(new Date(value)); },
-    count(key) { return this.items.filter(row => !key || row.status === key).length; },
+    count(key) { return this.reports.filter(row => !key || row.status === key).length; },
     async refresh() {
       this.error = "";
       this.pending = true;
@@ -433,11 +440,7 @@ export const FeedbackBoard = {
     },
   },
   template: `
-    <section class="project-home feedback-board" aria-labelledby="project-title">
-      <button class="link return-projects" @click="$emit('home')"><ui-icon name="back"></ui-icon>Moje projekty</button>
-      <div class="home-top"><h1 id="project-title">Zpětná vazba</h1>
-        <button class="secondary" :disabled="pending" @click="refresh"><ui-icon name="repeat"></ui-icon>Obnovit</button>
-      </div>
+    <section class="feedback-board" aria-label="Zpětná vazba">
       <nav class="report-filter" aria-label="Stav hlášení">
         <button v-for="(label,key) in {'':'Vše', ...states}" :key="key" @click="status=key" :aria-pressed="status===key">{{label}} <b>{{count(key)}}</b></button>
         <select v-model="kind" aria-label="Typ hlášení">
@@ -459,7 +462,7 @@ export const FeedbackBoard = {
               <strong>Co zlepšit v aplikaci</strong><p>{{row.workflow || 'Bez poznámky'}}</p>
             </template>
             <p v-else>{{row.description}}</p>
-            <small>{{row.login || 'DEMO'}} · Verze {{row.version}}</small>
+            <small><button v-if="row.login" type="button" class="link" @click="$emit('account',row.login)">{{row.login}}</button><span v-else>DEMO</span> · Verze {{row.version}}</small>
             <code v-if="row.diagnostics.length">{{row.diagnostics.join(' · ')}}</code>
             <a v-if="row.has_image" :href="windowLink('/auth/feedback/'+row.id+'/image')" target="_blank" rel="noopener">
               <img :src="windowLink('/auth/feedback/'+row.id+'/image')" alt="Snímek obrazovky z hlášení">Otevřít snímek

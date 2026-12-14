@@ -1,0 +1,170 @@
+import { FeedbackBoard } from "./pilot.js?v=10";
+
+const date = new Intl.DateTimeFormat("cs-CZ",{day:"numeric",month:"numeric",year:"numeric",hour:"2-digit",minute:"2-digit"});
+const normalize = text => text.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase().trim();
+
+const phases = {
+  created:"Založený projekt", intake_link:"Připravený odkaz na dotazník", intake_draft:"Rozpracovaný vstupní dotazník",
+  intake_submitted:"Odevzdaný vstupní dotazník", upload:"Nahrané podklady", analyzing:"Probíhá rozbor podkladů",
+  analysis_failed:"Rozbor se nezdařil", questions:"Doplnění údajů", preparing:"Příprava výpočtu",
+  prepare_failed:"Kontrola dotazníku", ready:"Připraveno k výpočtu", working_ready:"Připraveno ke srovnání",
+  calculating:"Probíhá výpočet", calculate_failed:"Výpočet se nezdařil", working_calculate_failed:"Srovnání se nezdařilo",
+  result:"Výsledek výpočtu", manual_draft:"Rozpracované ruční zadání", manual_queued:"Ruční zadání · čeká na výpočet",
+  manual_calculating:"Ruční zadání · probíhá výpočet", manual_result:"Výsledek ručního výpočtu",
+  manual_failed:"Ruční výpočet se nezdařil", manual_cancelled:"Ruční výpočet zastaven",
+};
+
+export function projectPhase(p) {
+  if (p.cancelled && p.phase.endsWith("_failed")) {
+    if (p.phase==="analysis_failed") return "Rozbor zastaven";
+    if (p.phase==="prepare_failed") return "Příprava zastavena";
+    return "Výpočet zastaven";
+  }
+  return phases[p.phase] || "Rozpracováno";
+}
+
+export function loginState(row) {
+  if (row.logins || row.prior==="confirmed") return "yes";
+  return row.prior==="unknown" ? "unknown" : "no";
+}
+
+export const AdminBoard = {
+  components:{FeedbackBoard},
+  inject:["portalApi"],
+  props:{section:String, unread:Number},
+  emits:["home","changed","section"],
+  data:()=>({users:[], since:"", search:"", filter:"", selected:null, projects:[], author:null,
+    loading:false, loadingDetail:false, error:"", detailError:"", request:0, reportBusy:false}),
+  computed:{
+    visible(){
+      const q=normalize(this.search);
+      return this.users.filter(u=>(!this.filter || loginState(u)===this.filter) &&
+        (!q || normalize(u.name+" "+u.login).includes(q)));
+    },
+  },
+  mounted(){ if (this.section==="uzivatele") this.refresh(); },
+  methods:{
+    projectPhase,
+    when(iso){return date.format(new Date(iso));},
+    lastLogin(user){
+      if (user.last_login) return this.when(user.last_login);
+      if (user.prior==="confirmed") return "Přihlášen dříve";
+      if (user.prior==="unknown") return "Historie neznámá";
+      return "Zatím nikdy";
+    },
+    async refresh(){
+      if (this.section==="hlaseni") return this.$refs.feedback?.refresh();
+      if (this.loading) return;
+      this.loading=true;
+      this.error="";
+      try {
+        const {users,since}=await this.portalApi("/auth/admin/users");
+        this.users=users;
+        this.since=since;
+        if (this.selected) await this.details(users.find(u=>u.id===this.selected));
+      } catch(e){this.error=e.message;}
+      finally{this.loading=false;}
+    },
+    async details(user){
+      const request=++this.request;
+      this.selected=user?.id ?? null;
+      this.projects=[];
+      this.detailError="";
+      this.loadingDetail=!!user;
+      if(!user)return;
+      try {
+        const projects=await this.portalApi("/auth/admin/users/"+user.id+"/projects");
+        if(this.request!==request)return;
+        this.projects=projects;
+        user.projects=projects.length;
+        user.archived=projects.filter(p=>p.archived).length;
+      } catch(e){if(this.request===request)this.detailError=e.message;}
+      finally{if(this.request===request)this.loadingDetail=false;}
+    },
+    reports(user=null){
+      this.author=user;
+      this.$emit("section","hlaseni");
+    },
+    async accounts(login=""){
+      this.author=null;
+      if(login){
+        this.filter="";
+        this.search=login;
+        this.details(null);
+      }
+      this.$emit("section","uzivatele");
+      await this.$nextTick();
+      await this.refresh();
+      if(login)await this.details(this.users.find(u=>u.login===login));
+    },
+  },
+  template:`
+    <section class="project-home admin-board" aria-labelledby="project-title">
+      <button class="link return-projects" @click="$emit('home')"><ui-icon name="back"></ui-icon>Moje projekty</button>
+      <div class="home-top">
+        <h1 id="project-title" tabindex="-1">Administrace</h1>
+        <div class="admin-actions">
+          <slot></slot>
+          <button class="secondary" :disabled="loading || reportBusy" @click="refresh" aria-label="Obnovit" title="Obnovit">
+            <ui-icon name="repeat"></ui-icon><span>Obnovit</span>
+          </button>
+        </div>
+      </div>
+      <nav class="library-tabs admin-tabs" aria-label="Administrace">
+        <button :aria-pressed="section==='uzivatele'" @click="accounts()">Uživatelé</button>
+        <button :aria-pressed="section==='hlaseni'" @click="reports()">Zpětná vazba <span v-if="unread" title="Nová hlášení">{{unread}}</span></button>
+      </nav>
+      <template v-if="section==='uzivatele'">
+        <p v-if="since" class="activity-caption">Úspěšná přihlášení počítáme od {{when(since)}}. Projekty zahrnují i archiv.</p>
+        <div class="account-filters">
+          <input type="search" v-model="search" placeholder="Hledat jméno nebo e-mail" aria-label="Hledat jméno nebo e-mail">
+          <select v-model="filter" aria-label="Podle přihlášení">
+            <option value="">Všechny účty</option>
+            <option value="yes">Přihlásili se</option>
+            <option value="no">Zatím se nepřihlásili</option>
+            <option value="unknown">Neznámá historie</option>
+          </select>
+          <small role="status" v-if="since">Zobrazeno {{visible.length}} z {{users.length}}</small>
+        </div>
+        <p v-if="error" class="entry-error" role="alert">{{error}}</p>
+        <p v-if="!visible.length && !error" class="demo-first" role="status">{{loading?'Načítám účty…':'Žádný účet neodpovídá výběru.'}}</p>
+        <div v-if="visible.length" class="panel activity-list" :aria-busy="loading">
+          <div class="activity-grid activity-head" aria-hidden="true">
+            <span>Uživatel</span><span>Přihlášení</span><span>Naposledy</span><span>Projekty</span>
+          </div>
+          <article v-for="u in visible" :key="u.id" :class="{expanded:selected===u.id}">
+            <button type="button" class="activity-grid activity-toggle" :aria-expanded="selected===u.id"
+              @click="details(selected===u.id?null:u)">
+              <span class="activity-name"><strong>{{u.name}}</strong> <small v-if="u.admin">Správce</small><span>{{u.login}}</span></span>
+              <span class="activity-number"><span>Přihlášení</span> {{u.logins}}</span>
+              <span class="activity-date" :class="{muted:!u.last_login}"><span>Naposledy</span> {{lastLogin(u)}}</span>
+              <span class="activity-number"><span>Projekty</span> {{u.projects}}</span>
+              <ui-icon name="chevron"></ui-icon>
+            </button>
+            <div class="activity-detail" v-if="selected===u.id">
+              <div class="activity-subhead">
+                <h2>Projekty <span>{{u.projects}}<template v-if="u.archived"> · v archivu {{u.archived}}</template></span></h2>
+                <button class="link" v-if="u.feedback" @click="reports(u)">Zpětná vazba ({{u.feedback}}) →</button>
+              </div>
+              <p v-if="detailError" role="alert">{{detailError}} <button class="link" @click="details(u)">Zkusit znovu</button></p>
+              <p v-else-if="loadingDetail" role="status">Načítám projekty…</p>
+              <p v-else-if="!projects.length">Uživatel zatím nemá žádné projekty.</p>
+              <ul v-else>
+                <li v-for="(project,i) in projects" :key="i">
+                  <strong>{{project.name}} <small v-if="project.archived">Archiv</small></strong>
+                  <span>{{projectPhase(project)}}</span>
+                </li>
+              </ul>
+            </div>
+          </article>
+        </div>
+      </template>
+      <template v-else>
+        <div v-if="author" class="activity-author">
+          <button class="link" @click="accounts(author.login)">{{author.name}} · {{author.login}}</button>
+          <button class="link" @click="author=null">Zobrazit všechny</button>
+        </div>
+        <feedback-board ref="feedback" :author="author?.login" @changed="$emit('changed')" @busy="reportBusy=$event" @account="accounts"></feedback-board>
+      </template>
+    </section>`,
+};

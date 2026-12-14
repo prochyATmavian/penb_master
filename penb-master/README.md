@@ -27,7 +27,9 @@ Po schválení registrace otevřete **Moje projekty**, zvolte **Založit projekt
 
 Na [penb.sunio.cz](https://penb.sunio.cz/) vyplňte přihlašovací formulář nebo zvolte **Zaregistrovat se**. Registrace vyžaduje jméno, e-mail a heslo dlouhé alespoň 12 znaků. Přístup získáte až po schválení. E-mail slouží jako přihlašovací jméno. Aplikace neověřuje vlastnictví e-mailu. Při schválení zařadí do fronty potvrzení s odkazem na web a výzvou ke zpětné vazbě. Stav odeslání je u vyřízené žádosti.
 
-Správce **PENB** najde pod ikonou zvonku **Notifikační centrum** s žádostmi. Před schválením ověřte totožnost žadatele. U žádosti zvolte **Schválit** nebo **Zamítnout**. Rozhodnutí uvidíte ve vyřízených žádostech. Každý účet včetně správce vidí pouze vlastní projekty. Původní projekty byly při prvním spuštění přiřazeny správci. Přihlášení platí 12 hodin. Na sdíleném zařízení se po práci odhlaste.
+Správce **PENB** najde pod ikonou zvonku **Notifikační centrum** s žádostmi. Před schválením ověřte totožnost žadatele. U žádosti zvolte **Schválit** nebo **Zamítnout**. Rozhodnutí uvidíte ve vyřízených žádostech. Každý účet včetně správce může otevírat a upravovat pouze vlastní projekty. Původní projekty byly při prvním spuštění přiřazeny správci. Přihlášení platí 12 hodin. Na sdíleném zařízení se po práci odhlaste.
+
+V části **Moje projekty → Administrace** najde správce záložky **Uživatelé** a **Zpětná vazba**. Řádek schváleného účtu rozbalí přehled jeho projektů s poslední uloženou fází a odkazem na případná hlášení. Počet zahrnuje archivované projekty. Správce tu nemá přístup k podkladům ani odpovědím. Počítají se úspěšná přihlášení od data uvedeného v přehledu. U dřívějších účtů se z dochovaných záznamů uvádí pouze doložený přístup nebo neznámá historie. Obnovení stránky, neúspěšný pokus ani vstup do dema počet nezvýší.
 
 V **Moje projekty** zvolte **Založit projekt**, vyplňte název a potvrďte **Vytvořit**. Způsob zadání si vybíráte uvnitř projektu. Můžete jej později přepnout v záhlaví. Samotné založení ani otevření projektu nevolá Codex.
 

@@ -13,7 +13,7 @@ import time
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
-from . import approval_mail
+from . import admin_activity, approval_mail
 from .mail_sender import mailbox
 from .engine import store
 
@@ -91,6 +91,7 @@ def init():
         """)
         feedback.init(db)
         db.execute("BEGIN IMMEDIATE")
+        admin_activity.init(db)
         if not db.execute("SELECT 1 FROM accounts WHERE admin=1 AND status='active'").fetchone():
             if os.environ.get("CREDENTIALS_DIRECTORY"):
                 admin_record()
@@ -322,6 +323,7 @@ def login(body: Credentials, request: Request, response: Response):
         # A repeat walkthrough belongs to this sign-in, never to other open windows.
         db.execute("INSERT INTO welcome_pending(token) SELECT ? FROM welcome_each_login WHERE uid=?",
                    (sid, row["id"]))
+        admin_activity.signed_in(db, row["id"])
     response.set_cookie(window_cookie(request, COOKIE), token, secure=True, httponly=True, samesite="lax", max_age=LIFETIME, path="/")
     if request.cookies.get(demo_cookie):
         response.delete_cookie(demo_cookie, secure=True, httponly=True, samesite="lax", path="/")
@@ -342,6 +344,18 @@ def logout(request: Request, response: Response):
     bridge.logout(sid)
     response.delete_cookie(window_cookie(request, COOKIE), secure=True, httponly=True, samesite="lax", path="/")
     return {"ok": True}
+
+
+@router.get("/auth/admin/users")
+def admin_users(request: Request):
+    admin(request)
+    return admin_activity.users()
+
+
+@router.get("/auth/admin/users/{uid}/projects")
+def admin_projects(uid: int, request: Request):
+    admin(request)
+    return admin_activity.projects(uid)
 
 
 @router.get("/auth/notifications")

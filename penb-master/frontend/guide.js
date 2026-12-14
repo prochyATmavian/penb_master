@@ -1,6 +1,6 @@
-import { DemoProject, ProjectHome, loadDemo, customerForm, practiceEditor } from "./demo.js?v=17";
+import { DemoProject, ProjectHome, loadDemo, customerForm, practiceEditor } from "./demo.js?v=18";
 import { IntakeForm } from "./intake.js?v=7";
-import { ReportButton, ReportFields, CaptureButton, Markup } from "./pilot.js?v=9";
+import { ReportButton, ReportFields, CaptureButton, Markup } from "./pilot.js?v=10";
 import { newPractice } from "./upload.js?v=5";
 
 const lessons = [

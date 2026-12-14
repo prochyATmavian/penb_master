@@ -2,11 +2,12 @@ import { AccountMenu } from "./account.js?v=1";
 import { requestMessage } from "./request-error.js?v=1";
 import { AnalysisPanel, DocumentPicker, elapsedText } from "./upload.js?v=5";
 import { windowFetch, windowLink, newWindowSession } from "./session.js?v=2";
-import { WelcomeGuide } from "./guide.js?v=19";
-import { ReportIssue, ResultFeedback, FeedbackBoard, recordIssue } from "./pilot.js?v=9";
+import { WelcomeGuide } from "./guide.js?v=20";
+import { ReportIssue, ResultFeedback, recordIssue } from "./pilot.js?v=10";
+import { AdminBoard } from "./admin.js?v=1";
 import { createApp, markRaw } from "vue";
 import { IntakeForm, IntakePanel, VoiceInput } from "./intake.js?v=7";
-import { DemoProject, ProjectHome, ProjectModeSwitch, loadDemo } from "./demo.js?v=17";
+import { DemoProject, ProjectHome, ProjectModeSwitch, loadDemo } from "./demo.js?v=18";
 import { ResultOverview } from "./results.js?v=1";
 import { Specialist } from "./specialist.js?v=15";
 import { Catalogue, Pick, loadPresets, answerSpec } from "./catalogue.js?v=3";
@@ -91,7 +92,7 @@ async function api(path, body) {
 }
 createApp({
   provide(){return {portalApi:api, openCatalogue:spec=>this.$refs.catalogue.show(spec)};},
-  components: {AccountMenu, AnalysisPanel, DocumentPicker, WelcomeGuide, ReportIssue, ResultFeedback, FeedbackBoard, IntakeForm, IntakePanel, VoiceInput,
+  components: {AccountMenu, AnalysisPanel, DocumentPicker, WelcomeGuide, ReportIssue, ResultFeedback, AdminBoard, IntakeForm, IntakePanel, VoiceInput,
     Pick, Catalogue, ProjectHome, ProjectModeSwitch, DemoProject, ResultOverview,
   },
   data: () => ({
@@ -286,7 +287,7 @@ createApp({
     },
     draftFull() { return this.accountQuota?.open_limit != null && this.accountQuota.open >= this.accountQuota.open_limit; },
     reportPage() {
-      if (this.dashboard) return "Zpětná vazba";
+      if (this.dashboard) return this.dashboard==="uzivatele" ? "Administrace účtů" : "Zpětná vazba";
       if (this.demo) return "Ukázka · " + (this.steps[(this.demoStep || this.demoStart) - 1] || "Podklady");
       if (!this.doc) return "Moje projekty";
       if (this.picking) return "Volba zadání";
@@ -446,14 +447,15 @@ createApp({
       return {sent:"E-mail odeslán", queued:"E-mail ve frontě", sending:"Odesílám e-mail…",
         unconfigured:"E-mail čeká na nastavení odesílatele", failed:"Odeslání e-mailu se nezdařilo"}[state];
     },
-    showDashboard() {
-      this.dashboard = true;
-      history.replaceState(null, "", "?prehled=hlaseni");
+    showDashboard(section="uzivatele") {
+      if (!this.user?.admin || !["uzivatele","hlaseni"].includes(section)) return;
+      this.dashboard = section;
+      history.replaceState(null, "", "?prehled="+section);
       window.scrollTo(0,0);
     },
     async reportSubmitted() {
-      if (this.dashboard) await this.$refs.board.refresh();
-      else await this.checkInbox();
+      if (this.dashboard) await this.$refs.board?.refresh();
+      if (this.dashboard!=="hlaseni") await this.checkInbox();
     },
     async openInbox() {
       this.panelError="";
@@ -687,7 +689,8 @@ createApp({
           this.catalog = await api("/studio/catalog");
           loadPresets(this.catalog.presets, this.hosted ? await catalogueScope(this.user.login) : "");
           this.projectList = await api("/studio/projects");
-          if (params.get("prehled")==="hlaseni" && this.user.admin) return this.showDashboard();
+          if (this.user.admin && ["uzivatele","hlaseni"].includes(params.get("prehled")))
+            return this.showDashboard(params.get("prehled"));
         }
         if (params.has("ukazka")) {
           const step = Number(params.get("ukazka"));
