@@ -69,6 +69,12 @@ def init():
           CREATE TABLE IF NOT EXISTS sessions(
             token TEXT PRIMARY KEY, uid INTEGER NOT NULL, expires INTEGER NOT NULL);
           CREATE TABLE IF NOT EXISTS welcome_seen(uid INTEGER PRIMARY KEY, seen TEXT NOT NULL);
+          CREATE TABLE IF NOT EXISTS welcome_each_login(uid INTEGER PRIMARY KEY REFERENCES accounts(id));
+          CREATE TABLE IF NOT EXISTS welcome_pending(token TEXT PRIMARY KEY);
+          CREATE TRIGGER IF NOT EXISTS welcome_session_end AFTER DELETE ON sessions
+          BEGIN
+            DELETE FROM welcome_pending WHERE token=OLD.token;
+          END;
           CREATE TABLE IF NOT EXISTS demo_sessions(
             token TEXT PRIMARY KEY, expires INTEGER NOT NULL, seen INTEGER NOT NULL DEFAULT 0);
           CREATE TABLE IF NOT EXISTS approval_mail(
@@ -233,6 +239,7 @@ def dismiss_welcome(request: Request):
             db.execute("UPDATE demo_sessions SET seen=1 WHERE token=?", (user["token"],))
         else:
             db.execute("INSERT OR IGNORE INTO welcome_seen VALUES (?,?)", (user["id"], store.now()))
+            db.execute("DELETE FROM welcome_pending WHERE token=?", (user["token"],))
     return {"ok": True}
 
 
@@ -247,7 +254,10 @@ def session(request: Request):
     if user.get("demo"):
         return dict(out, demo=True, welcome=not user["seen"])
     with store.connect() as db:
-        out["welcome"] = not db.execute("SELECT 1 FROM welcome_seen WHERE uid=?", (user["id"],)).fetchone()
+        out["welcome"] = bool(db.execute("""
+            SELECT NOT EXISTS(SELECT 1 FROM welcome_seen WHERE uid=?)
+                OR EXISTS(SELECT 1 FROM welcome_pending WHERE token=?)
+        """, (user["id"], user["token"])).fetchone()[0])
     if owner_codex.enabled(request.state.account):
         out["server_processing"] = True
         if request.state.account["admin"]:
@@ -307,7 +317,11 @@ def login(body: Credentials, request: Request, response: Response):
             db.execute("DELETE FROM demo_sessions WHERE token=?", (digest(request.cookies[demo_cookie]),))
         db.execute("DELETE FROM sessions WHERE expires<=? OR token=?",
                    (time.time(), digest(request.cookies.get(window_cookie(request, COOKIE), ""))))
-        db.execute("INSERT INTO sessions VALUES (?,?,?)", (digest(token), row["id"], int(time.time()) + LIFETIME))
+        sid = digest(token)
+        db.execute("INSERT INTO sessions VALUES (?,?,?)", (sid, row["id"], int(time.time()) + LIFETIME))
+        # A repeat walkthrough belongs to this sign-in, never to other open windows.
+        db.execute("INSERT INTO welcome_pending(token) SELECT ? FROM welcome_each_login WHERE uid=?",
+                   (sid, row["id"]))
     response.set_cookie(window_cookie(request, COOKIE), token, secure=True, httponly=True, samesite="lax", max_age=LIFETIME, path="/")
     if request.cookies.get(demo_cookie):
         response.delete_cookie(demo_cookie, secure=True, httponly=True, samesite="lax", path="/")

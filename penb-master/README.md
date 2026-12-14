@@ -43,7 +43,7 @@ V seznamu **Aktivní** můžete hotový PENB přesunout do **Archivu**. Podklady
 
 ### Ukázka pro nového uživatele
 
-Na přihlašovací stránce zvolte **Vyzkoušet DEMO bez registrace**. Dostanete vlastní dvouhodinovou relaci s přístupem k ukázce bez přístupu ke skutečným projektům. Při prvním přihlášení i při vstupu do dema vás přivítá PENBík. V uvítacím okně můžete spustit průvodce se 16 kroky nebo ho přeskočit. Po výběru se už uvítání ve stejném účtu nebo demo relaci znovu nezobrazí. Prohlídka zahrnuje předání dotazníku majiteli, předvyplněné podklady, kontrolu vstupů a stažení vzorového průkazu. Kopírování odkazu a odevzdání formuláře jsou v průvodci simulované. Průvodce lze kdykoli spustit znovu tlačítkem **?**.
+Na přihlašovací stránce zvolte **Vyzkoušet DEMO bez registrace**. Dostanete vlastní dvouhodinovou relaci s přístupem k ukázce bez přístupu ke skutečným projektům. Při prvním přihlášení i při vstupu do dema vás přivítá PENBík. V uvítacím okně můžete spustit průvodce se 16 kroky nebo ho přeskočit. Běžným uživatelům se uvítání po výběru už nezobrazí. U vybraných testovacích účtů se opakuje při každém novém přihlášení. Prohlídka zahrnuje předání dotazníku majiteli, předvyplněné podklady, kontrolu vstupů a stažení vzorového průkazu. Kopírování odkazu a odevzdání formuláře jsou v průvodci simulované. Průvodce lze kdykoli spustit znovu tlačítkem **?**.
 
 <details><summary>Ilustrace PENBíka</summary>
 

@@ -50,6 +50,49 @@ def test_demo_is_separate_from_project_access(client):
     assert c.get("/auth/feedback").json()[0]["login"] is None
 
 
+def test_repeat_welcome_is_limited_to_selected_account_and_new_login(client):
+    from studio import accounts
+
+    c = client
+    regular = dict(USER, login="regular@example.invalid")
+    verifier = accounts.password_hash(USER["password"])
+    with store.connect() as db:
+        for account in (USER, regular):
+            db.execute("INSERT INTO accounts(login,name,verifier,status,created) VALUES (?,?,?,'active',?)",
+                       (account["login"], "Tester", verifier, store.now()))
+
+    def welcome():
+        return c.get("/auth/session").json()["welcome"]
+
+    for account in (USER, regular):
+        auth(c, account)
+        assert welcome()
+        c.post("/auth/welcome", json={}).raise_for_status()
+        assert not welcome()
+        c.post("/auth/logout", json={}).raise_for_status()
+
+    with store.connect() as db:
+        db.execute("INSERT INTO welcome_each_login(uid) SELECT id FROM accounts WHERE login=?", (USER["login"],))
+    accounts.init()
+    auth(c, regular)
+    assert not welcome()
+    auth(c, USER)
+    assert welcome()
+    c.post("/auth/welcome", json={}).raise_for_status()
+    assert not welcome()
+    first = c.headers.pop("cookie")
+    auth(c, USER)
+    assert welcome()
+    assert not c.get("/auth/session", headers={"cookie": first}).json()["welcome"]
+    c.post("/auth/logout", json={}).raise_for_status()
+    with store.connect() as db:
+        assert not db.execute("SELECT 1 FROM welcome_pending").fetchone()
+    auth(c, USER)
+    assert welcome()
+    c.post("/auth/welcome", json={}).raise_for_status()
+    assert not welcome()
+
+
 def test_feedback_access_and_status(client):
     c=client
     assert report(c).status_code==401
