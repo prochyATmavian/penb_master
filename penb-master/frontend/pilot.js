@@ -48,25 +48,18 @@ async function captureTab() {
   }
 }
 
-// Coordinates are in the exported image's pixels, independent of the dialog size.
-export function makeRing(start, end, scale) {
-  const dx = end.x - start.x, dy = end.y - start.y;
-  if (Math.hypot(dx, dy) < 5 * scale)
-    return {x:start.x, y:start.y, rx:20*scale, ry:20*scale};
-  return {x:start.x+dx/2, y:start.y+dy/2,
-    rx:Math.max(5*scale, Math.abs(dx)/2), ry:Math.max(5*scale, Math.abs(dy)/2)};
-}
-
-const Markup = {
+// Each stroke has its own path in image pixels, so undo and export work
+// after resizing the preview. Only paint the new segment while drawing.
+export const Markup = {
   props: ["image", "disabled"],
-  data: () => ({rings:[], drag:null, cursor:null}),
+  data: () => ({strokes:[], drag:null, cursor:null, pencil:true}),
   computed: {
     scale() { return Math.min(1,2400/Math.max(this.image.naturalWidth,this.image.naturalHeight)); },
     width() { return Math.max(1,Math.round(this.image.naturalWidth*this.scale)); },
     height() { return Math.max(1,Math.round(this.image.naturalHeight*this.scale)); },
   },
   watch: {
-    image() { this.rings=[]; this.drag=null; this.cursor=null; this.$nextTick(this.paint); },
+    image() { this.strokes=[]; this.drag=null; this.cursor=null; this.pencil=true; this.$nextTick(this.paint); },
   },
   mounted() { this.paint(); },
   methods: {
@@ -76,79 +69,114 @@ const Markup = {
         y:Math.min(this.height,Math.max(0,(e.clientY-area.top)*this.height/area.height))};
     },
     begin(e) {
-      if (this.disabled || this.drag || e.button !== 0 || !e.isPrimary) return;
+      if (!this.pencil || this.disabled || this.drag || e.button !== 0 || !e.isPrimary) return;
       this.cursor = null;
       this.$refs.canvas.setPointerCapture(e.pointerId);
-      this.drag={id:e.pointerId, start:this.point(e), scale:this.width/this.$refs.canvas.clientWidth};
-      this.move(e);
+      this.startStroke(e.pointerId,this.point(e));
+    },
+    startStroke(id,point) {
+      const path = new Path2D();
+      path.moveTo(point.x,point.y);
+      path.lineTo(point.x+.01,point.y);
+      this.drag = {id,path,last:point,weight:Math.max(2,3*this.width/this.$refs.canvas.clientWidth)};
+      this.ink(path,this.drag.weight);
+    },
+    extend(point) {
+      const {path,last,weight} = this.drag;
+      if (point.x===last.x && point.y===last.y) return;
+      path.lineTo(point.x,point.y);
+      const segment = new Path2D();
+      segment.moveTo(last.x,last.y);
+      segment.lineTo(point.x,point.y);
+      this.ink(segment,weight);
+      this.drag.last = point;
     },
     move(e) {
       if (this.drag?.id !== e.pointerId) return;
-      this.paint(makeRing(this.drag.start,this.point(e),this.drag.scale));
+      const samples = e.getCoalescedEvents?.();
+      for (const sample of samples?.length ? samples : [e]) this.extend(this.point(sample));
     },
     end(e, save) {
       if (this.drag?.id !== e.pointerId) return;
-      if (save && !this.disabled) this.rings.push(makeRing(this.drag.start,this.point(e),this.drag.scale));
+      if (save) this.extend(this.point(e));
+      this.finish(save && !this.disabled);
+    },
+    finish(save) {
+      if (!this.drag) return;
+      if (save) this.strokes.push({path:this.drag.path,weight:this.drag.weight});
       this.drag=null;
       this.paint();
     },
-    undo() { this.rings.pop(); this.paint(); },
-    key(e) {
-      if (this.disabled || this.drag) return;
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==="z") { e.preventDefault(); this.undo(); return; }
-      if (!["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Enter"," "].includes(e.key)) return;
-      e.preventDefault();
-      if (!this.cursor) this.cursor={x:this.width/2,y:this.height/2};
-      const p=this.cursor;
-      const scale=this.width/this.$refs.canvas.clientWidth;
-      const delta=(e.shiftKey ? 20 : 5)*scale;
-      p.x=Math.min(this.width,Math.max(0,p.x+(e.key==="ArrowLeft"?-delta:e.key==="ArrowRight"?delta:0)));
-      p.y=Math.min(this.height,Math.max(0,p.y+(e.key==="ArrowUp"?-delta:e.key==="ArrowDown"?delta:0)));
-      if (e.key==="Enter" || e.key===" ") this.rings.push(makeRing(p,p,scale));
+    undo() {
+      if (this.drag) return this.finish(false);
+      this.strokes.pop();
       this.paint();
     },
-    paint(draft) {
+    blur() {
+      if (this.drag?.id==="keyboard") this.finish(true);
+      this.cursor=null;
+    },
+    key(e) {
+      if (this.disabled || (this.drag && this.drag.id!=="keyboard")) return;
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase()==="z") { e.preventDefault(); this.undo(); return; }
+      if (!this.pencil || !["ArrowLeft","ArrowRight","ArrowUp","ArrowDown","Enter"," "].includes(e.key)) return;
+      e.preventDefault();
+      if (!this.cursor) this.cursor={x:this.width/2,y:this.height/2};
+      if (e.key==="Enter" || e.key===" ") {
+        if (!e.repeat) this.drag ? this.finish(true) : this.startStroke("keyboard",this.cursor);
+        return;
+      }
+      const {x,y}=this.cursor;
+      const delta=(e.shiftKey ? 20 : 5)*this.width/this.$refs.canvas.clientWidth;
+      this.cursor={
+        x:Math.min(this.width,Math.max(0,x+(e.key==="ArrowLeft"?-delta:e.key==="ArrowRight"?delta:0))),
+        y:Math.min(this.height,Math.max(0,y+(e.key==="ArrowUp"?-delta:e.key==="ArrowDown"?delta:0))),
+      };
+      if (this.drag) this.extend(this.cursor);
+    },
+    ink(path,weight) {
+      const ctx=this.$refs.canvas.getContext("2d");
+      ctx.lineWidth=weight;
+      ctx.strokeStyle="#df1634";
+      ctx.lineCap=ctx.lineJoin="round";
+      ctx.stroke(path);
+    },
+    paint() {
       const ctx=this.$refs.canvas.getContext("2d");
       ctx.fillStyle="#fff";
       ctx.fillRect(0,0,this.width,this.height);
       ctx.drawImage(this.image,0,0,this.width,this.height);
-      const stroke=Math.max(2,Math.max(this.width,this.height)/280);
-      for (const ring of draft ? [...this.rings,draft] : this.rings) {
-        ctx.beginPath();
-        ctx.ellipse(ring.x,ring.y,ring.rx,ring.ry,0,0,Math.PI*2);
-        ctx.strokeStyle="#fff";
-        ctx.lineWidth=stroke*1.65;
-        ctx.stroke();
-        ctx.strokeStyle="#e11d33";
-        ctx.lineWidth=stroke;
-        ctx.stroke();
-      }
+      for (const {path,weight} of this.strokes) this.ink(path,weight);
     },
     async file(original) {
-      if (!this.rings.length) return original;
+      this.finish(true);
+      if (!this.strokes.length) return original;
       this.paint();
       for (const quality of [.94,.82,.7]) {
         const blob=await new Promise(resolve=>this.$refs.canvas.toBlob(resolve,"image/jpeg",quality));
         if (blob && blob.size <= 5*1024**2) return blob;
       }
-      throw Error("Snímek se značkami je příliš velký. Zkuste menší obrázek.");
+      throw Error("Snímek s kresbou je příliš velký. Zkuste menší obrázek.");
     },
   },
   emits:["remove"],
   template: `<div class="report-preview">
-    <div class="mark-tools"><strong>Označte místo na snímku</strong>
-      <button class="link" type="button" :disabled="disabled||!rings.length" @click="undo">Vrátit kroužek</button>
+    <div class="mark-tools">
+      <button type="button" class="secondary pencil" :disabled="disabled||!!drag" :aria-pressed="pencil" @click="pencil=!pencil">
+        <svg viewBox="0 0 24 24" class="icon" aria-hidden="true"><path d="m4 16 12-12a2.8 2.8 0 0 1 4 4L8 20l-5 1zM14 6l4 4"/></svg>Tužka
+      </button>
+      <button class="link" type="button" :disabled="disabled||!strokes.length" @click="undo">Vrátit tah</button>
       <button class="link" type="button" :disabled="disabled" @click="$emit('remove')">Odebrat snímek</button>
     </div>
-    <p id="mark-help">Kliknutím přidáte kroužek. Tažením vyznačíte větší oblast.</p>
+    <p id="mark-help">{{pencil?'Kreslete přímo do snímku myší nebo prstem.':'Pro kreslení zapněte tužku.'}}</p>
     <div class="mark-sheet" :style="{'--aspect':width/height}">
-      <canvas ref="canvas" :width="width" :height="height" tabindex="0"
-        aria-label="Zakroužkovat místo na snímku. Šipkami posunete kurzor, Enter vloží kroužek." aria-describedby="mark-help"
+      <canvas ref="canvas" :width="width" :height="height" tabindex="0" :class="{drawing:pencil}"
+        aria-label="Kreslit do snímku. Šipkami posunete kurzor, mezerníkem začnete a ukončíte tah." aria-describedby="mark-help"
         @pointerdown="begin" @pointermove="move" @pointerup="end($event,true)"
-        @pointercancel="end($event,false)" @lostpointercapture="end($event,false)" @keydown="key" @blur="cursor=null"></canvas>
+        @pointercancel="end($event,false)" @lostpointercapture="end($event,false)" @keydown="key" @blur="blur"></canvas>
       <i v-if="cursor" :style="{left:100*cursor.x/width+'%',top:100*cursor.y/height+'%'}"></i>
     </div>
-    <small v-if="rings.length" role="status">Označených míst {{rings.length}} · Odesílá se snímek včetně kroužků.</small>
+    <small v-if="strokes.length" role="status">Snímek se odešle včetně kresby.</small>
   </div>`,
 };
 
@@ -275,7 +303,7 @@ export const ReportIssue = {
             <button type="button" v-if="canCapture" class="link" :disabled="busy" @click="capture">Vyfotit tuto kartu</button>
             <input hidden ref="upload" type="file" accept="image/png,image/jpeg,image/webp" @change="attach($event.target.files[0]); $event.target.value=''">
           </div>
-          <small>Snímek můžete také vložit ze schránky nebo přetáhnout. Místo na obrázku pak zakroužkujte. PNG, JPG nebo WebP do 5 MB.</small>
+          <small>Snímek můžete také vložit ze schránky nebo přetáhnout. Do obrázku můžete kreslit tužkou. PNG, JPG nebo WebP do 5 MB.</small>
         </div>
         <p class="report-privacy">Správce uvidí váš účet, část aplikace, verzi a kódy posledních chyb. Vynechte osobní údaje i na snímku.</p>
         <p v-if="error" class="entry-error" role="alert">{{error}}</p>

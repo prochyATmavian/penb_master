@@ -2,7 +2,7 @@ import { windowLink } from "./session.js?v=2";
 import { PracticeUpload, newPractice } from "./upload.js?v=3";
 import { IntakeForm, VoiceInput } from "./intake.js?v=6";
 import { Pick, answerSpec, loadPresets } from "./catalogue.js?v=3";
-import { ResultFeedback } from "./pilot.js?v=4";
+import { ResultFeedback } from "./pilot.js?v=5";
 import { ResultOverview } from "./results.js?v=1";
 
 const numbers = new Intl.NumberFormat("cs-CZ", {maximumFractionDigits: 3});
@@ -61,14 +61,60 @@ export function customerForm(sample, draft) {
     documents:{...form.documents, max_files:Math.max(0, form.documents.max_files - draft.files.length)}};
 }
 
+// Only the two sample views use these timings. One owner per view keeps a guided
+// step from playing twice when the guide replaces its embedded DemoProject.
+const previews = {
+  upload: [1050, "Přidáváme vzorový řez k podkladům…"],
+  2: [1900, "Procházíme podklady a připravujeme otázky…"],
+  3: [1450, "Převádíme odpovědi na vstupy do výpočtu…"],
+  4: [1850, "Počítáme energetickou třídu a sestavujeme PENB…"],
+};
+export const DemoProgress = {
+  emits: ["busy"],
+  data: () => ({pending:null}),
+  beforeUnmount() { clearTimeout(this.timer); },
+  methods: {
+    run(stage, advance) {
+      if (this.pending) return;
+      const [duration, message] = previews[stage] || [420, ""];
+      this.pending = {duration, message};
+      this.$emit("busy", true);
+      this.timer = setTimeout(() => {
+        this.cancel();
+        advance();
+      }, duration);
+    },
+    cancel() {
+      clearTimeout(this.timer);
+      this.pending = null;
+      this.$emit("busy", false);
+    },
+  },
+  template: `<transition name="demo-fade">
+    <div v-if="pending" class="demo-progress" role="status" aria-atomic="true"
+      :class="{processing:pending.message}" :style="{'--duration':pending.duration+'ms'}"
+      @dragover.prevent @drop.prevent>
+      <div v-if="pending.message" class="panel">
+        <small>Ukázka · Bytový dům A</small>
+        <strong>{{pending.message}}</strong>
+        <div class="demo-track" aria-hidden="true"></div>
+      </div>
+      <template v-else>
+        <span class="sr">Přechod mezi kroky ukázky…</span>
+        <div class="demo-track" aria-hidden="true"></div>
+      </template>
+    </div>
+  </transition>`,
+};
+
 // A replay has no project id or connection to a worker.
 // All navigation after the initial GET is local, including questionnaire search.
 export const DemoProject = {
-  components: { ResultFeedback, ResultOverview, PracticeUpload, IntakeForm, VoiceInput, Pick },
+  components: { DemoProgress, ResultFeedback, ResultOverview, PracticeUpload, IntakeForm, VoiceInput, Pick },
   props: {hosted:Boolean, sample:Object, steps:Array, start:Number, guided:Boolean, lesson:String, practiceDraft:Object},
   emits: ["submitted", "home", "step", "sample-ready", "systems", "review", "downloaded"],
   data() {
-    return {step:this.start, dictating:false, localDraft:newPractice(), survey:"", sheet:0, section:this.start===3 && this.lesson==="action" ? 2 : 0, query:"", kind:"all", sheets, kinds, directions,
+    return {step:this.start, transitioning:false, dictating:false, localDraft:newPractice(), survey:"", sheet:0, section:this.start===3 && this.lesson==="action" ? 2 : 0, query:"", kind:"all", sheets, kinds, directions,
       sections:["Budova", "Konstrukce", "Technické systémy", "Předpoklady"]};
   },
   watch: {
@@ -167,19 +213,23 @@ export const DemoProject = {
       this.kind="all";
       this.go(1);
     },
-    go(step) {
-      this.$emit("step", step);
-      if (this.guided) return;
-      this.step=step;
-      history.replaceState(null,"","?ukazka="+step);
-      this.$nextTick(() => {
-        this.$refs.title.focus({preventScroll:true});
-        window.scrollTo(0,0);
+    go(step, jump=false) {
+      if (step === this.step || this.transitioning) return;
+      if (this.guided) return this.$emit("step", step);
+      this.$refs.progress.run(!jump && step > this.step ? step : null, () => {
+        this.step=step;
+        this.$emit("step", step);
+        history.replaceState(null,"","?ukazka="+step);
+        this.$nextTick(() => {
+          this.$refs.title?.focus({preventScroll:true});
+          window.scrollTo(0,0);
+        });
       });
     },
   },
   template: `
-    <div class="demo" @dragover="guided && $event.preventDefault()" @drop="guided && $event.preventDefault()">
+    <demo-progress v-if="!guided" ref="progress" @busy="transitioning=$event"></demo-progress>
+    <div class="demo" :inert="transitioning" @dragover="guided && $event.preventDefault()" @drop="guided && $event.preventDefault()">
       <section v-if="lesson!=='feedback'" class="project-panel panel" :aria-labelledby="guided?'guided-project':'project-title'">
         <div class="project-banner">
           <div class="project-identity">
@@ -190,7 +240,7 @@ export const DemoProject = {
         </div>
         <ol class="step-list" aria-label="Kroky ukázky">
           <li v-for="(label,i) in steps" :key="label" :class="{done:i+1<step,current:i+1===step}">
-            <button type="button" :disabled="guided" :aria-current="i+1===step?'step':null" @click="go(i+1)">
+            <button type="button" :disabled="guided" :aria-current="i+1===step?'step':null" @click="go(i+1,true)">
               <span class="step-marker" aria-hidden="true"><ui-icon v-if="i+1<step" name="check"></ui-icon><template v-else>{{i+1}}</template></span>
               <span class="step-label">{{label}}</span>
             </button>
@@ -383,6 +433,7 @@ export const DemoProject = {
         <div v-else-if="lesson==='feedback'">
           <slot></slot>
           <result-feedback preview guided @submitted="$emit('submitted')"></result-feedback>
+          <slot name="after-review"></slot>
         </div>
         <div v-else>
           <result-overview :output="output"></result-overview>

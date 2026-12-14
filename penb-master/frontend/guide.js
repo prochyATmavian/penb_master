@@ -1,6 +1,6 @@
-import { DemoProject, ProjectHome, loadDemo, customerForm } from "./demo.js?v=7";
+import { DemoProgress, DemoProject, ProjectHome, loadDemo, customerForm } from "./demo.js?v=8";
 import { IntakeForm } from "./intake.js?v=6";
-import { ReportButton } from "./pilot.js?v=4";
+import { ReportButton } from "./pilot.js?v=5";
 import { newPractice } from "./upload.js?v=3";
 
 const lessons = [
@@ -15,7 +15,8 @@ const lessons = [
   ["systems", "Jak se údaje použijí", "Projděte si hodnoty a jejich význam v jednotlivých záložkách. Pak otevřete *Technické systémy*.", 3],
   ["action", "Zkontrolujte hodnoty", "V reálném projektu můžete vstupy upravit v ručním zadání. Tlačítkem *Vypracovat PENB* získáte třídu a návrh průkazu.", 3],
   ["pdf", "Průkaz je připravený", null, 4],
-  ["feedback", "Závěrečný dotazník", "U každého hotového PENB můžete *ohodnotit průkaz i celý postup*. Pokud hodnocení vyplnit nechcete, zvolte *Hotovo*.", 4],
+  ["feedback", "Závěrečný dotazník", "U každého hotového PENB můžete *ohodnotit průkaz i celý postup*. Hodnocení je dobrovolné.", 4],
+  ["report", "Něco nefunguje nebo máte nápad?", "", 4],
 ];
 
 // Long, interactive steps keep the tip in the document flow, above the controls.
@@ -31,11 +32,11 @@ const LessonIntro = {
 };
 
 export const WelcomeGuide = {
-  components: { DemoProject, ProjectHome, IntakeForm, LessonIntro, ReportButton },
+  components: { DemoProgress, DemoProject, ProjectHome, IntakeForm, LessonIntro, ReportButton },
   inject: ["portalApi"],
   props: { guest: Boolean, home: Boolean, steps: Array },
   emits: ["create","error","report","submitted"],
-  data: () => ({index:0, pose:"up", lessons, sample:null, draft:null, saving:false, error:"", active:false, history:[], manual:false}),
+  data: () => ({index:0, pose:"up", lessons, sample:null, draft:null, saving:false, transitioning:false, error:"", active:false, history:[], manual:false}),
   computed: {
     lesson() { return this.lessons[this.index]; },
     target() { return this.lesson[0]; },
@@ -50,7 +51,7 @@ export const WelcomeGuide = {
       if (this.target === "pdf")
         return this.draft.downloaded
           ? ["Stahování jste spustili. Pokračujte na ", "závěrečný dotazník", "."]
-          : ["Dům má ", "třídu " + this.sample.grade, ". Klikněte na ", "Stáhnout PENB (PDF)", ". Potom se zobrazí poslední krok."];
+          : ["Dům má ", "třídu " + this.sample.grade, ". Klikněte na ", "Stáhnout PENB (PDF)", ". Pak můžete průkaz ohodnotit."];
       return this.lesson[2].split("*");
     },
   },
@@ -75,23 +76,28 @@ export const WelcomeGuide = {
         await this.focusLesson();
       } catch (e) { this.error = e.message; }
     },
-    go(index) {
-      if (index === this.index) return;
-      if (index === 3) this.draft.received = false;
-      this.history.push(this.index);
-      this.index = index;
-      this.focusLesson();
+    go(index, stage=null, back=false) {
+      if (index === this.index || this.saving || this.transitioning) return;
+      this.$refs.progress.run(stage, () => {
+        if (index === 3) this.draft.received = false;
+        if (index <= 4) this.manual = false;
+        if (back) this.history.pop();
+        else this.history.push(this.index);
+        this.index = index;
+        this.focusLesson();
+      });
     },
     previous() {
-      this.index = this.history.pop();
-      if (this.index === 3) this.draft.received = false;
-      if (this.index <= 4) this.manual = false;
-      this.focusLesson();
+      if (this.history.length) this.go(this.history.at(-1), null, true);
     },
     async focusLesson() {
       await this.$nextTick();
       const canvas = this.$refs.canvas;
       if (!canvas || !this.active) return;
+      if (this.target === "report") {
+        this.$refs.spotlight.querySelector(".report-button").focus({preventScroll:true});
+        return;
+      }
       const button = canvas.querySelector('[data-guide="' + this.target + '"]');
       if (!button) return;
       canvas.querySelectorAll(".guide-target").forEach(el => {
@@ -178,6 +184,7 @@ export const WelcomeGuide = {
     },
     async finish(create=false) {
       if (this.saving) return;
+      this.$refs.progress.cancel();
       this.saving = true;
       try {
         await this.portalApi("/auth/welcome", {});
@@ -194,16 +201,17 @@ export const WelcomeGuide = {
   },
   template: `
     <dialog ref="dialog" class="guide" aria-label="Průvodce s PENBáčkem" @cancel.self.prevent="finish()">
-      <header class="guide-top">
+      <demo-progress ref="progress" @busy="transitioning=$event"></demo-progress>
+      <header class="guide-top" :inert="transitioning || target==='report'">
         <span class="brand">PENB <b>master</b></span>
         <span>Průvodce · {{index+1}} z {{lessons.length}}</span>
         <button class="link" v-if="history.length" @click="previous">Zpět</button>
         <button v-if="target==='handoff'" class="primary guide-next" @click="go(4)">Další krok →</button>
-        <button v-else-if="target==='feedback'" class="primary guide-next" @click="finish()" :disabled="saving">Hotovo</button>
+        <button v-else-if="target==='feedback' || target==='report'" class="primary guide-next" @click="go(12)">Další krok →</button>
         <button v-else class="link" @click="finish()" :disabled="saving">Přeskočit</button>
       </header>
       <p v-if="error" class="notice" role="alert">{{error}}</p>
-      <div class="guide-viewport" ref="viewport">
+      <div class="guide-viewport" ref="viewport" :inert="transitioning || target==='report'">
         <div v-if="active && sample" class="guide-canvas" ref="canvas" :data-lesson="target">
           <project-home v-if="target==='sample'" title-id="guide-projects" @sample="go(1)" @create="go(1)"></project-home>
           <section v-else-if="target==='handoff'" class="public-survey tour-survey">
@@ -237,13 +245,12 @@ export const WelcomeGuide = {
               <button class="panel choose-mode" @click="manual=true;go(8)"><ui-icon name="plan"></ui-icon><strong>Zadat ručně</strong><span>Vyplňte konstrukce, plochy a technické systémy přímo ve formuláři.</span></button>
             </div>
           </section>
-          <demo-project v-else :lesson="target" :practice-draft="draft" :key="page" :sample="sample" :steps="steps" :start="page" :guided="true"
-            @step="go([0,5,7,8,10][$event])" @sample-ready="go(6)" @downloaded="focusLesson" @review="go(11)" @systems="go(9)" @home="finish()" @submitted="$emit('submitted')">
-            <lesson-intro :key="target" :lesson="lesson" :support="support">
-              <div v-if="target==='feedback' && home" class="report-actions">
-                <button class="secondary" @click="finish(true)">Založit vlastní projekt</button>
-              </div>
-            </lesson-intro>
+          <demo-project v-else :lesson="target==='report'?'feedback':target" :practice-draft="draft" :key="page" :sample="sample" :steps="steps" :start="page" :guided="true"
+            @step="go([0,5,7,8,10][$event], $event)" @sample-ready="go(6, draft.extra ? 'upload' : null)" @downloaded="focusLesson" @review="go(11)" @systems="go(9)" @home="finish()" @submitted="$emit('submitted')">
+            <lesson-intro v-if="target!=='report'" :key="target" :lesson="lesson" :support="support"></lesson-intro>
+            <template #after-review><div class="practice-next">
+              <button type="button" class="primary" @click="go(12)">Další krok · Hlášení chyb <ui-icon name="arrow"></ui-icon></button>
+            </div></template>
           </demo-project>
           <aside v-if="!inline" class="guide-tip" ref="tip" id="guide-tip" aria-live="polite">
             <div class="guide-character" ref="character">
@@ -260,12 +267,22 @@ export const WelcomeGuide = {
         </div>
         <p v-else-if="!error" role="status">Načítám ukázku…</p>
       </div>
-      <aside v-if="target==='feedback'" class="guide-report" aria-label="Jak nahlásit chybu nebo podnět">
-        <div><strong>Něco nefunguje nebo máte nápad?</strong>
-          <p>Tímto tlačítkem pošlete správci <b>chybu nebo podnět</b>. Přiložte snímek a zakroužkujte, kde je problém.</p>
+      <aside v-if="target==='report'" class="guide-shade" :inert="transitioning" aria-labelledby="report-title">
+        <div ref="spotlight" class="guide-report panel">
+          <small>Průvodce · {{index+1}} z {{lessons.length}}</small>
+          <h2 id="report-title">{{lesson[1]}}</h2>
+          <p id="report-tip">Kdykoli v aplikaci můžete správci <strong>nahlásit chybu nebo navrhnout zlepšení</strong>.</p>
+          <div class="guide-point">
+            <div class="guide-character"><img src="/assets/penbacek-side.png" alt="PENBáček ukazuje na tlačítko hlášení" width="104" height="104"></div>
+            <report-button class="guide-target" aria-describedby="report-tip report-screen" @report="$emit('report')"></report-button>
+          </div>
+          <p id="report-screen">Ve formuláři můžete <strong>pořídit snímek obrazovky</strong> nebo přiložit vlastní obrázek. <strong>Tužkou</strong> na něm vyznačte, kde je problém.</p>
+          <footer>
+            <button type="button" class="link" @click="previous">Zpět</button>
+            <button v-if="home" class="secondary" :disabled="saving" @click="finish(true)">Založit vlastní projekt</button>
+            <button type="button" class="primary" :disabled="saving" @click="finish()">Hotovo</button>
+          </footer>
         </div>
-        <img src="/assets/penbacek-side.png" alt="PENBáček ukazuje na tlačítko hlášení" width="82" height="82">
-        <report-button @report="$emit('report')"></report-button>
       </aside>
     </dialog>`,
 };
