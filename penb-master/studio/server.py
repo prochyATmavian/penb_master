@@ -18,7 +18,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from . import ai_quota, owner_codex, intake, agent, comparison, contract, evidence, facades, manual, manual_evidence, mapping, records, room_areas, parts
 from .engine import DATA, ENGINE, ROOT, native, penb, penb_pipeline, source_data, store
 from .catalogue import catalogue
-from . import detailed as expert
+from . import detailed as expert, project_lifecycle
 
 ACTIVE = {"running", "queued"}
 ANALYSIS = "studio-analysis"
@@ -42,7 +42,9 @@ async def lifespan(app):
         with store.connect() as db:
             intake.init(db)
             ai_quota.init(db)
+            project_lifecycle.init(db)
             db.execute("CREATE TABLE IF NOT EXISTS studio_samples(project_id TEXT PRIMARY KEY)")
+        project_lifecycle.cleanup()
         if os.environ.get("PENB_CODEX_PLUGIN_ID"):
             from . import codex_mcp
 
@@ -136,6 +138,9 @@ async def local_writes(request, next_handler):
         lock = app.state.locks.setdefault(pid, asyncio.Lock())
         async with lock:
             with store.connect() as db:
+                if parts[3:] != ["manage"] and db.execute(
+                        "SELECT 1 FROM project_archives WHERE pid=?", (pid,)).fetchone():
+                    return JSONResponse({"detail": "Před úpravou vraťte projekt z archivu."}, status_code=409)
                 running = db.execute(
                     "SELECT 1 FROM jobs WHERE project_id=? AND json_extract(document,'$.kind')=? "
                     "AND json_extract(document,'$.status') IN ('queued','running') LIMIT 1", (pid, manual.KIND)
@@ -444,8 +449,14 @@ def projects(request: Request):
                             manual_saved_at=info["saved_at"], manual_own=info["own"],
                             manual_detailed=info.get("detailed", False),
                             manual_from_extraction=info.get("from_extraction", False))
+            item.update(project_lifecycle.metadata(db, pid, info))
             items.append(item)
         return items
+
+
+@app.post("/studio/projects/{pid}/manage")
+def manage_project(pid: str, body: project_lifecycle.Change, request: Request):
+    return project_lifecycle.change(pid, body, getattr(request.state, "account", None))
 
 
 @app.post("/studio/projects")

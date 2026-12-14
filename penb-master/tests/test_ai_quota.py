@@ -48,9 +48,27 @@ def finish(job):
     store.put_job(job)
 
 
+def login_tester(c):
+    c.post("/auth/register", json=dict(USER, name="Tester", privacy=NOTICE)).raise_for_status()
+    auth(c)
+    uid = c.get("/auth/notifications").json()[0]["id"]
+    c.post(f"/auth/notifications/{uid}/approve", json={}).raise_for_status()
+    auth(c, USER)
+
+
+def test_existing_admin_can_create_and_finish_more_than_three(client):
+    auth(client)
+    ids = [client.post(ROOT, json={"name":"Test"}).json()["id"] for _ in range(5)]
+    for pid in ids:
+        finish(store.new_job(pid, "studio-manual", 1))
+    quota = client.get("/auth/quota").json()
+    assert quota["completed"] == 5 and quota["open_limit"] is quota["limit"] is None
+    assert client.post(ROOT, json={"name":"Další projekt"}).is_success
+
+
 def test_open_and_monthly_limits_are_independent(client):
     c = client
-    auth(c)
+    login_tester(c)
     def create():
         return c.post(ROOT,json={"name":"Budova"})
     ids = [create().json()["id"] for _ in range(3)]
@@ -77,7 +95,7 @@ def test_open_and_monthly_limits_are_independent(client):
 
 def test_concurrent_reservations_release_on_failure(client):
     c = client
-    auth(c)
+    login_tester(c)
     def create():
         return c.post(ROOT,json={"name":"Budova"}).json()["id"]
     for _ in range(2):

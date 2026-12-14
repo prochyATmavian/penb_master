@@ -1,0 +1,24 @@
+[Unit]
+Description=Send a PENB master registration approval
+
+[Service]
+DynamicUser=yes
+WorkingDirectory=/opt/penb/current
+LoadCredential=penb-smtp:/etc/penb-mail/smtp.json
+ExecStart=/usr/bin/python3 -B -m studio.mail_sender
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+InaccessiblePaths=/var/lib/penb /var/lib/penb-codex /etc/penb-gateway
+CapabilityBoundingSet=
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RuntimeMaxSec=40s
+LimitCORE=0
+MemoryMax=96M

@@ -1,6 +1,8 @@
+import { WelcomeGuide } from "./guide.js?v=1";
+import { ReportIssue, FeedbackBoard, recordIssue } from "./pilot.js?v=1";
 import { createApp, markRaw } from "vue";
 import { IntakeForm, IntakePanel, VoiceInput } from "./intake.js?v=3";
-import { DemoProject } from "./demo.js?v=1";
+import { DemoProject } from "./demo.js?v=3";
 import { ResultOverview } from "./results.js?v=1";
 import { Specialist } from "./specialist.js?v=14";
 import { Catalogue, Pick, loadPresets, answerSpec } from "./catalogue.js?v=3";
@@ -61,6 +63,7 @@ async function api(path, body) {
   }
   const r = await fetch(path, options);
   if (!r.ok) {
+    if (!path.startsWith("/auth/")) recordIssue("HTTP " + r.status + " " + (options.method || "GET"));
     if (r.status===401 && path!=="/auth/login") {
       location.replace("/");
       throw Error("Přihlášení vypršelo.");
@@ -73,8 +76,8 @@ async function api(path, body) {
   return r.json();
 }
 createApp({
-  provide(){return {openCatalogue:spec=>this.$refs.catalogue.show(spec)};},
-  components: {IntakeForm, IntakePanel, VoiceInput,
+  provide(){return {portalApi:api, openCatalogue:spec=>this.$refs.catalogue.show(spec)};},
+  components: {WelcomeGuide, ReportIssue, FeedbackBoard, IntakeForm, IntakePanel, VoiceInput,
     Pick, Catalogue, DemoProject, ResultOverview,
     Specialist,
   },
@@ -89,7 +92,8 @@ createApp({
     analyzedPages: {},
     now: Date.now(),
     clock: null,
-    doc: null, demo: null, demoStart: 1,
+    guest:false, dashboard:false, reportCount:0,
+    doc: null, demo: null, demoStart: 1, demoStep: 1,
     phase: "upload",
     remaining: null,
     workingAvailable: false,
@@ -116,6 +120,7 @@ createApp({
     description: "",
     newName: "",
     projectList: [],
+    archiveOpen: false, projectNotice: "", selectedDraft: null,
     form: null,
     mapContext: null,
     drafts: {},
@@ -138,6 +143,9 @@ createApp({
     },
   }),
   computed: {
+    activeProjects() { return this.projectList.filter(p => !p.archived_at); },
+    archivedProjects() { return this.projectList.filter(p => p.archived_at)
+      .sort((a,b) => b.archived_at.localeCompare(a.archived_at)); },
     registering(){return this.accessPage==="register";},
     waiting(){return this.notices.filter(n=>n.status==="pending");},
     decided(){return this.notices.filter(n=>n.status!=="pending");},
@@ -267,9 +275,17 @@ createApp({
       return this.layout === "grid" && !this.collection && !this.fileSearch.trim() && this.fileCollections.length > 1;
     },
     uploadEnabled() {
-      return !(this.aiQuota && !this.aiQuota.remaining && !this.aiQuota.included) && this.aiReady && !this.busy && !this.dictating && (!!this.originals.length || !!this.description.trim());
+      return !(this.aiQuota && this.aiQuota.remaining===0 && !this.aiQuota.included) && this.aiReady && !this.busy && !this.dictating && (!!this.originals.length || !!this.description.trim());
     },
-    draftFull() { return this.accountQuota && this.accountQuota.open >= this.accountQuota.open_limit; },
+    draftFull() { return this.accountQuota?.open_limit != null && this.accountQuota.open >= this.accountQuota.open_limit; },
+    reportPage() {
+      if (this.dashboard) return "Zpětná vazba";
+      if (this.demo) return "Ukázka · " + (this.steps[(this.demoStep || this.demoStart) - 1] || "Podklady");
+      if (!this.doc) return "Moje projekty";
+      if (this.picking) return "Volba zadání";
+      if (this.editor) return "Ruční zadání";
+      return this.stage.title || this.steps[this.stage.number - 1];
+    },
     emptyQuestions() {
       return this.form?.questions.filter((q) => String(this.value(q)).trim() === "").length ?? 0;
     },
@@ -334,10 +350,27 @@ createApp({
         this.serverProcessing = !!(session.server_processing || session.owner_codex);
         this.codexPlugin = !!session.codex_plugin;
         this.user = session.user;
+        this.guest = !!session.demo;
         this.sessionReady = true;
-        if (this.user) await this.enter();
-        else this.loading = false;
+        if (this.user) {
+          await this.enter();
+          if (session.welcome) {
+            await this.$nextTick();
+            this.$refs.guide?.show();
+          }
+        } else this.loading = false;
       } catch (e) { this.error = e.message; }
+    },
+    async loginDemo() {
+      this.busy = true;
+      this.authError = "";
+      try {
+        await api("/auth/demo", {});
+        this.pass = "";
+        this.loginName = "";
+        await this.startSession();
+      } catch (e) { this.authError = e.message; }
+      finally { this.busy = false; }
     },
     async enter() {
       await this.loadWorkspace();
@@ -358,7 +391,7 @@ createApp({
       try {
         const body={login:this.loginName,password:this.pass};
         if(this.registering) Object.assign(body, {name:this.person, organization:this.organization, phone:this.phone,
-          privacy:{version:"2026-12-13", acknowledged:this.privacyAck, development:this.development, thesis:this.thesis}});
+          privacy:{version:"2026-12-14", acknowledged:this.privacyAck, development:this.development, thesis:this.thesis}});
         const result=await api(this.registering?"/auth/register":"/auth/login",body);
         this.pass=""; this.reveal=false;
         if(this.registering){this.authPage("sent");return;}
@@ -370,7 +403,7 @@ createApp({
     async openPrivacy() {
       try {
         const choice = await api("/auth/privacy");
-        this.privacyAck = choice.version === "2026-12-13";
+        this.privacyAck = choice.version === "2026-12-14";
         this.development = !!choice.development;
         this.thesis = !!choice.thesis;
         this.showDialog("privacy");
@@ -379,7 +412,7 @@ createApp({
     async savePrivacy() {
       this.busy=true;
       try {
-        await api("/auth/privacy", {version:"2026-12-13",acknowledged:this.privacyAck,development:this.development,thesis:this.thesis});
+        await api("/auth/privacy", {version:"2026-12-14",acknowledged:this.privacyAck,development:this.development,thesis:this.thesis});
         this.$refs.dialog.close();
       } catch(e) { this.panelError=e.message; }
       finally { this.busy=false; }
@@ -397,8 +430,25 @@ createApp({
     },
     async checkInbox() {
       if (!this.user?.admin) return;
-      try { this.notices=await api("/auth/notifications"); }
+      try {
+        const [notices,count] = await Promise.all([api("/auth/notifications"),api("/auth/feedback/count")]);
+        this.notices = notices;
+        this.reportCount = count.new;
+      }
       catch(e) { this.panelError=e.message; }
+    },
+    mailLabel(state) {
+      return {sent:"E-mail odeslán", queued:"E-mail ve frontě", sending:"Odesílám e-mail…",
+        unconfigured:"E-mail čeká na nastavení odesílatele", failed:"Odeslání e-mailu se nezdařilo"}[state];
+    },
+    showDashboard() {
+      this.dashboard = true;
+      history.replaceState(null, "", "?prehled=hlaseni");
+      window.scrollTo(0,0);
+    },
+    async reportSubmitted() {
+      if (this.dashboard) await this.$refs.board.refresh();
+      else await this.checkInbox();
     },
     async openInbox() {
       this.panelError="";
@@ -413,6 +463,10 @@ createApp({
     },
     formatDate(v) { return projectDate.format(new Date(v)); },
     async goHome() {
+      if (this.guest) return this.signOut();
+      this.dashboard = false;
+      this.archiveOpen = false;
+      this.projectNotice = "";
       if(this.projectLocked)return;
       if(this.manualDirty) {
         await this.work(()=>this.saveEditor());
@@ -602,6 +656,7 @@ createApp({
       this.error = "";
       try {
         this.demoStart = step;
+        this.demoStep = step;
         this.demo = markRaw(await api("/studio/demo/project.json"));
         history.replaceState(null, "", "?ukazka=" + step);
         window.scrollTo(0, 0);
@@ -614,17 +669,26 @@ createApp({
     async loadWorkspace() {
       this.loading = true;
       try {
+        const params = new URL(location.href).searchParams;
+        if (this.guest) {
+          const step = Number(params.get("ukazka"));
+          return await this.openDemo([1,2,3,4].includes(step) ? step : 1);
+        }
         if (this.hosted) this.accountQuota = await api("/auth/quota");
         this.catalog = await api("/studio/catalog");
         loadPresets(this.catalog.presets, this.hosted ? await catalogueScope(this.user.login) : "");
         this.projectList = await api("/studio/projects");
-        const params = new URL(location.href).searchParams;
+        if (params.get("prehled")==="hlaseni" && this.user.admin) return this.showDashboard();
         if (params.has("ukazka")) {
           const step = Number(params.get("ukazka"));
           return await this.openDemo([1, 2, 3, 4].includes(step) ? step : 1);
         }
         const wanted = params.get("projekt");
-        if (this.projectList.some((p) => p.id === wanted)) {
+        if (this.archivedProjects.some(p => p.id === wanted)) {
+          this.archiveOpen = true;
+          this.projectNotice = "Projekt je v archivu. Pro další práci ho vraťte mezi aktivní.";
+          history.replaceState(null, "", "/");
+        } else if (this.activeProjects.some(p => p.id === wanted)) {
           await this.choose(wanted, new URL(location.href).searchParams.get("rezim"));
         }
       } catch (e) {
@@ -634,6 +698,7 @@ createApp({
       }
     },
     async retryLoad() {
+      if (this.guest) return this.loadWorkspace();
       this.error = "";
       if (this.manualRunning) return this.loadEditor(this.editor.own, true, this.editor.detailed, this.editor.from_extraction);
       if (this.doc && this.catalog) await this.refresh();
@@ -722,6 +787,8 @@ createApp({
       return localStorage.getItem("penb-mode-"+id) || (p?.manual_status ? (p.manual_detailed?"detail-":"")+(p.manual_own ? "vlastni" : p.manual_from_extraction ? "podklady" : "rucni") : "ai");
     },
     async choose(id, mode = null) {
+      this.projectNotice = "";
+      this.archiveOpen = false;
       this.demo = null;
       const wanted = mode || this.projectMode(id);
       this.picking=wanted==="pick";
@@ -785,6 +852,37 @@ createApp({
         const r = e.target.getBoundingClientRect();
         if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom)
           this.$refs.dialog.close();
+      }
+    },
+    askDiscard(project) {
+      this.selectedDraft = project;
+      this.showDialog("discard");
+    },
+    async changeProject(project, action) {
+      if (this.busy) return;
+      this.projectNotice = "";
+      this.error = "";
+      this.busy = true;
+      try {
+        await api("/studio/projects/" + project.id + "/manage", {action, version:project.version});
+        if (action === "discard") {
+          this.$refs.dialog.close();
+          this.selectedDraft = null;
+          localStorage.removeItem("penb-mode-"+project.id);
+          localStorage.removeItem("penb-manual-layout-"+project.id);
+        }
+        const text = {archive:"je v archivu.", restore:"je zpět mezi aktivními projekty.", discard:"byl odstraněn."};
+        this.projectNotice = "Projekt „" + project.name + "“ " + text[action];
+        if (action === "restore") this.archiveOpen = false;
+      } catch (e) {
+        this.$refs.dialog?.close();
+        this.error = e.message;
+      } finally {
+        try {
+          this.projectList = await api("/studio/projects");
+          if (this.hosted) this.accountQuota = await api("/auth/quota");
+        } catch (e) { this.error = e.message; }
+        this.busy = false;
       }
     },
     async openProjects() {

@@ -1,22 +1,28 @@
 """Hosted entry point. Check identity and ownership before parsing project uploads."""
+import asyncio
+from contextlib import suppress
 import re
 from fastapi import FastAPI, HTTPException, Request
 from starlette.concurrency import run_in_threadpool
 from starlette.datastructures import Headers
 from starlette.responses import JSONResponse
 
-from . import accounts, intake, bridge, codex_mcp, codex_oauth, private_server, server
+from . import accounts, approval_mail, feedback, intake, bridge, codex_mcp, codex_oauth, private_server, server
 from .engine import store
 
 extra = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 extra.include_router(accounts.router)
+extra.include_router(feedback.router)
 extra.include_router(bridge.router)
 extra.include_router(codex_oauth.router)
 
 UUID = r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}"
 PROJECT = re.compile(rf"/(?:studio|api)/projects/({UUID})(?:/.*)?")
-STATIC = re.compile(r"/(?:index\.html|ochrana-udaju|[a-z-]+\.js|[a-z-]+\.css|engine-ui/vue\.js|assets/[a-z0-9.-]+\.(?:svg|woff2))?")
-PUBLIC = {"/auth/session", "/auth/login", "/auth/register"}
+STATIC = re.compile(r"/(?:index\.html|ochrana-udaju|[a-z-]+\.js|[a-z-]+\.css|engine-ui/vue\.js|assets/[a-z0-9.-]+\.(?:svg|woff2|png))?")
+PUBLIC = {"/auth/session", "/auth/login", "/auth/register", "/auth/demo"}
+DEMO_POST = {"/auth/welcome", "/auth/logout", "/auth/feedback"}
+DEMO_READ = {"/auth/session"} | {"/studio/demo/" + name for name in
+                                ("project.json", "vstupy.json", "vypocet.json", "penb.pdf")}
 OAUTH_METADATA = "/.well-known/oauth-authorization-server"
 MCP_READ = {"/mcp", "/authorize", OAUTH_METADATA, "/.well-known/oauth-protected-resource/mcp"}
 MCP_POST = {"/mcp": "application/json", "/register": "application/json",
@@ -25,11 +31,13 @@ CONSENT = "/codex/confirm"
 DESKTOP = {"/desktop/" + key for key in ("pair", "next", "finish", "read", "close")}
 READ = re.compile(rf"/studio/projects/{UUID}(?:/(?:intake|desktop|manual(?:/prepared)?|(?:manual/)?download/[a-z0-9_-]+\.(?:pdf|json|xml|zip)))?"
                   rf"|/api/projects/{UUID}/assets/{UUID}(?:/thumbnail)?|/studio/(?:catalog|manual-schema|projects|demo/(?:(?:project|vstupy|vypocet)\.json|penb\.pdf))")
-WRITE = re.compile(rf"/studio/projects(?:/{UUID}/(?:intake(?:/link|/revoke|/file)?|files|note|analyze|prepare|working-prepare|facade-prepare|calculate|stop|review|undo-answer|answers?|manual|desktop/(?:connect|disconnect)))?")
+WRITE = re.compile(rf"/studio/projects(?:/{UUID}/(?:intake(?:/link|/revoke|/file)?|manage|files|note|analyze|prepare|working-prepare|facade-prepare|calculate|stop|review|undo-answer|answers?|manual|desktop/(?:connect|disconnect)))?")
 
 
 def authorized(request, pid):
     account = accounts.current(request)
+    if not account and request.url.path in (DEMO_POST if request.method == "POST" else DEMO_READ):
+        account = accounts.demo_user(request)
     request.state.account = account
     if not account:
         return 401
@@ -47,7 +55,13 @@ async def app(scope, receive, send):
         mcp = codex_mcp.build_server()
         extra.state.codex_transport = mcp.streamable_http_app()
         async with mcp.session_manager.run():
-            return await server.app(scope, receive, send)
+            worker = asyncio.create_task(approval_mail.run())
+            try:
+                return await server.app(scope, receive, send)
+            finally:
+                worker.cancel()
+                with suppress(asyncio.CancelledError):
+                    await worker
     if scope["type"] != "http":
         await send({"type": "websocket.close", "code": 1008})
         return
@@ -78,8 +92,9 @@ async def app(scope, receive, send):
             WRITE if method == "POST" else READ).fullmatch(path):
         denied = 404
     elif method == "POST":
-        uploading = path == "/intake/submit" or bool(project and path.endswith(("/files", "/intake")))
-        maximum = (intake.MAX_BODY if path.endswith(("/intake", "/intake/submit")) else 220 * 1024**2 if uploading else 8192
+        uploading = path in ("/intake/submit", "/auth/feedback") or bool(project and path.endswith(("/files", "/intake")))
+        maximum = (feedback.MAX_IMAGE + 64 * 1024 if path == "/auth/feedback" else
+                   intake.MAX_BODY if path.endswith(("/intake", "/intake/submit")) else 220 * 1024**2 if uploading else 8192
                    if path == "/intake/file" or path.startswith("/auth/") or (mcp and path != "/mcp") else 8 * 1024**2)
         lengths = h.getlist("content-length")
         if not (desktop or mcp or origins):

@@ -13,10 +13,13 @@ import time
 from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, StrictBool
 
+from . import approval_mail
+from .mail_sender import mailbox
 from .engine import store
 
 router = APIRouter()
 COOKIE = "__Host-penb"
+DEMO_COOKIE = "__Host-penb-demo"
 LIFETIME = 12 * 3600
 limits = defaultdict(deque)
 lock = threading.Lock()
@@ -55,6 +58,8 @@ def verify(password, verifier):
 
 
 def init():
+    from . import feedback
+
     with store.connect() as db:
         db.executescript("""
           CREATE TABLE IF NOT EXISTS accounts(
@@ -63,6 +68,12 @@ def init():
             admin INTEGER NOT NULL DEFAULT 0, created TEXT NOT NULL, decided TEXT, reviewer INTEGER);
           CREATE TABLE IF NOT EXISTS sessions(
             token TEXT PRIMARY KEY, uid INTEGER NOT NULL, expires INTEGER NOT NULL);
+          CREATE TABLE IF NOT EXISTS welcome_seen(uid INTEGER PRIMARY KEY, seen TEXT NOT NULL);
+          CREATE TABLE IF NOT EXISTS demo_sessions(
+            token TEXT PRIMARY KEY, expires INTEGER NOT NULL, seen INTEGER NOT NULL DEFAULT 0);
+          CREATE TABLE IF NOT EXISTS approval_mail(
+            uid INTEGER PRIMARY KEY, delivery_id TEXT UNIQUE NOT NULL, state TEXT NOT NULL DEFAULT 'queued',
+            attempts INTEGER NOT NULL DEFAULT 0, next_try INTEGER NOT NULL DEFAULT 0);
           CREATE TABLE IF NOT EXISTS owners(pid TEXT PRIMARY KEY, uid INTEGER NOT NULL);
           CREATE INDEX IF NOT EXISTS owners_uid ON owners(uid);
           CREATE TABLE IF NOT EXISTS registration_contacts(
@@ -72,6 +83,7 @@ def init():
             recorded TEXT NOT NULL, development INTEGER NOT NULL, thesis INTEGER NOT NULL);
           CREATE INDEX IF NOT EXISTS privacy_account ON privacy_decisions(uid,id);
         """)
+        feedback.init(db)
         db.execute("BEGIN IMMEDIATE")
         if not db.execute("SELECT 1 FROM accounts WHERE admin=1 AND status='active'").fetchone():
             if os.environ.get("CREDENTIALS_DIRECTORY"):
@@ -87,6 +99,7 @@ def init():
             if db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='projects'").fetchone():
                 db.execute("INSERT INTO owners SELECT id,? FROM projects", (uid,))
         db.execute("DELETE FROM sessions WHERE expires<=?", (time.time(),))
+        db.execute("DELETE FROM demo_sessions WHERE expires<=?", (time.time(),))
 
 
 def limit(request, bucket, count, seconds):
@@ -139,7 +152,7 @@ class Credentials(BaseModel):
 
 class PrivacyDecision(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    version: Literal["2026-12-13"]
+    version: Literal["2026-12-14"]
     acknowledged: Literal[True]
     development: StrictBool = False
     thesis: StrictBool = False
@@ -178,11 +191,57 @@ class Registration(Credentials):
     name: str = Field(min_length=1, max_length=90)
 
 
+@router.post("/auth/demo")
+def enter_demo(request: Request, response: Response):
+    if request.state.account and not request.state.account.get("demo"):
+        raise HTTPException(409, "Nejdřív se odhlaste ze svého účtu.")
+    limit(request, "demo", 25, 300)
+    token = secrets.token_urlsafe(32)
+    lifetime = 2 * 3600
+    with store.connect() as db:
+        db.execute("DELETE FROM demo_sessions WHERE expires<=? OR token=?",
+                   (time.time(), digest(request.cookies.get(DEMO_COOKIE, ""))))
+        db.execute("INSERT INTO demo_sessions(token,expires) VALUES (?,?)",
+                   (digest(token), int(time.time()) + lifetime))
+    response.set_cookie(DEMO_COOKIE, token, secure=True, httponly=True, samesite="lax", max_age=lifetime, path="/")
+    return {"ok": True}
+
+
+def demo_user(request):
+    token = request.cookies.get(DEMO_COOKIE)
+    if not token:
+        return None
+    with store.connect() as db:
+        demo = db.execute("SELECT token,seen FROM demo_sessions WHERE token=? AND expires>?",
+                          (digest(token), time.time())).fetchone()
+    if demo:
+        return dict(id=None, admin=False, name="DEMO", login="demo", demo=True,
+                    token=demo["token"], seen=demo["seen"])
+
+
+@router.post("/auth/welcome")
+def dismiss_welcome(request: Request):
+    user = request.state.account
+    with store.connect() as db:
+        if user.get("demo"):
+            db.execute("UPDATE demo_sessions SET seen=1 WHERE token=?", (user["token"],))
+        else:
+            db.execute("INSERT OR IGNORE INTO welcome_seen VALUES (?,?)", (user["id"], store.now()))
+    return {"ok": True}
+
+
 @router.get("/auth/session")
 def session(request: Request):
     from . import codex_mcp, owner_codex
 
     out = {"hosted": True, "user": info(request.state.account)}
+    user = request.state.account
+    if not user:
+        return out
+    if user.get("demo"):
+        return dict(out, demo=True, welcome=not user["seen"])
+    with store.connect() as db:
+        out["welcome"] = not db.execute("SELECT 1 FROM welcome_seen WHERE uid=?", (user["id"],)).fetchone()
     if owner_codex.enabled(request.state.account):
         out["server_processing"] = True
         if request.state.account["admin"]:
@@ -197,7 +256,11 @@ def register(body: Registration, request: Request):
     limit(request, "register", 8, 3600)
     email = body.login.strip().lower()
     name = " ".join(body.name.split())
-    if not re.fullmatch(r"[^@\s]{1,64}@[^@\s.]+(?:\.[^@\s.]+)+", email) or len(name) < 2:
+    try:
+        mailbox(email)
+    except ValueError as error:
+        raise HTTPException(422, "Zadejte platnou e-mailovou adresu.") from error
+    if len(name) < 2:
         raise HTTPException(422, "Doplňte jméno a platný e-mail.")
     if len(body.password.strip()) < 12:
         raise HTTPException(422, "Heslo musí mít alespoň 12 znaků.")
@@ -233,10 +296,14 @@ def login(body: Credentials, request: Request, response: Response):
                             else "Správce žádost o registraci zamítl.")
     token = secrets.token_urlsafe(32)
     with store.connect() as db:
+        if request.cookies.get(DEMO_COOKIE):
+            db.execute("DELETE FROM demo_sessions WHERE token=?", (digest(request.cookies[DEMO_COOKIE]),))
         db.execute("DELETE FROM sessions WHERE expires<=? OR token=?",
                    (time.time(), digest(request.cookies.get(COOKIE, ""))))
         db.execute("INSERT INTO sessions VALUES (?,?,?)", (digest(token), row["id"], int(time.time()) + LIFETIME))
     response.set_cookie(COOKIE, token, secure=True, httponly=True, samesite="lax", max_age=LIFETIME, path="/")
+    if request.cookies.get(DEMO_COOKIE):
+        response.delete_cookie(DEMO_COOKIE, secure=True, httponly=True, samesite="lax", path="/")
     return {"user": info(row)}
 
 
@@ -244,6 +311,11 @@ def login(body: Credentials, request: Request, response: Response):
 def logout(request: Request, response: Response):
     from . import bridge
     sid = request.state.account["token"]
+    if request.state.account.get("demo"):
+        with store.connect() as db:
+            db.execute("DELETE FROM demo_sessions WHERE token=?", (sid,))
+        response.delete_cookie(DEMO_COOKIE, secure=True, httponly=True, samesite="lax", path="/")
+        return {"ok": True}
     with store.connect() as db:
         db.execute("DELETE FROM sessions WHERE token=?", (sid,))
     bridge.logout(sid)
@@ -255,8 +327,9 @@ def logout(request: Request, response: Response):
 def notifications(request: Request):
     admin(request)
     with store.connect() as db:
-        rows = db.execute("""SELECT a.id,name,login AS email,status,created,decided,c.organization,c.phone FROM accounts a
-                             LEFT JOIN registration_contacts c ON c.uid=a.id WHERE admin=0
+        rows = db.execute("""SELECT a.id,name,login AS email,status,created,decided,c.organization,c.phone,m.state AS mail_state FROM accounts a
+                             LEFT JOIN registration_contacts c ON c.uid=a.id
+                             LEFT JOIN approval_mail m ON m.uid=a.id WHERE admin=0
                              ORDER BY status='pending' DESC,coalesce(decided,created) DESC LIMIT 520""")
         return [dict(row) for row in rows]
 
@@ -265,12 +338,20 @@ def notifications(request: Request):
 def decide(request: Request, uid: int, action: str):
     reviewer = admin(request)
     states = {"approve": "active", "reject": "rejected"}
-    if action not in states:
+    if action not in states and action != "retry":
         raise HTTPException(404)
     with store.connect() as db:
+        if action == "retry":
+            updated = db.execute("""UPDATE approval_mail SET state='queued', next_try=0, attempts=0
+                                    WHERE uid=? AND state IN ('failed','unconfigured')""", (uid,))
+            if not updated.rowcount:
+                raise HTTPException(409, "Tuto zprávu už nelze znovu zařadit.")
+            return {"ok": True}
         changed = db.execute("""UPDATE accounts SET status=?, decided=?, reviewer=?
                                 WHERE id=? AND admin=0 AND status='pending'""",
                              (states[action], store.now(), reviewer, uid)).rowcount
         if changed != 1:
             raise HTTPException(409, "Tato žádost už není otevřená.")
+        if action == "approve":
+            approval_mail.enqueue(db, uid)
     return {"ok": True}

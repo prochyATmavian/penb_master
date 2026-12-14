@@ -11,7 +11,8 @@
     <script type="importmap">
       { "imports": { "vue": "/engine-ui/vue.js" } }
     </script>
-    <script type="module" src="/main.js?v=30"></script>
+    <link rel="stylesheet" href="/pilot.css?v=2" />
+    <script type="module" src="/main.js?v=32"></script>
   </head>
   <body>
     <div id="app" v-cloak>
@@ -66,6 +67,7 @@
               <a v-else href="/ochrana-udaju" target="_blank" rel="noopener" class="privacy-link">Ochrana osobních údajů</a>
               <p class="entry-error" role="alert" v-if="authError">{{authError}}</p>
               <button type="submit" class="primary" :disabled="busy">{{busy?'Ověřuji…':registering?'Odeslat žádost':'Přihlásit se'}}<ui-icon name="arrow"></ui-icon></button>
+              <button type="button" class="secondary enter-demo" v-if="!registering" @click="loginDemo" :disabled="busy">Vyzkoušet DEMO bez registrace</button>
               <div class="entry-bottom">{{registering?'Už máte účet?':'Nemáte účet?'}}
                 <button class="link" type="button" :disabled="busy" @click="authPage(registering?'login':'register')">{{registering?'Přihlásit se':'Zaregistrovat se'}}</button>
               </div>
@@ -82,16 +84,18 @@
             <button v-if="doc" class="select-project" @click="openProjects" :disabled="loading||projectLocked" aria-label="Vybrat projekt">
               <span class="wide">Vybrat projekt</span><span class="narrow">Projekty</span><ui-icon name="chevron"></ui-icon>
             </button>
-            <button v-if="doc || demo" class="add-project" @click="showDialog('new')" :disabled="loading||projectLocked" aria-label="Nový projekt">
+            <button v-if="!guest && (doc || demo)" class="add-project" @click="showDialog('new')" :disabled="loading||projectLocked" aria-label="Nový projekt">
               <ui-icon name="plus"></ui-icon><span>Nový<span class="wide"> projekt</span></span>
             </button>
             <button v-if="user.admin" class="inbox-button" aria-label="Notifikační centrum" title="Notifikační centrum" @click="openInbox">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7Zm4.8 10a2.5 2.5 0 0 0 4.4 0"/></svg>
               <b v-if="waiting.length">{{waiting.length}}</b>
             </button>
-            <button v-if="hosted" class="link" @click="openPrivacy">Soukromí</button>
+            <button v-if="hosted" class="guide-trigger" aria-label="Spustit průvodce" title="Spustit průvodce" @click="$refs.guide.show()">?</button>
+            <button v-if="hosted && !guest" class="link account-privacy" @click="openPrivacy">Soukromí</button>
+            <span v-if="guest" class="guest-label">DEMO</span>
             <button v-if="hosted" class="account-exit" :disabled="busy" @click="signOut" title="Odhlásit se">
-              <span>{{user.name}}</span>
+              <span>{{guest ? "Ukončit demo" : user.name}}</span>
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></svg><span class="sr">Odhlásit se</span>
             </button>
           </nav>
@@ -106,13 +110,17 @@
           <span class="sr">Načítání projektu…</span><div></div><div></div>
         </div>
         <template v-else-if="!doc || doc.name">
-          <demo-project v-if="demo" :sample="demo" :steps="steps" :start="demoStart" @home="goHome"></demo-project>
+          <feedback-board v-if="user.admin && dashboard" ref="board" @home="goHome" @changed="checkInbox"></feedback-board>
+          <demo-project v-else-if="demo" :sample="demo" :steps="steps" :start="demoStart" @step="demoStep=$event" @home="goHome"></demo-project>
+          <p v-else-if="guest" role="status">Ukázku se nepodařilo načíst. <button class="link" @click="goHome">Zpět k přihlášení</button></p>
           <section v-else-if="!doc" class="project-home" aria-labelledby="project-title">
             <div class="home-top">
-              <h1 id="project-title">Moje projekty</h1>
+              <div class="project-headings"><h1 id="project-title">Moje projekty</h1>
+                <button class="link board-link" v-if="user.admin" @click="showDashboard">Zpětná vazba <b v-if="reportCount">{{reportCount}}</b></button>
+              </div>
               <button class="primary" :disabled="draftFull" @click="showDialog('new')"><ui-icon name="plus"></ui-icon>Založit projekt</button>
             </div>
-            <p v-if="accountQuota" class="pick-hint">Rozpracované projekty {{accountQuota.open}} / {{accountQuota.open_limit}} · Dokončené tento měsíc {{accountQuota.completed}} / {{accountQuota.limit}}.</p>
+            <p v-if="accountQuota?.open_limit != null" class="pick-hint quota-summary">Rozpracované projekty {{accountQuota.open}} / {{accountQuota.open_limit}} · Dokončené tento měsíc {{accountQuota.completed}} / {{accountQuota.limit}}. <span v-if="draftFull">Pro založení dalšího projektu jeden rozpracovaný dokončete nebo odstraňte.</span></p>
             <button type="button" class="demo-link panel" @click="openDemo(1)">
               <span class="demo-art" aria-hidden="true"></span>
               <span class="demo-link-copy">
@@ -122,12 +130,33 @@
               </span>
               <span class="demo-link-action">Projít ukázku <ui-icon name="arrow"></ui-icon></span>
             </button>
-            <div v-if="projectList.length" class="project-table panel">
-              <button class="project-row" v-for="p in projectList" :key="p.id" @click="choose(p.id)">
-                <ui-icon name="folder"></ui-icon><span>{{p.name}}<small>{{projectInfo(p)}}</small></span><ui-icon name="right"></ui-icon>
-              </button>
+            <nav class="library-tabs" aria-label="Seznam projektů" v-if="projectList.length">
+              <button :aria-pressed="!archiveOpen" @click="archiveOpen=false;projectNotice=''">Aktivní <span>{{activeProjects.length}}</span></button>
+              <button :aria-pressed="archiveOpen" @click="archiveOpen=true;projectNotice=''">Archiv <span>{{archivedProjects.length}}</span></button>
+            </nav>
+            <p v-if="projectNotice" role="status" class="project-notice">{{projectNotice}}</p>
+            <div v-if="archiveOpen ? archivedProjects.length : activeProjects.length" class="project-table panel">
+              <div v-for="p in (archiveOpen ? archivedProjects : activeProjects)" :key="p.id" class="library-item">
+                <div v-if="archiveOpen" class="project-row">
+                  <ui-icon name="folder"></ui-icon><span>{{p.name}}<small>Archivováno {{formatDate(p.archived_at)}}</small></span>
+                </div>
+                <button v-else class="project-row" :disabled="busy" @click="choose(p.id)">
+                  <ui-icon name="folder"></ui-icon><span>{{p.name}}<small>{{projectInfo(p)}}</small></span><ui-icon name="right"></ui-icon>
+                </button>
+                <button v-if="archiveOpen" class="link library-action" :disabled="busy" @click="changeProject(p,'restore')">
+                  Vrátit mezi aktivní<span class="sr"> · {{p.name}}</span>
+                </button>
+                <button v-else-if="p.in_progress" class="link library-action" :disabled="busy" @click="retryLoad">Obnovit stav</button>
+                <button v-else-if="p.completed" class="link library-action" :disabled="busy" @click="changeProject(p,'archive')">
+                  Archivovat<span class="sr"> · {{p.name}}</span>
+                </button>
+                <button v-else class="link library-action discard" :disabled="busy" @click="askDiscard(p)">
+                  Odstranit<span class="sr"> · {{p.name}}</span>
+                </button>
+              </div>
             </div>
-            <p v-else class="demo-first">Své projekty tu najdete, jakmile založíte první.</p>
+            <p v-else-if="archiveOpen" class="demo-first">Archiv je prázdný. Hotový projekt sem přesunete volbou Archivovat.</p>
+            <p v-else class="demo-first">{{archivedProjects.length ? 'Všechny projekty jsou v archivu.' : 'Své projekty tu najdete, jakmile založíte první.'}}</p>
           </section>
           <section v-else-if="picking" class="project-home">
             <button class="link return-projects" @click="goHome"><ui-icon name="back"></ui-icon>Moje projekty</button>
@@ -195,7 +224,7 @@
                 </a>
               </div>
               <template v-if="!editor">
-              <p v-if="aiQuota && !aiQuota.remaining && !aiQuota.included" class="pick-hint" role="status">Tento měsíc jste dokončili tři projekty. Další průkaz můžete dokončit od {{new Date(aiQuota.resets_at).toLocaleDateString('cs-CZ')}}.</p>
+              <p v-if="aiQuota && aiQuota.remaining===0 && !aiQuota.included" class="pick-hint" role="status">Tento měsíc jste dokončili tři projekty. Další průkaz můžete dokončit od {{new Date(aiQuota.resets_at).toLocaleDateString('cs-CZ')}}.</p>
               <div v-if="failed && (!cancelled || job?.error || job?.issues?.length || !editable)" class="notice" role="alert">
                 <strong>{{job?.error||'Zpracování bylo zastaveno.'}}</strong>
                 <ul v-if="job?.issues?.length"><li v-for="issue in job.issues">{{issue}}</li></ul>
@@ -504,19 +533,30 @@
           </template>
         </template>
       </main>
+      <welcome-guide v-if="hosted" ref="guide" :guest="guest" :steps="steps" :home="!guest && !doc && !demo && !dashboard && !draftFull"
+        @create="showDialog('new')" @error="error=$event"></welcome-guide>
+      <report-issue v-if="hosted" :page="reportPage" @submitted="reportSubmitted"></report-issue>
       <dialog aria-labelledby="dialog-title" ref="dialog" @close="modal=''" @click="onBackdrop">
         <div class="dialog-head">
-          <h2 id="dialog-title">{{modal==='new'?'Nový projekt':modal==='inbox'?'Notifikační centrum':modal==='desktop'?'Připojit Codex':modal==='privacy'?'Soukromí':'Vybrat projekt'}}</h2>
+          <h2 id="dialog-title">{{modal==='discard'?'Odstranit rozpracovaný projekt?':modal==='new'?'Nový projekt':modal==='inbox'?'Notifikační centrum':modal==='desktop'?'Připojit Codex':modal==='privacy'?'Soukromí':'Vybrat projekt'}}</h2>
           <button class="close" aria-label="Zavřít" @click="$refs.dialog.close()"><ui-icon name="close"></ui-icon></button>
         </div>
         <form v-if="modal==='new'" class="new-project" @submit.prevent="createNamed">
-          <p v-if="draftFull" role="status">Máte již tři rozpracované projekty. Další můžete založit po dokončení jednoho z nich.</p>
+          <p v-if="draftFull" role="status">Máte již tři rozpracované projekty. Další můžete založit po dokončení nebo odstranění jednoho z nich.</p>
           <label for="new-name">Název projektu</label>
           <div class="button-row">
             <input id="new-name" ref="newNameInput" v-model="newName" required maxlength="160" placeholder="Název budovy" />
             <button class="primary" :disabled="busy||!newName.trim()||draftFull">Vytvořit</button>
           </div>
         </form>
+        <div v-else-if="modal==='discard' && selectedDraft" class="discard-confirm">
+          <strong>{{selectedDraft.name}}</strong>
+          <p>Trvale odstraníte projekt včetně nahraných dokumentů, odpovědí a rozpracovaného zadání. Odkaz pro zákazníka přestane fungovat. Tento krok nelze vrátit.</p>
+          <div class="report-actions">
+            <button type="button" class="secondary" :disabled="busy" @click="$refs.dialog.close()">Zrušit</button>
+            <button type="button" class="primary" :disabled="busy" @click="changeProject(selectedDraft,'discard')">Trvale odstranit</button>
+          </div>
+        </div>
         <form v-else-if="modal==='privacy'" class="privacy-choices" @submit.prevent="savePrivacy"><label><input type="checkbox" v-model="privacyAck" required> Souhlasím s podmínkami pilotu a beru na vědomí <a href="/ochrana-udaju" target="_blank" rel="noopener">informace o zpracování osobních údajů</a>.</label>
                 <label><input type="checkbox" v-model="development"> Volitelně povoluji použít anonymizované technické údaje a výřezy z mých podkladů pro další vývoj aplikace.</label>
                 <label><input type="checkbox" v-model="thesis"> Volitelně povoluji použít anonymizované technické údaje a výřezy z mých podkladů v diplomové práci a její obhajobě.</label><p v-if="panelError" role="alert">{{panelError}}</p><button class="primary" :disabled="busy">Uložit volby</button></form>
@@ -531,8 +571,12 @@
             </div>
           </div>
           <div class="entry-error" v-if="panelError" role="alert">{{panelError}}</div>
+          <p class="mail-warning" v-if="decided.some(n=>n.mail_state==='unconfigured' || n.mail_state==='failed')">Některé schvalovací e-maily čekají na odeslání. Podrobnosti najdete ve vyřízených žádostech.</p>
           <details v-if="decided.length"><summary>Vyřízené žádosti</summary>
-            <div v-for="n in decided" :key="n.id" class="request-row"><strong>{{n.name}}</strong><span>{{n.email}}</span><span v-if="n.organization">{{n.organization}}</span><span v-if="n.phone">{{n.phone}}</span><small>{{n.status==='active'?'Schváleno':'Zamítnuto'}} · {{formatDate(n.decided)}}</small></div>
+            <div v-for="n in decided" :key="n.id" class="request-row"><strong>{{n.name}}</strong><span>{{n.email}}</span><span v-if="n.organization">{{n.organization}}</span><span v-if="n.phone">{{n.phone}}</span><small>{{n.status==='active'?'Schváleno':'Zamítnuto'}} · {{formatDate(n.decided)}}</small>
+              <small v-if="n.mail_state">{{mailLabel(n.mail_state)}}</small>
+              <button v-if="['unconfigured','failed'].includes(n.mail_state)" class="link" :disabled="busy" @click="decideAccount(n,'retry')">Zkusit odeslat znovu</button>
+            </div>
           </details>
         </div>
         <div v-else-if="modal==='desktop'" class="pairing">
@@ -550,10 +594,10 @@
           <div v-if="panelError" class="entry-error" role="alert">{{panelError}}</div>
         </div>
         <div v-else class="project-options">
-          <button class="project-row" v-for="p in projectList" :key="p.id" @click="choose(p.id)">
+          <button class="project-row" v-for="p in activeProjects" :key="p.id" @click="choose(p.id)">
             <ui-icon name="folder"></ui-icon><span>{{p.name}}<small>{{projectInfo(p)}}</small></span><small v-if="p.id===doc?.id">Otevřeno</small><ui-icon v-else name="arrow"></ui-icon>
           </button>
-          <p v-if="!projectList.length">Zatím nemáte uložený projekt.</p>
+          <button class="link manage-link" @click="$refs.dialog.close();goHome()">Spravovat projekty a archiv</button>
           <button class="secondary" @click="showDialog('new')"><ui-icon name="plus"></ui-icon>Nový projekt</button>
         </div>
       </dialog>

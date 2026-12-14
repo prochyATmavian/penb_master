@@ -11,6 +11,9 @@ files = {
     "Dockerfile": app / "deploy/Dockerfile",
     "penb-codex.socket": app / "deploy/penb-codex.socket",
     "penb-codex@.service": app / "deploy/penb-codex@.service",
+    "deploy/configure_mail.py": app / "deploy/configure_mail.py",
+    "penb-mail.socket": app / "deploy/penb-mail.socket",
+    "penb-mail@.service": app / "deploy/penb-mail@.service",
     "penb-map.socket": app / "deploy/penb-map.socket",
     "penb-map@.service": app / "deploy/penb-map@.service",
     "penb-master.service": app / "deploy/penb-master.service",
@@ -26,7 +29,7 @@ for root, pattern in [(app, "studio/*.py"), (app, "frontend/**/*"), (engine, "ba
                       (engine, "backend/schemas/*"), (engine, "backend/solar-thermal-services-projection.json"),
                       (engine, "validation/penb/mpo-2022/ENB2023-*")]:
     for path in sorted(root.glob(pattern)):
-        if root == app and path.suffix not in {".js", ".css", ".svg", ".woff2", ".html", ".py", ".txt"}:
+        if root == app and path.suffix not in {".js", ".css", ".svg", ".png", ".woff2", ".html", ".py", ".txt"}:
             continue
         if path.is_file() and not path.name.startswith(".") and not path.is_symlink():
             files[str(path.relative_to(root))] = path

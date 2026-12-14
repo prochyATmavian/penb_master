@@ -17,7 +17,7 @@ CREDS = {"login": "penb", "password": "test-only-admin-846"}
 USER = {"login": "tester@example.invalid", "password": "test-only-random-927"}
 
 
-NOTICE = {"version": "2026-12-13", "acknowledged": True}
+NOTICE = {"version": "2026-12-14", "acknowledged": True}
 
 
 @pytest.fixture

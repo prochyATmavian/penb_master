@@ -24,7 +24,7 @@ Po schválení registrace otevřete **Moje projekty**, zvolte **Založit projekt
 
 ## Test na e‑INFRA v Brně
 
-Na [penb.sunio.cz](https://penb.sunio.cz/) vyplňte přihlašovací formulář nebo zvolte **Zaregistrovat se**. Registrace vyžaduje jméno, e-mail a heslo dlouhé alespoň 12 znaků. Přístup získáte až po schválení. E-mail slouží jako přihlašovací jméno. Aplikace neověřuje vlastnictví e-mailu a neodesílá zprávy.
+Na [penb.sunio.cz](https://penb.sunio.cz/) vyplňte přihlašovací formulář nebo zvolte **Zaregistrovat se**. Registrace vyžaduje jméno, e-mail a heslo dlouhé alespoň 12 znaků. Přístup získáte až po schválení. E-mail slouží jako přihlašovací jméno. Aplikace neověřuje vlastnictví e-mailu. Při schválení zařadí do fronty potvrzení s odkazem na web a výzvou ke zpětné vazbě. Stav odeslání je u vyřízené žádosti.
 
 Správce **PENB** najde pod ikonou zvonku **Notifikační centrum** s žádostmi. Před schválením ověřte totožnost žadatele. U žádosti zvolte **Schválit** nebo **Zamítnout**. Rozhodnutí uvidíte ve vyřízených žádostech. Každý účet včetně správce vidí pouze vlastní projekty. Původní projekty byly při prvním spuštění přiřazeny správci. Přihlášení platí 12 hodin. Na sdíleném zařízení se po práci odhlaste.
 
@@ -36,15 +36,33 @@ Na testovacím webu otevřete v novém projektu **Vstupní dotazník**. Zvolte *
 
 Zákazník může nahrát dokumentaci, odpovědět na otázky o využití budovy a technických zařízeních a přiložit fotografii výrobního štítku. Tlačítko **Uložit rozpracované** zpřístupní uložené odpovědi a přílohy také specialistovi. Po kliknutí na **Odevzdat dotazník** se dokumenty i odpovědi zařadí mezi podklady pro rozbor. Před prohlídkou tak můžete zjistit, co ještě potřebujete ověřit na místě.
 
+V seznamu **Aktivní** můžete hotový PENB přesunout do **Archivu**. Podklady i výsledky zůstanou uložené. Pro další práci zvolte **Vrátit mezi aktivní**. Archivace nezmění počet dokončených projektů. U rozpracovaného projektu bez hotového PENB můžete zvolit **Odstranit**. Po potvrzení aplikace zruší odkaz pro zákazníka, smaže projekt i s dokumentací a uvolní místo v limitu. Tento krok nelze vrátit. Během zpracování jsou obě akce nedostupné.
+
 ### Ukázka pro nového uživatele
+
+Na přihlašovací stránce zvolte **Vyzkoušet DEMO bez registrace**. Dostanete vlastní dvouhodinovou relaci s přístupem k ukázce bez přístupu ke skutečným projektům. Při prvním přihlášení i při vstupu do dema PENBáček ukáže v 11 krocích, kam kliknout. Prohlídka zahrnuje předání dotazníku majiteli, předvyplněné podklady, kontrolu vstupů a stažení vzorového průkazu. Kopírování odkazu a odevzdání formuláře jsou v průvodci simulované. Průvodce lze kdykoli spustit znovu tlačítkem **?**.
+
+<details><summary>Ilustrace PENBáčka</summary>
+
+[Obrázek](frontend/assets/penbacek.png) vznikl ve vestavěném nástroji ImageGen podle tohoto zadání.
+
+> PENBáček, malý usměvavý bílý domek s modrou střechou, kulatými brýlemi, svinutým plánem a mávající rukou. Původní česká knižní ilustrace, čistá tmavomodrá linka, modrá a jantarová, jednoduchá silueta čitelná ve 120 px. Jedna postava vcelku, těsně v čtvercovém formátu, průhledné pozadí, bez textu, loga nebo dalších objektů.
+
+</details>
 
 Na úvodní stránce **Moje projekty** stiskněte **Projít ukázku**. [Bytový dům A](https://penb.sunio.cz/?ukazka=1) je dostupný každému schválenému účtu. Kliknutím na kroky můžete projít schémata podkladů, vyplněný dotazník, číselné zadání a výsledek. Každý krok má vlastní odkaz. Tlačítko **Projít znovu** vás vrátí na začátek a vymaže filtry.
 
 Ukázka pracuje pouze s předem sestavenými soubory v `studio/demo_data`. Neukládá žádné projekty a nepřipojuje počítač uživatele ke Codexu. Schémata jsou ilustrativní, identifikace budovy je nahrazená a podklady neobsahují původní skeny. Pro aktualizaci ukázky spusťte v kořeni aplikace `PYTHONPATH=. python3 deploy/build_demo.py` s nastaveným jádrem. Skript má vlastní sadu technických hodnot a přepočítá průkaz bez přístupu k soukromým projektům. Před nasazením zkontrolujte výstupy a spusťte `tests/test_portal.py`.
 
+### Hlášení a pošta
+
+Tlačítko **Nahlásit chybu** otevře formulář pro chybu nebo námět. Lze přidat snímek obrazovky. Před odesláním zkontrolujte, že na snímku nejsou citlivé údaje. Správce PENB najde [Zpětnou vazbu](https://penb.sunio.cz/?prehled=hlaseni) v přehledu projektů. Hlášení může filtrovat a měnit jejich stav.
+
+Pro odesílání potvrzení registrace nainstalujte jednotky [penb-mail.socket](deploy/penb-mail.socket) a [penb-mail@.service](deploy/penb-mail@.service). Portál používá `PENB_MAIL_SOCKET=/run/penb-mail.sock`. Při první instalaci vytvořte v adresáři `/etc/penb-mail` přístupném pouze správci soubor `smtp.json` s obsahem `{}` a právy `0600`. Aktivujte socket. Na připraveném Macu otevřete [Nastavit poštu](deploy/Nastavit-postu.command). Nástroj přes SSH ověří přihlášení přes TLS na portu 465 nebo STARTTLS na 587 a uloží nastavení na serveru. Webová služba nemá přístup k heslu. Do nastavení SMTP zůstávají potvrzení ve frontě. Po připojení odesílatele se odešlou automaticky.
+
 ### Serverový Codex a měsíční limity
 
-Každý účet může mít tři rozpracované projekty a dokončit tři různé projekty za kalendářní měsíc (UTC). Počítá se první úspěšný výsledný výpočet v ručním nebo AI režimu. Při opravě již dokončeného projektu se další místo neodečítá. Na jeden projekt připadá nejvýše 60 dokumentů včetně příloh zákaznického dotazníku. Originály jsou v úložišti aplikace na serveru.
+Tester může mít tři rozpracované projekty a dokončit tři různé projekty za kalendářní měsíc (UTC). Správce PENB je z obou počtů vyňatý. Počítá se první úspěšný výsledný výpočet v ručním nebo AI režimu. Při opravě již dokončeného projektu se další místo neodečítá. Na jeden projekt připadá nejvýše 60 dokumentů včetně příloh zákaznického dotazníku. Originály jsou v úložišti aplikace na serveru.
 
 Registrace uvádí kontaktní e-mail a umožňuje doplnit organizaci a telefon. Vyžaduje potvrzení podmínek pilotu a informací o zpracování osobních údajů. Volby pro vývoj a pro diplomovou práci jsou samostatné a dobrovolné. Uživatel je může změnit přes **Soukromí**. Portál eviduje verzi a čas každého rozhodnutí. [Informace k pilotu](https://penb.sunio.cz/ochrana-udaju)
 

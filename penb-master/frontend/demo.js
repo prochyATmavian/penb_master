@@ -21,14 +21,18 @@ const normalize = text => String(text).normalize("NFD").replace(/\p{M}/gu,"").to
 // All navigation after the initial GET is local, including questionnaire search.
 export const DemoProject = {
   components: { ResultOverview },
-  props: {sample:Object, steps:Array, start:Number},
-  emits: ["home"],
+  props: {sample:Object, steps:Array, start:Number, guided:Boolean},
+  emits: ["home", "step", "section", "systems"],
   data() {
     return {step:this.start, sheet:0, section:0, query:"", kind:"all", sheets, kinds, directions,
       sections:["Budova", "Konstrukce", "Technické systémy", "Předpoklady"]};
   },
   computed: {
     stage() { return stages[this.step-1]; },
+    actionLabel() {
+      if (!this.guided) return this.stage[2];
+      return ["Zpracovat podklady", "Pokračovat ve zpracování", "Vypracovat PENB", "Projít znovu"][this.step-1];
+    },
     output() { return {energy_class:this.sample.grade, rows:this.sample.rows}; },
     groups() {
       const match = normalize(this.query.trim());
@@ -84,6 +88,8 @@ export const DemoProject = {
       this.go(1);
     },
     go(step) {
+      this.$emit("step", step);
+      if (this.guided) return;
       this.step=step;
       history.replaceState(null,"","?ukazka="+step);
       this.$nextTick(() => {
@@ -94,10 +100,10 @@ export const DemoProject = {
   },
   template: `
     <div class="demo">
-      <section class="project-panel panel" aria-labelledby="project-title">
+      <section class="project-panel panel" :aria-labelledby="guided?'guided-project':'project-title'">
         <div class="project-banner">
           <div class="project-identity">
-            <h1 id="project-title">Bytový dům A</h1>
+            <h1 :id="guided?'guided-project':'project-title'">Bytový dům A</h1>
             <span class="project-status">Ukázkový projekt · pouze ke čtení</span>
           </div>
           <button type="button" class="link demo-exit" @click="$emit('home')"><ui-icon name="close"></ui-icon>Zavřít ukázku</button>
@@ -111,18 +117,18 @@ export const DemoProject = {
           </li>
         </ol>
       </section>
-      <section class="workspace work-card panel" aria-labelledby="demo-heading">
+      <section class="workspace work-card panel" :aria-labelledby="guided?'guided-stage':'demo-heading'">
         <div class="stage-bar">
           <div class="work-head" aria-live="polite">
-            <h2 tabindex="-1" ref="title" id="demo-heading">{{stage[0]}}</h2>
+            <h2 tabindex="-1" ref="title" :id="guided?'guided-stage':'demo-heading'">{{stage[0]}}</h2>
             <p>{{stage[1]}}</p>
           </div>
-          <button v-if="step<4" class="primary" @click="go(step+1)">{{stage[2]}}<ui-icon name="arrow"></ui-icon></button>
-          <a v-else class="primary" href="/studio/demo/penb.pdf" download><ui-icon name="download"></ui-icon>Stáhnout ukázku PENB</a>
+          <button v-if="step<4" class="primary" data-guide="action" @click="go(step+1)">{{actionLabel}}<ui-icon name="arrow"></ui-icon></button>
+          <a v-else class="primary" data-guide="pdf" href="/studio/demo/penb.pdf" download><ui-icon name="download"></ui-icon>Stáhnout ukázku PENB</a>
         </div>
         <div v-if="step===1" class="demo-sheets">
           <div class="demo-menu" role="group" aria-label="Podklady">
-            <button v-for="([icon,title,hint],i) in sheets" :key="title" :aria-pressed="sheet===i" @click="sheet=i">
+            <button v-for="([icon,title,hint],i) in sheets" :key="title" :aria-pressed="sheet===i" :data-guide="i===1?'section':null" @click="sheet=i; if(i===1) $emit('section')">
               <ui-icon :name="icon"></ui-icon><span>{{title}}<small>{{hint}}</small></span>
             </button>
           </div>
@@ -184,7 +190,7 @@ export const DemoProject = {
         </div>
         <div v-else-if="step===3" class="demo-inputs">
           <div class="demo-tabs" role="group" aria-label="Část výpočtu">
-            <button type="button" v-for="(label,i) in sections" :key="i" :aria-pressed="i===section" @click="section=i">{{label}}</button>
+            <button type="button" v-for="(label,i) in sections" :key="i" :aria-pressed="i===section" :data-guide="i===2?'systems':null" @click="section=i; if(i===2) $emit('systems')">{{label}}</button>
           </div>
           <template v-if="section===1">
             <div class="demo-filter">
@@ -206,7 +212,7 @@ export const DemoProject = {
           <result-overview :output="output"></result-overview>
           <a href="/studio/demo/vypocet.json" class="demo-file" download><ui-icon name="download"></ui-icon>Stáhnout výpočet (JSON)</a>
         </div>
-        <div class="demo-controls">
+        <div v-if="!guided" class="demo-controls">
           <button class="link" @click="step===1?$emit('home'):go(step-1)"><ui-icon name="back"></ui-icon>{{step===1?'Moje projekty':steps[step-2]}}</button>
           <button class="link" @click="step===4?restart():go(step+1)">{{stage[2]}}<ui-icon :name="step===4?'repeat':'arrow'"></ui-icon></button>
         </div>
