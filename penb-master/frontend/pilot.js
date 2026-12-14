@@ -51,12 +51,12 @@ async function captureTab() {
 // Each stroke has its own path in image pixels, so undo and export work
 // after resizing the preview. Only paint the new segment while drawing.
 export const Markup = {
-  props: ["image", "disabled"],
+  props: {image:Object, disabled:Boolean, practice:Boolean},
   data: () => ({strokes:[], drag:null, cursor:null, pencil:true}),
   computed: {
-    scale() { return Math.min(1,2400/Math.max(this.image.naturalWidth,this.image.naturalHeight)); },
-    width() { return Math.max(1,Math.round(this.image.naturalWidth*this.scale)); },
-    height() { return Math.max(1,Math.round(this.image.naturalHeight*this.scale)); },
+    scale() { return this.practice ? 1 : Math.min(1,2400/Math.max(this.image.naturalWidth,this.image.naturalHeight)); },
+    width() { return this.practice ? 1000 : Math.max(1,Math.round(this.image.naturalWidth*this.scale)); },
+    height() { return this.practice ? 360 : Math.max(1,Math.round(this.image.naturalHeight*this.scale)); },
   },
   watch: {
     image() { this.strokes=[]; this.drag=null; this.cursor=null; this.pencil=true; this.$nextTick(this.paint); },
@@ -143,9 +143,12 @@ export const Markup = {
     },
     paint() {
       const ctx=this.$refs.canvas.getContext("2d");
-      ctx.fillStyle="#fff";
-      ctx.fillRect(0,0,this.width,this.height);
-      ctx.drawImage(this.image,0,0,this.width,this.height);
+      if (this.practice) ctx.clearRect(0,0,this.width,this.height);
+      else {
+        ctx.fillStyle="#fff";
+        ctx.fillRect(0,0,this.width,this.height);
+        ctx.drawImage(this.image,0,0,this.width,this.height);
+      }
       for (const {path,weight} of this.strokes) this.ink(path,weight);
     },
     async file(original) {
@@ -168,15 +171,16 @@ export const Markup = {
       <button class="link" type="button" :disabled="disabled||!strokes.length" @click="undo">Vrátit tah</button>
       <button class="link" type="button" :disabled="disabled" @click="$emit('remove')">Odebrat snímek</button>
     </div>
-    <p id="mark-help">{{pencil?'Kreslete přímo do snímku myší nebo prstem.':'Pro kreslení zapněte tužku.'}}</p>
+    <p :id="practice?'practice-mark-help':'mark-help'">{{pencil?'Kreslete přímo do snímku myší nebo prstem.':'Pro kreslení zapněte tužku.'}}</p>
     <div class="mark-sheet" :style="{'--aspect':width/height}">
+      <slot v-if="practice"></slot>
       <canvas ref="canvas" :width="width" :height="height" tabindex="0" :class="{drawing:pencil}"
-        aria-label="Kreslit do snímku. Šipkami posunete kurzor, mezerníkem začnete a ukončíte tah." aria-describedby="mark-help"
+        aria-label="Kreslit do snímku. Šipkami posunete kurzor, mezerníkem začnete a ukončíte tah." :aria-describedby="practice?'practice-mark-help':'mark-help'"
         @pointerdown="begin" @pointermove="move" @pointerup="end($event,true)"
         @pointercancel="end($event,false)" @lostpointercapture="end($event,false)" @keydown="key" @blur="blur"></canvas>
       <i v-if="cursor" :style="{left:100*cursor.x/width+'%',top:100*cursor.y/height+'%'}"></i>
     </div>
-    <small v-if="strokes.length" role="status">Snímek se odešle včetně kresby.</small>
+    <small v-if="practice || strokes.length" role="status">{{practice?'Zkušební kresba se nikam neodešle.':'Snímek se odešle včetně kresby.'}}</small>
   </div>`,
 };
 
@@ -188,8 +192,15 @@ export const ReportButton = {
   </button>`,
 };
 
+export const CaptureButton = {
+  template: `<button type="button" class="primary">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>
+    Vyfotit tuto kartu
+  </button>`,
+};
+
 export const ReportIssue = {
-  components: {ReportButton, Markup},
+  components: {ReportButton, CaptureButton, Markup},
   inject: ["portalApi"],
   props: { page: String },
   emits: ["submitted"],
@@ -299,10 +310,7 @@ export const ReportIssue = {
         <markup v-if="preview" ref="markup" :image="preview" :disabled="busy" @remove="clearImage"></markup>
         <div v-else class="report-source">
           <div class="report-actions">
-            <button type="button" v-if="canCapture" class="primary" :disabled="busy" @click="capture">
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>
-              Vyfotit tuto kartu
-            </button>
+            <capture-button v-if="canCapture" :disabled="busy" @click="capture"></capture-button>
             <button type="button" :class="canCapture?'link':'primary'" :disabled="busy" @click="$refs.upload.click()"><ui-icon v-if="!canCapture" name="upload"></ui-icon>Přiložit snímek</button>
             <input hidden ref="upload" type="file" accept="image/png,image/jpeg,image/webp" @change="attach($event.target.files[0]); $event.target.value=''">
           </div>

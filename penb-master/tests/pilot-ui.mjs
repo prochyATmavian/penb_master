@@ -5,8 +5,71 @@ import {transcript} from "../frontend/voice.js";
 globalThis.window = {addEventListener() {}};
 const {Markup} = await import("../frontend/pilot.js");
 const {elapsedText} = await import("../frontend/upload.js");
-const {DemoWork, DemoProject, demoProgress} = await import("../frontend/demo.js");
+const {DemoWork, DemoProject, demoProgress, practiceInputs} = await import("../frontend/demo.js");
 const {WelcomeGuide} = await import("../frontend/guide.js");
+
+function walkthrough(extra={}) {
+  const guide={...WelcomeGuide.data(),...WelcomeGuide.methods,draft:{},focusLesson(){},...extra};
+  Object.defineProperty(guide,"target",{get(){return this.lessons[this.index][0];}});
+  return guide;
+}
+
+test("Po rozboru lze vyzkoušet ruční hodnoty a vrátit se k otázkám beze změny vzoru", () => {
+  const guide=walkthrough();
+  guide.openStep(2);
+  assert.equal(guide.target,"tables");
+  const sample=Object.freeze({height:2.6,flats:15,area:1180,volume:3600});
+  const demo={...DemoProject.methods,draft:guide.draft,sample,guided:true,$nextTick(){},
+    $emit(name){if(name==="questions") guide.go("answer");}};
+  demo.openTables();
+  assert.deepEqual(guide.draft.inputs.map(f=>f.value),["15","2,6","1180","3600"]);
+  demo.draft.inputs[0].value="16";
+  demo.returnToQuestions();
+  assert.equal(guide.target,"answer");
+  guide.previous();
+  assert.equal(guide.target,"tables");
+  demo.openTables();
+  assert.equal(demo.draft.inputs[0].value,"16");
+  assert.equal(practiceInputs(sample)[0].value,"15");
+  guide.openStep(3);
+  assert.equal(guide.target,"systems");
+  guide.openStep(4);
+  assert.equal(guide.target,"pdf");
+});
+
+test("Po hlášení následuje gratulace i bez snímku, návrat neztratí dotazník", () => {
+  const guide=walkthrough({draft:{answer:"Radiátory"}});
+  guide.go("feedback");
+  guide.go(guide.index+1);
+  assert.equal(guide.target,"report");
+  guide.go("complete");
+  assert.equal(guide.index,guide.lessons.length-1);
+  guide.previous();
+  assert.equal(guide.target,"report");
+  guide.drawing=true;
+  guide.previous();
+  assert.equal(guide.drawing,false);
+  assert.equal(guide.target,"feedback");
+  assert.equal(guide.draft.answer,"Radiátory");
+});
+
+test("Závěr odděluje odhlášení dema, otevření formuláře a přeskočení průvodce", async () => {
+  for (const [options,action,expected] of [
+    [{guest:true},"exit-demo",["close","exit-demo"]],
+    [{guest:true,canCreate:true},"create",[]],
+    [{canCreate:true},"create",["/auth/welcome","close","create"]],
+    [{canCreate:true,draftFull:true},"create",[]],
+    [{canCreate:true},"exit-demo",[]],
+    [{guest:true},undefined,["/auth/welcome","close"]],
+    [{canCreate:true},undefined,["/auth/welcome","close"]],
+  ]) {
+    const calls=[];
+    const guide=walkthrough({...options,portalApi:async path=>calls.push(path),
+      $refs:{dialog:{close:()=>calls.push("close")}},$emit:event=>calls.push(event)});
+    await guide.finish(action);
+    assert.deepEqual(calls,expected);
+  }
+});
 
 test("Navigace a přiložení řezu jsou okamžité, rozbor spustí jen zpracování", () => {
   const events=[];

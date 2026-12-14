@@ -2,7 +2,8 @@ import { windowLink } from "./session.js?v=2";
 import { AnalysisPanel, elapsedText, PracticeUpload, newPractice } from "./upload.js?v=4";
 import { IntakeForm, VoiceInput } from "./intake.js?v=6";
 import { Pick, answerSpec, loadPresets } from "./catalogue.js?v=3";
-import { ResultFeedback } from "./pilot.js?v=6";
+import { ResultFeedback } from "./pilot.js?v=7";
+import { localized } from "./objects.js?v=6";
 import { ResultOverview } from "./results.js?v=1";
 
 const numbers = new Intl.NumberFormat("cs-CZ", {maximumFractionDigits: 3});
@@ -207,10 +208,20 @@ export const DemoWork = {
 
 // A replay has no project id or connection to a worker.
 // All navigation after the initial GET is local, including questionnaire search.
+// A local copy of the four highlighted inputs from the specialist's Zóna a geometrie section.
+export function practiceInputs(sample) {
+  return [
+    ["zones.flats", "Počet bytů", "", sample.flats],
+    ["clear_height_m", "Světlá výška", "m", sample.height],
+    ["reference_area.area", "Energeticky vztažná plocha", "m²", sample.area],
+    ["geometry.volume", "Vnější vytápěný objem", "m³", sample.volume],
+  ].map(([key,label,unit,value])=>({key,label,unit,original:localized(value),value:localized(value)}));
+}
+
 export const DemoProject = {
   components: { DemoWork, DemoSheet, ResultFeedback, ResultOverview, PracticeUpload, IntakeForm, VoiceInput, Pick },
   props: {hosted:Boolean, sample:Object, steps:Array, start:Number, guided:Boolean, lesson:String, practiceDraft:Object},
-  emits: ["submitted", "home", "step", "processing", "stopped", "sample-ready", "systems", "review", "downloaded"],
+  emits: ["submitted", "home", "step", "processing", "stopped", "sample-ready", "systems", "review", "downloaded", "tables-open", "questions"],
   data() {
     return {step:this.start, working:false, dictating:false, localDraft:newPractice(), survey:"", sheet:0, section:this.start===3 && this.lesson==="action" ? 2 : 0, query:"", kind:"all", sheets, kinds, directions,
       sections:["Budova", "Konstrukce", "Technické systémy", "Předpoklady"]};
@@ -224,6 +235,7 @@ export const DemoProject = {
   computed: {
     stage() { return stages[this.step-1]; },
     draft() { return this.practiceDraft || this.localDraft; },
+    reviewing() { return this.step===2 && (!this.guided || this.lesson==="tables") && this.draft.tablesOpen; },
     question() { return this.sample.practice.question; },
     customerView() { return customerForm(this.sample, this.draft); },
     customerAnswers() {
@@ -299,6 +311,17 @@ export const DemoProject = {
   },
   methods: {
     fmt, windowLink,
+    openTables() {
+      this.draft.inputs ||= practiceInputs(this.sample);
+      this.draft.tablesOpen=true;
+      if (this.guided) this.$emit("tables-open");
+      else this.$nextTick(()=>this.$refs.tables?.focus());
+    },
+    returnToQuestions() {
+      if (this.guided) return this.$emit("questions");
+      this.draft.tablesOpen=false;
+      this.$nextTick(()=>this.$refs.manualTrigger?.focus());
+    },
     addSample(add) {
       this.draft.extra = add;
       this.$emit("sample-ready");
@@ -362,8 +385,8 @@ export const DemoProject = {
         <slot v-if="guided && step!==2 && lesson!=='feedback'"></slot>
         <div class="stage-bar" v-if="lesson!=='feedback'">
           <div class="work-head" aria-live="polite">
-            <h2 tabindex="-1" ref="title" :id="guided?'guided-stage':'demo-heading'">{{stage[0]}}</h2>
-            <p v-if="lesson!=='upload'">{{stage[1]}}</p>
+            <h2 tabindex="-1" ref="title" :id="guided?'guided-stage':'demo-heading'">{{reviewing?'Ruční doplnění z podkladů':stage[0]}}</h2>
+            <p v-if="lesson!=='upload' && lesson!=='tables' && !reviewing">{{stage[1]}}</p>
           </div>
           <button v-if="step===3 && lesson!=='systems'" class="primary" data-guide="action" @click="process">{{actionLabel}}<ui-icon name="arrow"></ui-icon></button>
           <div class="sample-download" v-else-if="step===4">
@@ -430,6 +453,27 @@ export const DemoProject = {
         </template>
         <template v-else-if="step===2">
           <slot></slot>
+          <div v-if="(!guided || lesson==='tables') && !reviewing" class="connect-panel">
+            <div><strong>Doplnit přímo v zadání výpočtu</strong>
+              <small>Doložené hodnoty jsou připravené. Po ručním doplnění můžete rovnou spustit výpočet.</small>
+            </div>
+            <button type="button" class="secondary" ref="manualTrigger" data-guide="tables" :disabled="dictating" @click="openTables">Doplnit ručně</button>
+          </div>
+          <section v-if="reviewing" class="specialist practice-inputs" ref="tables" data-guide="tables" tabindex="-1" aria-label="Zóna a geometrie">
+            <h3>Zóna a geometrie</h3>
+            <p class="practice-meta">Ukázka čtyř vstupů. Změny si můžete vyzkoušet, vzorový průkaz zůstane stejný.</p>
+            <table>
+              <thead><tr><th scope="col">Vstup do výpočtu</th><th scope="col">Hodnota</th></tr></thead>
+              <tbody><tr v-for="row in draft.inputs" :key="row.key">
+                <th scope="row">{{row.label}} <small v-if="row.unit">{{row.unit}}</small>
+                  <button v-if="row.value!==row.original" type="button" class="link" @click="row.value=row.original">Vrátit původní hodnotu ({{row.original}})</button>
+                </th>
+                <td><input v-model="row.value" :aria-label="[row.label,row.unit].join(' ').trim()" :inputmode="row.unit?'decimal':'numeric'" maxlength="20"></td>
+              </tr></tbody>
+            </table>
+            <div class="practice-next"><button type="button" class="primary" @click="returnToQuestions">Pokračovat k otázkám <ui-icon name="arrow"></ui-icon></button></div>
+          </section>
+          <template v-if="!reviewing && lesson!=='tables'">
           <div class="questionnaire practice-question">
             <details open class="qgroup">
               <summary><span>Provoz domu</span><small>3 otázky</small><ui-icon name="chevron" class="expand-icon"></ui-icon></summary>
@@ -470,6 +514,7 @@ export const DemoProject = {
               </div>
             </div>
           </details>
+          </template>
         </template>
         <div v-else-if="step===3" class="demo-inputs">
           <div class="demo-tabs" role="group" aria-label="Část výpočtu">

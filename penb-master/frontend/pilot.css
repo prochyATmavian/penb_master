@@ -350,21 +350,61 @@ dialog.guide { position:fixed; inset:0; margin:0; width:100%; height:100dvh; max
   position:absolute; inset:0; z-index:5; display:flex; padding:16px; overflow:auto;
   background:rgb(22 33 49 / 52%); -webkit-backdrop-filter:grayscale(1) blur(4px); backdrop-filter:grayscale(1) blur(4px);
 }
-.guide-report.panel { margin:auto; width:min(486px,100%); padding:26px 30px 22px; box-shadow:0 12px 40px #12284926; }
+.guide-report.panel { margin:auto; width:min(514px,100%); min-width:0; padding:24px 28px 20px; box-shadow:0 12px 40px #12284926; }
 .guide-report h2 { margin:6px 0 10px; font-size:1.26rem; }
+.guide-report h2:focus { outline:none; }
 .guide-report p { font-size:.94rem; line-height:1.55; color:var(--text); }
 .guide-report strong { color:var(--ink); font-weight:650; }
-.guide-point { display:flex; align-items:center; justify-content:center; gap:16px; margin:21px 0; }
-.guide-point .report-button.secondary { position:static; flex:none; padding:11px 15px; border-color:white; color:var(--blue); }
-.guide-point .report-button span { display:inline; }
+.guide-launch,.guide-point,.guide-draw { display:flex; gap:16px; align-items:center; }
+.guide-launch { margin:16px 0; }
+.guide-launch p { font-size:.86rem; }
+.guide-launch .report-button.secondary { position:static; flex:none; padding:10px 12px; }
+.guide-launch .report-button span { display:inline; }
+.guide-practice { padding:18px; border-radius:8px; background:#f0f5fd; }
+.guide-point { justify-content:center; margin:16px 0; }
+.guide-point button { white-space:nowrap; }
+.guide-practice small { display:block; line-height:1.45; color:#465977; }
+.guide-draw { margin-bottom:12px; }
+.guide-draw .guide-character { width:68px; height:68px; }
+.guide-practice .report-preview p { margin:9px 0; font-size:.83rem; }
+.guide-practice .mark-sheet { width:100%; background:#fff; border-radius:5px; }
+.guide-practice canvas { position:relative; }
+.practice-grade { position:absolute; inset:0; display:grid; justify-items:center; align-content:center; gap:7%; pointer-events:none; }
+.practice-grade .grade-scale { width:86%; }
+.guide-complete { text-align:center; }
+.guide-complete .guide-character { margin:16px auto; width:124px; height:124px; }
+.guide-complete h2 { color:var(--deep); font-size:1.6rem; }
+.guide-complete p { max-width:39ch; margin:8px auto; }
 .guide-report footer { display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-top:22px; padding-top:16px; border-top:1px solid var(--line); }
 .guide-report footer .link { margin-right:auto; }
-@media(max-width:480px) {
-  .guide-report.panel { padding:20px; }
+.practice-inputs table { margin-top:13px; }
+.practice-inputs :is(th,td) { padding:8px 10px; }
+.practice-inputs input { text-align:right; width:clamp(92px,22vw,170px); min-height:38px; padding:7px 10px; }
+.practice-inputs th small { display:inline; }
+.practice-inputs th button { display:block; text-align:left; font-size:.8rem; margin-top:4px; }
+.practice-inputs .practice-next { margin-bottom:0; }
+.guide [data-lesson=tables] .lesson-intro { margin-bottom:16px; }
+@media(min-width:781px) {
+  .guide [data-lesson=tables] .lesson-intro { flex-direction:row-reverse; }
+  .guide [data-lesson=tables] .guide-character { transform:scaleX(-1); }
+}
+.guide .practice-inputs.guide-target { box-shadow:none !important; outline:none !important; }
+@media(max-width:500px) {
+  .guide-shade { padding:10px; }
+  .guide-report.panel { padding:16px; }
+  .guide-launch { gap:8px; flex-wrap:wrap; margin-block:12px; }
+  .guide-practice { padding:13px; }
   .guide-point { gap:10px; }
-  .guide-point .guide-character { width:clamp(54px,21vw,84px); height:auto; }
-  .guide-point .report-button.secondary { padding:9px; font-size:.83rem; }
-  .guide-report footer .secondary { order:3; width:100%; }
+  .guide-point .guide-character { width:clamp(48px,17vw,80px); height:auto; }
+  .guide-point button { padding:9px; font-size:.83rem; }
+  .guide-complete footer .primary { order:-1; width:100%; justify-content:center; }
+  .guide-complete footer .primary:last-child:nth-child(2) { width:auto; order:0; }
+  .practice-inputs :is(th,td) { padding:7px 4px; }
+  .guide-practice .mark-tools { gap:6px 12px; }
+  .guide-practice .mark-tools .link:last-child { margin-left:0; }
+  .practice-grade { font-size:.84rem; }
+  .practice-grade .grade-scale .selected { height:32px; font-size:.95rem; }
+  .practice-grade .grade-scale span { height:22px; }
 }
 @media(max-height:500px) {
   .guide-report.panel { padding:14px 20px; }
