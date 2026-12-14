@@ -79,6 +79,10 @@ Souhrnné a podrobné zadání mají v ukázce vlastní upravitelnou kopii vzoro
 
 Přepnutím zpět na **S AI** se vrátíte k otázkám. V ukázce se při přepínání zachovají ruční úpravy i rozepsané odpovědi. V dotazníku můžete odpověď o vytápění napsat, vybrat z katalogu nebo nadiktovat, pokud to podporuje prohlížeč. Cvičné odpovědi a přílohy zůstávají v paměti okna do ukončení nebo obnovení ukázky. PENB master je neposílá na server. Výpočet a PDF nadále vycházejí ze vzorových dat.
 
+Kliknutím na své jméno otevřete **Nastavení** nebo se odhlásíte. V profilu lze změnit jméno, organizaci a telefon. Přihlašovací údaj se nemění. V části **Moje dokumenty** můžete uložit oprávnění, podpis a razítko jako PDF, PNG nebo JPEG do 5 MB na soubor. Jsou dostupné jen pod vaším účtem, do průkazu se automaticky nevkládají.
+
+V části **Podklady projektů** najdete soubory podle projektu. Před zpracováním lze podklady přidávat, stahovat, nahrazovat a odstraňovat. Odevzdaný dotazník s přílohami a podklady dokončených či archivovaných projektů jsou pouze ke čtení.
+
 Pro přihlášení k jinému účtu nebo spuštění dema otevřete [PENB master](https://penb.sunio.cz/) v novém okně prohlížeče. Při obnovení stránky zůstane vybraný účet přihlášený. Odhlášení v jednom okně nezruší přihlášení druhého účtu.
 
 Ukázka bere výsledky z předem sestavených souborů v `studio/demo_data`. Neukládá žádné projekty a nepřipojuje počítač uživatele ke Codexu. Schémata jsou ilustrativní, identifikace budovy je nahrazená a podklady neobsahují původní skeny. Pro aktualizaci ukázky spusťte v kořeni aplikace `PYTHONPATH=. python3 deploy/build_demo.py` s nastaveným jádrem. Skript má vlastní sadu technických hodnot a přepočítá průkaz bez přístupu k soukromým projektům. Před nasazením zkontrolujte výstupy a spusťte `tests/test_portal.py`.
@@ -97,7 +101,7 @@ Pro odesílání potvrzení registrace nainstalujte jednotky [penb-mail.socket](
 
 Tester může mít tři rozpracované projekty a dokončit tři různé projekty za kalendářní měsíc (UTC). Správce PENB je z obou počtů vyňatý. Počítá se první úspěšný výsledný výpočet v ručním nebo AI režimu. Při opravě již dokončeného projektu se další místo neodečítá. Na jeden projekt připadá nejvýše 60 dokumentů včetně příloh zákaznického dotazníku. Originály jsou v úložišti aplikace na serveru.
 
-Registrace uvádí kontaktní e-mail a umožňuje doplnit organizaci a telefon. Vyžaduje potvrzení podmínek pilotu a informací o zpracování osobních údajů. Volby pro vývoj a pro diplomovou práci jsou samostatné a dobrovolné. Uživatel je může změnit přes **Soukromí**. Portál eviduje verzi a čas každého rozhodnutí. [Informace k pilotu](https://penb.sunio.cz/ochrana-udaju)
+Registrace uvádí kontaktní e-mail a umožňuje doplnit organizaci a telefon. Vyžaduje potvrzení podmínek pilotu a informací o zpracování osobních údajů. Volby pro vývoj a pro diplomovou práci jsou samostatné a dobrovolné. Uživatel je může změnit kliknutím na své jméno a volbou **Nastavení → Soukromí**. Portál eviduje verzi a čas každého rozhodnutí. [Informace k pilotu](https://penb.sunio.cz/ochrana-udaju)
 
 V uzavřeném pilotu mohou schválení testeři zpracovat vlastní projekty přes serverový Codex. Po registraci musí správce schválit každý účet. Tester spouští rozbor a přípravu přímo ve webu. Web předává jednorázový projektový kód přes skupinově omezený unixový socket. Přihlášení je uložené v soukromém domovském adresáři samostatného systémového účtu `penb-codex`. Tento účet čte přidělené části podkladů přes projektové rozhraní.
 

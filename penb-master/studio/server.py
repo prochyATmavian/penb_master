@@ -206,6 +206,7 @@ def project_view(doc):
                     "studio_answers",
                     "studio_intake",
                     "studio_intake_topics",
+                    "studio_from_intake",
                 )
             }
             for a in doc.evidence
@@ -717,11 +718,33 @@ async def customer_submit(request: Request):
         return await intake.receive(request, pid)
 
 
+def require_editable_files(pid):
+    require_phase(pid, "upload", "analysis_failed")
+    with store.connect() as db:
+        state = project_lifecycle.metadata(db, pid, None)
+    if state["completed"] or state["in_progress"] or state["archived_at"]:
+        raise HTTPException(409, "Podklady tohoto projektu jsou už jen ke čtení.")
+
+
+@app.post("/studio/projects/{pid}/files/change")
+def change_file(pid: str, revision: int = Form(...), asset: str = Form(...),
+                action: str = Form(...), file: UploadFile | None = File(None)):
+    require_editable_files(pid)
+    doc = current(pid, revision)
+    if action not in ("replace", "remove") or (file is not None) != (action == "replace"):
+        raise HTTPException(422, "Pro nahrazení vyberte právě jeden soubor.")
+    original = next((a for a in doc.evidence if a["id"] == asset), None)
+    if not original or not evidence.can_change(original):
+        raise HTTPException(409, "Tento podklad nelze upravit. Můžete přidat nový soubor.")
+    items = [(file.filename or "", file.file, original.get("studio_role") or "document")] if file else []
+    return project_view(evidence.ingest(pid, items, replace_id=asset))
+
+
 @app.post("/studio/projects/{pid}/files")
 def upload(
     pid: str, files: list[UploadFile] = File(...), role: str = Form("document"), revision: int = Form(...)
 ):
-    require_phase(pid, "upload", "analysis_failed")
+    require_editable_files(pid)
     current(pid, revision)
     doc = evidence.ingest(pid, [(f.filename or "", f.file, role) for f in files])
     return project_view(doc)

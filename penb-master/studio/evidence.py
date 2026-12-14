@@ -6,7 +6,7 @@ import shutil
 import zipfile
 from contextlib import ExitStack
 from pathlib import Path
-from uuid import uuid4
+from uuid import UUID, uuid4
 from .engine import DATA, ROOT, native, store
 
 SAMPLE = ROOT / "testovací vzorek" / "BD - Třeboňská 672"
@@ -27,8 +27,22 @@ def document_count(doc):
                ("sketch_original_id", "studio_answers", "studio_intake")))
 
 
-def ingest(project_id, items, *, sample=False, intake=False, intake_topics=None):
+def can_change(asset):
+    return not any(asset.get(key) for key in ("studio_intake", "studio_from_intake", "studio_intake_topics",
+                                             "studio_answers", "sketch_original_id"))
+
+
+def ingest(project_id, items, *, sample=False, intake=False, intake_topics=None, replace_id=None):
     doc = store.get(project_id)
+    retired = []
+    if replace_id:
+        original = next((a for a in doc.evidence if a["id"] == replace_id), None)
+        if not original or not can_change(original):
+            raise ValueError("Tento podklad nelze upravit. Můžete přidat nový soubor.")
+        retired = [a for a in doc.evidence if a["id"] == replace_id or a.get("sketch_original_id") == replace_id]
+        if any(str(UUID(a["id"])) != a["id"] for a in retired):
+            raise ValueError("Podklad nemá platný identifikátor.")
+        doc.evidence = [a for a in doc.evidence if a not in retired]
     existing = {(a["filename"], a["sha256"]): a for a in doc.evidence}
 
     def label(asset, topic):
@@ -65,6 +79,8 @@ def ingest(project_id, items, *, sample=False, intake=False, intake_topics=None)
                 raise ValueError(f"Soubor {name} je prázdný.")
             key = (name, digest.hexdigest())
             if key in existing and not intake_note:
+                if replace_id and not origin:
+                    raise ValueError("Tento soubor už v projektu je. Původní podklad zůstal zachován.")
                 label(existing[key], topic)
                 shutil.rmtree(folder)
                 return
@@ -125,11 +141,18 @@ def ingest(project_id, items, *, sample=False, intake=False, intake_topics=None)
             doc.name = "BD Třeboňská 672"
         if doc.evidence == store.get(project_id).evidence and not sample:
             return doc
-        return store.save(doc, expected=doc.revision, description="Nahrání dokumentace budovy")
+        description = "Nahrání dokumentace budovy"
+        if replace_id:
+            description = "Nahrazení podkladu" if created else "Odstranění podkladu"
+        saved = store.save(doc, expected=doc.revision, description=description)
     except BaseException:
         for folder in created:
             shutil.rmtree(folder, ignore_errors=True)
         raise
+    # Keep originals until the replacement passes every check and the revision commits.
+    for asset in retired:
+        shutil.rmtree(DATA / "evidence" / doc.id / asset["id"], ignore_errors=True)
+    return saved
 
 
 def import_sample(doc):

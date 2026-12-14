@@ -37,7 +37,8 @@ https://penb.sunio.cz {
 	import secure_headers
 	handle_errors {
 		import secure_headers
-		respond "{err.status_code}" {err.status_code}
+		header Content-Type "text/plain; charset=utf-8"
+		respond "PENB master teď nemůže požadavek vyřídit. Zkuste to prosím za chvíli znovu." {err.status_code}
 	}
 
 	route {

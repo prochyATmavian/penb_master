@@ -11,8 +11,8 @@
     <script type="importmap">
       { "imports": { "vue": "/engine-ui/vue.js" } }
     </script>
-    <link rel="stylesheet" href="/pilot.css?v=16" />
-    <script type="module" src="/main.js?v=50"></script>
+    <link rel="stylesheet" href="/pilot.css?v=17" />
+    <script type="module" src="/main.js?v=51"></script>
   </head>
   <body>
     <div id="app" v-cloak>
@@ -92,19 +92,23 @@
               <b v-if="waiting.length">{{waiting.length}}</b>
             </button>
             <button v-if="hosted" class="guide-trigger" aria-label="Spustit průvodce" title="Spustit průvodce" @click="$refs.guide.show()">?</button>
-            <button v-if="hosted && !guest" class="link account-privacy" @click="openPrivacy">Soukromí</button>
-            <span v-if="guest" class="guest-label">DEMO</span>
-            <button v-if="hosted" class="account-exit" :disabled="busy" @click="signOut" title="Odhlásit se">
-              <span>{{guest ? "Ukončit demo" : user.name}}</span>
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></svg><span class="sr">Odhlásit se</span>
-            </button>
+            <account-menu v-if="hosted && !guest" :user="user" :disabled="busy" :current-id="doc?.id"
+              :version="privacyVersion" :block-editing="manualDirty || pending || running || manualRunning"
+              @logout="signOut" @rename="user.name=$event" @projects="projectList=$event" @documents-changed="filesChanged"></account-menu>
+            <template v-if="guest">
+              <span class="guest-label">DEMO</span>
+              <button type="button" class="account-exit" :disabled="busy" @click="signOut" aria-label="Ukončit demo" title="Ukončit demo">
+                <span>Ukončit demo</span>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></svg>
+              </button>
+            </template>
           </nav>
         </div>
       </header>
       <main class="shell">
         <div v-if="error" role="alert" class="notice">
           {{error}}
-          <button class="link" @click="retryLoad">Obnovit</button>
+          <button class="link" @click="retryLoad">Zkusit znovu</button>
         </div>
         <div v-if="loading" class="loading-shell" role="status">
           <span class="sr">Načítání projektu…</span><div></div><div></div>
@@ -511,7 +515,7 @@
       <report-issue v-if="hosted" :page="reportPage" @submitted="reportSubmitted"></report-issue>
       <dialog aria-labelledby="dialog-title" ref="dialog" @close="modal=''" @click="onBackdrop">
         <div class="dialog-head">
-          <h2 id="dialog-title">{{modal==='discard'?'Odstranit rozpracovaný projekt?':modal==='new'?'Nový projekt':modal==='inbox'?'Notifikační centrum':modal==='desktop'?'Připojit Codex':modal==='privacy'?'Soukromí':'Vybrat projekt'}}</h2>
+          <h2 id="dialog-title">{{modal==='discard'?'Odstranit rozpracovaný projekt?':modal==='new'?'Nový projekt':modal==='inbox'?'Notifikační centrum':modal==='desktop'?'Připojit Codex':'Vybrat projekt'}}</h2>
           <button class="close" aria-label="Zavřít" @click="$refs.dialog.close()"><ui-icon name="close"></ui-icon></button>
         </div>
         <form v-if="modal==='new'" class="new-project" @submit.prevent="createNamed">
@@ -530,9 +534,6 @@
             <button type="button" class="primary" :disabled="busy" @click="changeProject(selectedDraft,'discard')">Trvale odstranit</button>
           </div>
         </div>
-        <form v-else-if="modal==='privacy'" class="privacy-choices" @submit.prevent="savePrivacy"><label><input type="checkbox" v-model="privacyAck" required> Souhlasím s podmínkami pilotu a beru na vědomí <a href="/ochrana-udaju" target="_blank" rel="noopener">informace o zpracování osobních údajů</a>.</label>
-                <label><input type="checkbox" v-model="development"> Volitelně povoluji použít anonymizované technické údaje a výřezy z mých podkladů pro další vývoj aplikace.</label>
-                <label><input type="checkbox" v-model="thesis"> Volitelně povoluji použít anonymizované technické údaje a výřezy z mých podkladů v diplomové práci a její obhajobě.</label><p v-if="panelError" role="alert">{{panelError}}</p><button class="primary" :disabled="busy">Uložit volby</button></form>
         <div v-else-if="modal==='inbox'" class="inbox-list">
           <h3>Žádosti o registraci <span>{{waiting.length}}</span></h3>
           <p v-if="!waiting.length">Žádné žádosti nečekají na schválení.</p>

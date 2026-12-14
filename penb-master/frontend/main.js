@@ -1,3 +1,5 @@
+import { AccountMenu } from "./account.js?v=1";
+import { requestMessage } from "./request-error.js?v=1";
 import { AnalysisPanel, DocumentPicker, elapsedText } from "./upload.js?v=4";
 import { windowFetch, windowLink, newWindowSession } from "./session.js?v=2";
 import { WelcomeGuide } from "./guide.js?v=16";
@@ -9,6 +11,7 @@ import { ResultOverview } from "./results.js?v=1";
 import { Specialist } from "./specialist.js?v=15";
 import { Catalogue, Pick, loadPresets, answerSpec } from "./catalogue.js?v=3";
 
+const privacyVersion = "2026-12-14";
 const steps = ["Podklady", "Doplnění údajů", "Výpočet", "Výsledek"];
 const manualQuery = (own, detailed, fromExtraction) =>
   "own=" + own + "&detailed=" + detailed + "&from_extraction=" + fromExtraction;
@@ -62,9 +65,9 @@ async function api(path, body) {
     }
   }
   const entering = ["/auth/login", "/auth/demo", "/auth/register"].includes(path);
-  const r = await windowFetch(path, options).catch(error => {
+  const r = await windowFetch(path, options).catch(() => {
     if (entering) throw Error("Server není dostupný. Zkontrolujte připojení a zkuste to znovu.");
-    throw error;
+    throw Error(requestMessage(0,null,body!==undefined));
   });
   if (!r.ok) {
     if (!path.startsWith("/auth/")) recordIssue("HTTP " + r.status + " " + (options.method || "GET"));
@@ -72,7 +75,8 @@ async function api(path, body) {
       location.replace("/");
       throw Error("Přihlášení vypršelo.");
     }
-    const d = await r.json().catch(() => ({}));
+    const d = await r.json().catch(() => null) || {};
+    if (r.status>=500) throw Error(requestMessage(r.status,null,!entering && body!==undefined));
     if (r.status === 403 && entering && (!d.detail || d.detail === "Požadavek není povolen.")) {
       throw Error("Server nemohl ověřit, že formulář pochází z PENB masteru. Obnovte stránku a zkuste to znovu. Pokud problém trvá, otevřete penb.sunio.cz v novém panelu.");
     }
@@ -81,19 +85,17 @@ async function api(path, body) {
         : r.status === 422 ? "Zkontrolujte vyplněné údaje a zkuste to znovu."
         : "Formulář se nepodařilo odeslat. Zkuste to prosím za chvíli.");
     }
-    throw Error(
-      typeof d.detail === "string" ? d.detail : "Požadavek se nepodařilo dokončit (" + r.status + ").",
-    );
+    throw Error(requestMessage(r.status,d.detail,body!==undefined));
   }
   return r.json();
 }
 createApp({
   provide(){return {portalApi:api, openCatalogue:spec=>this.$refs.catalogue.show(spec)};},
-  components: {AnalysisPanel, DocumentPicker, WelcomeGuide, ReportIssue, ResultFeedback, FeedbackBoard, IntakeForm, IntakePanel, VoiceInput,
+  components: {AccountMenu, AnalysisPanel, DocumentPicker, WelcomeGuide, ReportIssue, ResultFeedback, FeedbackBoard, IntakeForm, IntakePanel, VoiceInput,
     Pick, Catalogue, ProjectHome, ProjectModeSwitch, DemoProject, ResultOverview,
   },
   data: () => ({
-    steps,
+    steps, privacyVersion,
     collections,
     layout: "grid",
     collection: "",
@@ -402,22 +404,19 @@ createApp({
       } catch(e) { this.authError=e.message; }
       finally { this.busy=false; }
     },
-    async openPrivacy() {
+    async filesChanged(updated) {
+      if (updated.id===this.doc?.id) {
+        this.doc=updated;
+        this.showCollection("");
+      }
       try {
-        const choice = await api("/auth/privacy");
-        this.privacyAck = choice.version === "2026-12-14";
-        this.development = !!choice.development;
-        this.thesis = !!choice.thesis;
-        this.showDialog("privacy");
-      } catch (e) { this.error = e.message; }
-    },
-    async savePrivacy() {
-      this.busy=true;
-      try {
-        await api("/auth/privacy", {version:"2026-12-14",acknowledged:this.privacyAck,development:this.development,thesis:this.thesis});
-        this.$refs.dialog.close();
-      } catch(e) { this.panelError=e.message; }
-      finally { this.busy=false; }
+        const editor=this.editor;
+        if (updated.id===this.doc?.id && editor && !this.manualDirty) {
+          const model=await api(this.path("manual?" + manualQuery(editor.own,editor.detailed,editor.from_extraction)));
+          if (editor===this.editor && !this.manualDirty && this.doc?.revision===updated.revision) this.setEditor(model);
+        }
+        this.projectList=await api("/studio/projects");
+      } catch(e) { this.error=e.message; }
     },
     async signOut() {
       if (this.pending || this.description.trim() || this.manualDirty) {
@@ -732,6 +731,7 @@ createApp({
         const d = await api("/studio/projects/" + id);
         if (seq !== this.sequence || id !== this.doc?.id) return;
         const changed = this.phase !== d.phase;
+        if (d.doc.revision < this.doc.revision) return;
         this.doc = d.doc;
         this.aiQuota = d.ai_quota || null;
         if (this.aiQuota) this.accountQuota = this.aiQuota;

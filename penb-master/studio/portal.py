@@ -9,9 +9,11 @@ from starlette.responses import JSONResponse
 
 from . import accounts, approval_mail, feedback, intake, bridge, codex_mcp, codex_oauth, private_server, server
 from .engine import store
+from . import user_settings
 
 extra = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 extra.include_router(accounts.router)
+extra.include_router(user_settings.router)
 extra.include_router(feedback.router)
 extra.include_router(bridge.router)
 extra.include_router(codex_oauth.router)
@@ -31,7 +33,7 @@ CONSENT = "/codex/confirm"
 DESKTOP = {"/desktop/" + key for key in ("pair", "next", "finish", "read", "close")}
 READ = re.compile(rf"/studio/projects/{UUID}(?:/(?:intake|desktop|manual(?:/prepared)?|(?:manual/)?download/[a-z0-9_-]+\.(?:pdf|json|xml|zip)))?"
                   rf"|/api/projects/{UUID}/assets/{UUID}(?:/thumbnail)?|/studio/(?:catalog|manual-schema|projects|demo/(?:(?:project|practice|vstupy|vypocet)\.json|penb\.pdf))")
-WRITE = re.compile(rf"/studio/projects(?:/{UUID}/(?:intake(?:/link|/revoke|/file)?|manage|files|note|analyze|prepare|working-prepare|facade-prepare|calculate|stop|review|verify-address|undo-answer|answers?|manual|desktop/(?:connect|disconnect)))?")
+WRITE = re.compile(rf"/studio/projects(?:/{UUID}/(?:intake(?:/link|/revoke|/file)?|manage|files(?:/change)?|note|analyze|prepare|working-prepare|facade-prepare|calculate|stop|review|verify-address|undo-answer|answers?|manual|desktop/(?:connect|disconnect)))?")
 
 
 def authorized(request, pid):
@@ -58,6 +60,7 @@ def authorized(request, pid):
 async def app(scope, receive, send):
     if scope["type"] == "lifespan":
         accounts.init()
+        user_settings.init()
         codex_oauth.init()
         mcp = codex_mcp.build_server()
         extra.state.codex_transport = mcp.streamable_http_app()
@@ -99,8 +102,9 @@ async def app(scope, receive, send):
             WRITE if method == "POST" else READ).fullmatch(path):
         denied = 404
     elif method == "POST":
-        uploading = path in ("/intake/submit", "/auth/feedback") or bool(project and path.endswith(("/files", "/intake")))
+        uploading = path in ("/intake/submit", "/auth/feedback", "/auth/documents") or bool(project and path.endswith(("/files", "/files/change", "/intake")))
         maximum = (feedback.MAX_IMAGE + 64 * 1024 if path == "/auth/feedback" else
+                   user_settings.MAX_SIZE + 64 * 1024 if path == "/auth/documents" else
                    intake.MAX_BODY if path.endswith(("/intake", "/intake/submit")) else 220 * 1024**2 if uploading else 8192
                    if path == "/intake/file" or path.startswith("/auth/") or (mcp and path != "/mcp") else 8 * 1024**2)
         lengths = h.getlist("content-length")
