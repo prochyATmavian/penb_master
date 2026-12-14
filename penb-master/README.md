@@ -79,7 +79,7 @@ Souhrnné a podrobné zadání mají v ukázce vlastní upravitelnou kopii vzoro
 
 Přepnutím zpět na **S AI** se vrátíte k otázkám. V ukázce se při přepínání zachovají ruční úpravy i rozepsané odpovědi. V dotazníku můžete odpověď o vytápění napsat, vybrat z katalogu nebo nadiktovat, pokud to podporuje prohlížeč. Cvičné odpovědi a přílohy zůstávají v paměti okna do ukončení nebo obnovení ukázky. PENB master je neposílá na server. Výpočet a PDF nadále vycházejí ze vzorových dat.
 
-Na webu přes **Další účet** otevřete nové okno pro jiné přihlášení nebo DEMO. Při obnovení stránky zůstane vybraný účet přihlášený. Odhlášení v jednom okně nezruší přihlášení druhého účtu.
+Pro přihlášení k jinému účtu nebo spuštění dema otevřete [PENB master](https://penb.sunio.cz/) v novém okně prohlížeče. Při obnovení stránky zůstane vybraný účet přihlášený. Odhlášení v jednom okně nezruší přihlášení druhého účtu.
 
 Ukázka bere výsledky z předem sestavených souborů v `studio/demo_data`. Neukládá žádné projekty a nepřipojuje počítač uživatele ke Codexu. Schémata jsou ilustrativní, identifikace budovy je nahrazená a podklady neobsahují původní skeny. Pro aktualizaci ukázky spusťte v kořeni aplikace `PYTHONPATH=. python3 deploy/build_demo.py` s nastaveným jádrem. Skript má vlastní sadu technických hodnot a přepočítá průkaz bez přístupu k soukromým projektům. Před nasazením zkontrolujte výstupy a spusťte `tests/test_portal.py`.
 

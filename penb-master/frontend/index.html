@@ -11,7 +11,7 @@
     <script type="importmap">
       { "imports": { "vue": "/engine-ui/vue.js" } }
     </script>
-    <link rel="stylesheet" href="/pilot.css?v=15" />
+    <link rel="stylesheet" href="/pilot.css?v=16" />
     <script type="module" src="/main.js?v=50"></script>
   </head>
   <body>
@@ -93,9 +93,6 @@
             </button>
             <button v-if="hosted" class="guide-trigger" aria-label="Spustit průvodce" title="Spustit průvodce" @click="$refs.guide.show()">?</button>
             <button v-if="hosted && !guest" class="link account-privacy" @click="openPrivacy">Soukromí</button>
-            <a v-if="hosted" class="next-window" href="/" target="_blank" rel="noopener" title="Přihlásit se k dalšímu účtu nebo otevřít demo v novém okně" aria-label="Další účet v novém okně">
-              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6L10 14m0-9H4v15h15v-6"/></svg><span>Další účet</span>
-            </a>
             <span v-if="guest" class="guest-label">DEMO</span>
             <button v-if="hosted" class="account-exit" :disabled="busy" @click="signOut" title="Odhlásit se">
               <span>{{guest ? "Ukončit demo" : user.name}}</span>
