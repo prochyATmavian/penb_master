@@ -111,3 +111,71 @@ def test_approval_outbox_survives_failure_and_never_queues_on_rejection(client,m
     assert "https://penb.sunio.cz/" in mail.get_content()
     with pytest.raises(ValueError):
         mail_sender.message("test@example.invalid", "a@example.invalid,b@example.invalid", sent[0][1])
+
+
+def test_distinct_windows_in_one_browser(client):
+    from test_portal import CREDS
+    c = client
+    first, second, guest = ({"X-Penb-Window": char * 32} for char in "abc")
+    c.post("/auth/register", json=dict(USER, privacy=NOTICE, name="Tester")).raise_for_status()
+    cookies = []
+
+    def login(window, data):
+        result = c.post("/auth/login" if data else "/auth/demo", headers=window, json=data)
+        result.raise_for_status()
+        value = result.headers["set-cookie"]
+        assert "HttpOnly" in value and "Secure" in value
+        assert value.split("=")[0].endswith("-" + window["X-Penb-Window"])
+        cookies.append(value.split(";")[0])
+        c.headers["cookie"] = "; ".join(cookies)
+
+    login(first, CREDS)
+    uid = c.get("/auth/notifications", headers=first).json()[0]["id"]
+    c.post(f"/auth/notifications/{uid}/approve", headers=first, json={}).raise_for_status()
+    pid = c.post(ROOT, json={"name":"První okno"}, headers=first).json()["id"]
+    login(second, USER)
+    login(guest, {})
+    assert c.get("/auth/session", headers=first).json()["user"]["admin"]
+    assert c.get("/auth/session", headers=second).json()["user"]["login"] == USER["login"]
+    assert c.get("/auth/session", headers=guest).json()["demo"]
+    assert c.get("/auth/session").json()["user"] is None
+    assert c.get(ROOT + "/" + pid, headers=first).is_success
+    assert c.get(ROOT + "/" + pid, headers=second).status_code == 404
+    assert c.get(ROOT + "/" + pid + "/intake", headers=first).is_success
+    assert c.get(ROOT + "/" + pid + "/intake", headers=second).status_code == 404
+    assert c.get(ROOT + "/" + pid + "?penb_slot=" + "b"*32).status_code == 404
+    assert c.post(ROOT + "/" + pid + "/note", headers=second,
+                  json={"revision":1, "text":"Test"}).status_code == 404
+    assert c.get(ROOT, headers=guest).status_code == 401
+    assert c.get("/auth/notifications", headers=second).status_code == 403
+    assert c.get(ROOT, headers={"X-Penb-Window":"d"*32}).status_code == 401
+    assert c.get("/auth/session", headers={"X-Penb-Window":"bad"}).status_code == 400
+    pdf = "/studio/demo/penb.pdf?penb_slot=" + guest["X-Penb-Window"]
+    assert c.get(pdf).is_success
+    assert c.get(pdf, headers={"cookie":cookies[0]}).status_code == 401
+    assert c.get(ROOT, headers={**first, "cookie":cookies[1]}).status_code == 401
+    assert c.get(pdf, headers=first).status_code == 400
+    assert c.post("/auth/logout?penb_slot=" + "a"*32, json={}).status_code == 400
+    c.post("/auth/logout", headers=guest, json={}).raise_for_status()
+    assert c.get(pdf).status_code == 401
+    c.post("/auth/logout", headers=second, json={}).raise_for_status()
+    assert c.get(ROOT, headers=second).status_code == 401
+    assert c.get(ROOT + "/" + pid, headers=first).is_success
+
+
+def test_practice_reuses_forms_without_project(client):
+    from studio import contract, intake
+    c = client
+    path = "/studio/demo/practice.json"
+    assert c.get(path).status_code == 401
+    demo(c)
+    data = c.get(path).json()
+    assert data["intake"]["fields"] == intake.FIELDS
+    assert data["intake"]["pickers"]["heat"][0]["equipment"]
+    assert data["intake"]["documents"]["max_files"] == intake.MAX_FILES
+    assert data["intake"]["draft"]["files"] == []
+    assert data["question"]["label"] == contract.INDEX["heating.equipment"]["label"]
+    assert any("Radiátory" in row["label"] for row in data["presets"]["groups"][data["question"]["key"]])
+    assert c.post(path, json={}).status_code == 404
+    auth(c)
+    assert c.get(ROOT).json() == []

@@ -1,3 +1,4 @@
+import { windowFetch, newWindowSession } from "./session.js";
 const id = new URLSearchParams(location.search).get("id");
 const login = document.getElementById("login");
 const consent = document.getElementById("consent");
@@ -9,7 +10,7 @@ async function request(path, data) {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(data),
   };
-  const response = await fetch(path, options);
+  const response = await windowFetch(path, options);
   const result = await response.json();
   if (!response.ok) throw new Error(result.detail || "Požadavek se nepodařilo dokončit.");
   return result;
@@ -38,6 +39,7 @@ login.addEventListener("submit", event => {
   event.preventDefault();
   act(event.submitter, async () => {
     const data = Object.fromEntries(new FormData(login));
+    newWindowSession();
     const result = await request("/auth/login", data);
     login.reset();
     showUser(result.user);

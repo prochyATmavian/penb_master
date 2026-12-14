@@ -100,10 +100,49 @@ dialog.guide { position:fixed; inset:0; margin:0; width:100%; height:100dvh; max
 }
 .guide-tip .report-actions { margin-top:12px; }
 .guide-tip .report-actions button { padding:8px; font-size:.8rem; }
-.tour-survey { padding:clamp(18px,3vw,34px); margin:auto; }
-.tour-survey h1 { font-size:1.4rem; margin-top:8px; }
-.tour-survey h3 { margin-top:20px; }
-.tour-survey p { font-size:.9rem; color:var(--muted); }
+.project-tools .next-window { display:inline-flex; gap:6px; align-items:center; min-height:36px; font-size:.84rem; font-weight:550; color:var(--text); text-decoration:none; white-space:nowrap; }
+.next-window .icon { width:16px; height:16px; }
+.next-window:hover { color:var(--blue); }
+.guide-canvas .first-upload { margin-top:164px; }
+.guide-canvas .focus-invite > :not(.survey-panel) { filter:blur(4px); opacity:.34; user-select:none; }
+.focus-invite .survey-panel p { max-width:325px; font-size:.91rem; }
+.focus-invite .survey-panel { border-color:#a9bfdf; box-shadow:0 6px 24px #172f5412; }
+.guide-tip.lesson-intro { position:relative; width:min(100%,670px); margin:0 auto 24px; box-shadow:0 3px 14px #1436680e; background:#f1f6ff; border:1px solid #c1d5f3; }
+.guide-tip.lesson-intro .link { margin-top:8px; padding:4px 0; }
+.guide-canvas .tour-survey { padding:0; }
+.public-survey>.brand { display:flex; gap:4px; margin:0 0 6px; }
+.tour-survey .brand { margin-top:20px; }
+.tour-survey .guide-target { outline:none !important; box-shadow:none !important; }
+.tour-survey h1 { font-size:clamp(1.35rem,3vw,1.8rem); margin:24px 0; }
+.tour-survey .survey-actions { margin-top:12px; }
+.practice-meta { font-size:.82rem; color:var(--muted); line-height:1.55; margin:10px 0; }
+.practice-next { display:flex; justify-content:flex-end; margin:18px 0 24px; }
+.practice-sheets { margin-top:24px; border-top:1px solid var(--line); }
+.practice-sheets>summary { color:var(--blue); cursor:pointer; padding:18px 0; font-weight:570; font-size:.93rem; }
+.practice-files { padding:0; margin:10px 0 0; list-style:none; }
+.practice-files li { font-size:.88rem; display:flex; gap:12px; justify-content:space-between; padding:10px 0; border-top:1px solid var(--line); overflow-wrap:anywhere; }
+.practice-upload .note-body textarea { display:block; width:100%; }
+.practice-question .qrow { padding:20px 14px; margin:3px; }
+.practice-question .qrow .qh { margin-top:6px; color:var(--muted); font-size:.89rem; }
+.practice-question .guide-target { outline-width:2px !important; outline-offset:0; box-shadow:none !important; background:white; }
+.practice-question .qinput { flex-wrap:wrap; align-items:center; }
+.practice-question .qinput .cat-pick { align-self:center; }
+.practice-question .qinput .voice-control>button { min-height:38px; }
+.practice-question .qinput textarea { min-width:min(100%,260px); }
+.practice-question .qinput .voice-control { max-width:245px; }
+@media (max-width:980px) {
+  .next-window span { display:none; }
+  .project-tools .next-window { justify-content:center; width:32px; }
+}
+@media (max-width:620px) {
+  .practice-question .qrow { padding:16px 10px; }
+  .practice-question .qinput textarea { flex-basis:100%; }
+  .practice-question .qinput { gap:8px; }
+  .practice-question .qinput button { padding-inline:8px; font-size:.82rem; margin-left:0; }
+  .practice-question .qinput .secondary { margin-left:auto; }
+  .guide-canvas .first-upload { margin-top:150px; }
+  .guide-canvas .tour-survey .survey-pickers { grid-template-columns:1fr; }
+}
 .guide .survey-options .link { padding:6px; text-align:left; }
 @media(max-width:640px) {
   .guide-top { gap:12px; padding-block:8px; font-size:.8rem; }

@@ -120,8 +120,14 @@ def limit(request, bucket, count, seconds):
         q.append(now)
 
 
+def window_cookie(request, base):
+    # The window ID only selects a cookie. The secret stays in an HttpOnly cookie.
+    slot = request.state.window_slot
+    return f"{base}-{slot}" if slot else base
+
+
 def current(request):
-    token = request.cookies.get(COOKIE, "")
+    token = request.cookies.get(window_cookie(request, COOKIE), "")
     if not re.fullmatch(r"[a-zA-Z0-9_-]{43}", token):
         return None
     with store.connect() as db:
@@ -200,15 +206,15 @@ def enter_demo(request: Request, response: Response):
     lifetime = 2 * 3600
     with store.connect() as db:
         db.execute("DELETE FROM demo_sessions WHERE expires<=? OR token=?",
-                   (time.time(), digest(request.cookies.get(DEMO_COOKIE, ""))))
+                   (time.time(), digest(request.cookies.get(window_cookie(request, DEMO_COOKIE), ""))))
         db.execute("INSERT INTO demo_sessions(token,expires) VALUES (?,?)",
                    (digest(token), int(time.time()) + lifetime))
-    response.set_cookie(DEMO_COOKIE, token, secure=True, httponly=True, samesite="lax", max_age=lifetime, path="/")
+    response.set_cookie(window_cookie(request, DEMO_COOKIE), token, secure=True, httponly=True, samesite="lax", max_age=lifetime, path="/")
     return {"ok": True}
 
 
 def demo_user(request):
-    token = request.cookies.get(DEMO_COOKIE)
+    token = request.cookies.get(window_cookie(request, DEMO_COOKIE))
     if not token:
         return None
     with store.connect() as db:
@@ -295,15 +301,16 @@ def login(body: Credentials, request: Request, response: Response):
         raise HTTPException(403, "Registrace čeká na schválení správcem." if row["status"] == "pending"
                             else "Správce žádost o registraci zamítl.")
     token = secrets.token_urlsafe(32)
+    demo_cookie = window_cookie(request, DEMO_COOKIE)
     with store.connect() as db:
-        if request.cookies.get(DEMO_COOKIE):
-            db.execute("DELETE FROM demo_sessions WHERE token=?", (digest(request.cookies[DEMO_COOKIE]),))
+        if request.cookies.get(demo_cookie):
+            db.execute("DELETE FROM demo_sessions WHERE token=?", (digest(request.cookies[demo_cookie]),))
         db.execute("DELETE FROM sessions WHERE expires<=? OR token=?",
-                   (time.time(), digest(request.cookies.get(COOKIE, ""))))
+                   (time.time(), digest(request.cookies.get(window_cookie(request, COOKIE), ""))))
         db.execute("INSERT INTO sessions VALUES (?,?,?)", (digest(token), row["id"], int(time.time()) + LIFETIME))
-    response.set_cookie(COOKIE, token, secure=True, httponly=True, samesite="lax", max_age=LIFETIME, path="/")
-    if request.cookies.get(DEMO_COOKIE):
-        response.delete_cookie(DEMO_COOKIE, secure=True, httponly=True, samesite="lax", path="/")
+    response.set_cookie(window_cookie(request, COOKIE), token, secure=True, httponly=True, samesite="lax", max_age=LIFETIME, path="/")
+    if request.cookies.get(demo_cookie):
+        response.delete_cookie(demo_cookie, secure=True, httponly=True, samesite="lax", path="/")
     return {"user": info(row)}
 
 
@@ -314,12 +321,12 @@ def logout(request: Request, response: Response):
     if request.state.account.get("demo"):
         with store.connect() as db:
             db.execute("DELETE FROM demo_sessions WHERE token=?", (sid,))
-        response.delete_cookie(DEMO_COOKIE, secure=True, httponly=True, samesite="lax", path="/")
+        response.delete_cookie(window_cookie(request, DEMO_COOKIE), secure=True, httponly=True, samesite="lax", path="/")
         return {"ok": True}
     with store.connect() as db:
         db.execute("DELETE FROM sessions WHERE token=?", (sid,))
     bridge.logout(sid)
-    response.delete_cookie(COOKIE, secure=True, httponly=True, samesite="lax", path="/")
+    response.delete_cookie(window_cookie(request, COOKIE), secure=True, httponly=True, samesite="lax", path="/")
     return {"ok": True}
 
 

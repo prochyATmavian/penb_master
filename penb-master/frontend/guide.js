@@ -1,29 +1,47 @@
-import { DemoProject } from "./demo.js?v=3";
+import { DemoProject, loadDemo, customerForm } from "./demo.js?v=4";
+import { IntakeForm } from "./intake.js?v=4";
+import { PracticeUpload, newPractice } from "./upload.js";
 
 const lessons = [
-  ["create", "Založit projekt", "Jsem PENBáček. Projdeme si *ukázkový dům*. Váš limit se nezmění."],
-  ["invite", "Připravit odkaz pro zákazníka", "Majitel pošle *výkresy a fotky předem*. Na místě ověříte jen to, co chybí."],
-  ["preview", "Kopírovat odkaz", "Odkaz pošlete majiteli e-mailem. *Nepotřebuje účet.* V demu se rovnou otevře jeho formulář."],
-  ["handoff", "Odevzdat dotazník", "Teď jste majitel. *Odpovědi a přílohy* dostane specialista. Když něco nevíte, zvolte Nevím."],
+  ["create", "Založit projekt", "Na vzorovém domě vás provedu *tvorbou PENB*."],
+  ["invite", "Připravit odkaz pro zákazníka", "Majitel vám může poslat *výkresy a fotky před návštěvou*."],
+  ["preview", "Kopírovat odkaz", "Majitel otevře dotazník *bez přihlášení*. V ukázce se rovnou podíváme do formuláře."],
+  ["handoff", "Takto vidí dotazník zákazník", "*Odeslání odkazu je volitelné.* Doporučuji ho před návštěvou. Dotazník můžete vyplnit i sami."],
   ["mode", "Zpracovat s AI", "AI předvyplní údaje z podkladů. Chcete vše vyplnit sami? Zvolte *Zadat ručně*."],
-  ["section", "Řez budovou", "Na řezu uvidíte *výšku domu* a vytápěný prostor.", 1],
+  ["upload", "Přidejte podklady", "Soubory přetáhněte nebo vyberte z počítače. Pro ukázku stačí *Použít vzorové podklady*.", 1],
   ["action", "Zpracovat podklady", "AI projde dokumentaci a zeptá se jen na *chybějící údaje*.", 1],
-  ["action", "Pokračovat ve zpracování", "Po doplnění odpovědí uvidíte *hodnoty pro výpočet*. Odpovědi můžete i diktovat.", 2],
+  ["answer", "Zkuste doplnit vytápění", "Odpověď *napište*, vyberte z *Katalogu* nebo zvolte *Diktovat*. Text můžete upravit a uložit.", 2],
   ["systems", "Technické systémy", "Zkontrolujte *vytápění a větrání*. Hodnoty můžete upravit v ručním zadání.", 3],
   ["action", "Vypracovat PENB", "Výpočet určí *energetickou třídu* a připraví návrh průkazu.", 3],
   ["pdf", "Stáhnout ukázku PENB", null, 4],
 ];
 
+// Long, interactive steps keep the tip in the document flow, above the controls.
+const LessonIntro = {
+  props: ["lesson", "support"],
+  template: `<aside class="guide-tip lesson-intro" id="guide-tip" data-pose="down" aria-live="polite">
+    <div class="guide-character"><img src="/assets/penbacek-down.png" alt="PENBáček" width="100" height="100"></div>
+    <div class="guide-copy"><h2>{{lesson[1]}}</h2>
+      <p><template v-for="(part,i) in support"><strong v-if="i%2">{{part}}</strong><template v-else>{{part}}</template></template></p>
+      <slot></slot>
+    </div>
+  </aside>`,
+};
+
 export const WelcomeGuide = {
-  components: { DemoProject },
+  components: { DemoProject, IntakeForm, PracticeUpload, LessonIntro },
   inject: ["portalApi"],
   props: { guest: Boolean, home: Boolean, steps: Array },
   emits: ["create","error"],
-  data: () => ({index:0, pose:"up", lessons, sample:null, saving:false, error:"", active:false, history:[], manual:false}),
+  data: () => ({index:0, pose:"up", lessons, sample:null, draft:null, saving:false, error:"", active:false, history:[], manual:false}),
   computed: {
     lesson() { return this.lessons[this.index]; },
     target() { return this.lesson[0]; },
     page() { return this.lesson[3]; },
+    inline() { return ["handoff","answer","upload"].includes(this.target); },
+    customerView() {
+      return customerForm(this.sample, this.draft);
+    },
     support() {
       if (this.manual && this.target === "systems")
         return ["V ručním režimu zadáváte ", "vytápění a větrání", " sami."];
@@ -36,6 +54,7 @@ export const WelcomeGuide = {
   methods: {
     async show() {
       if (this.active) return;
+      this.draft = newPractice();
       this.active = true;
       this.error = "";
       this.index = 0;
@@ -43,7 +62,8 @@ export const WelcomeGuide = {
       this.manual = false;
       this.$refs.dialog.showModal();
       try {
-        this.sample ||= await this.portalApi("/studio/demo/project.json");
+        this.sample ||= await loadDemo(this.portalApi);
+        await this.$nextTick();
         if (!this.active) return;
         this.observer = new ResizeObserver(() => this.place(false));
         this.observer.observe(this.$refs.dialog);
@@ -53,12 +73,14 @@ export const WelcomeGuide = {
     },
     go(index) {
       if (index === this.index) return;
+      if (index === 3) this.draft.received = false;
       this.history.push(this.index);
       this.index = index;
       this.focusLesson();
     },
     previous() {
       this.index = this.history.pop();
+      if (this.index === 3) this.draft.received = false;
       if (this.index <= 4) this.manual = false;
       this.focusLesson();
     },
@@ -76,8 +98,13 @@ export const WelcomeGuide = {
       button.classList.add("guide-target");
       button.setAttribute("aria-describedby", "guide-tip");
       this.observer.observe(button);
-      this.observer.observe(this.$refs.tip);
+      if (this.$refs.tip) this.observer.observe(this.$refs.tip);
       button.focus({preventScroll:true});
+      if (this.inline) {
+        const intro = canvas.querySelector(".lesson-intro");
+        this.$refs.viewport.scrollTop = Math.max(0, intro.getBoundingClientRect().top - canvas.getBoundingClientRect().top - 18);
+        return;
+      }
       this.place(true);
       // Keep all three source images mounted so a new step never waits for a new download.
       this.$nextTick(() => {
@@ -100,18 +127,19 @@ export const WelcomeGuide = {
       const space = canvas.clientWidth - width - margin;
       const roomLeft = x - gap - width >= margin;
       const roomRight = x + anchor.width + gap <= space;
-      const lateral = ["invite","handoff","section","systems"].includes(this.target)
+      const lateral = ["invite","systems"].includes(this.target)
+        && (this.target !== "invite" || roomRight)
         && cy > height / 2 + margin && (roomLeft || roomRight);
       let left, top, flip, atEnd, pose;
       if (lateral) {
-        flip = roomRight && (!roomLeft || cx < canvas.clientWidth / 2);
+        flip = roomRight && (this.target==="invite" || !roomLeft || cx < canvas.clientWidth / 2);
         atEnd = !flip;
         pose = "side";
         left = flip ? x + anchor.width + gap : x - gap - width;
         top = cy - height/2 + sprite*.06;
       } else {
         const above = y > height + gap + margin &&
-          (this.target==="action" || this.target==="pdf" || this.target==="mode" ||
+          this.target!=="invite" && (this.target==="action" || this.target==="pdf" || this.target==="mode" ||
            y + anchor.height + height + gap + margin > viewport.clientHeight);
         pose = above ? "down" : "up";
         top = above ? y - height - gap : y + anchor.height + gap;
@@ -155,6 +183,7 @@ export const WelcomeGuide = {
       finally {
         this.observer?.disconnect();
         this.active = false;
+        this.draft = null;
         this.$refs.dialog?.close();
         this.saving = false;
         if (create) this.$emit("create");
@@ -176,26 +205,28 @@ export const WelcomeGuide = {
             <div class="home-top"><h1>Moje projekty</h1>
               <button class="primary" data-guide="create" @click="go(1)"><ui-icon name="plus"></ui-icon>Založit projekt</button>
             </div>
-            <div class="demo-link panel"><span class="demo-art"></span><span class="demo-link-copy"><small>Ukázkový projekt</small><strong>Bytový dům A</strong><span>Od prvních podkladů k návrhu průkazu.</span></span></div>
+            <section class="work-card panel first-upload">
+              <div class="stage-bar"><div class="work-head">
+                <h2>Dokumentace budovy</h2><p>Začněte výkresy, technickou zprávou nebo fotografiemi.</p>
+              </div></div>
+              <practice-upload :draft="draft" note-id="first-note"></practice-upload>
+            </section>
           </section>
-          <section v-else-if="target==='handoff'" class="survey-form tour-survey panel">
-            <small>Ukázka · Pohled zákazníka</small><h1>Vstupní dotazník k budově</h1>
-            <h3>Dokumentace k budově</h3>
-            <p>Půdorysy, řez budovou a fotografie</p>
-            <h3>Jak se topí a připravuje teplá voda?</h3>
-            <div class="survey-pickers">
-              <label>Vytápění<select><option>Dálkové vytápění</option><option>Nevím</option></select></label>
-              <label>Ohřev vody<select><option>Centrální dodávka teplé vody</option><option>Nevím</option></select></label>
-            </div>
-            <p>V ukázce si odevzdání jen vyzkoušíte. Odpovědi se neukládají.</p>
-            <button class="primary" data-guide="handoff" @click="go(4)">Odevzdat dotazník</button>
+          <section v-else-if="target==='handoff'" class="public-survey tour-survey">
+            <lesson-intro :lesson="lesson" :support="support">
+              <button type="button" class="link" @click="go(4)">Pokračovat bez vyplnění →</button>
+            </lesson-intro>
+            <p class="practice-meta">Ukázka · Odpovědi ani soubory se neodesílají.</p>
+            <div class="brand">PENB <b>master</b></div>
+            <a class="privacy-link" href="/ochrana-udaju" target="_blank" rel="noopener">Jak se zpracují odpovědi a přílohy</a>
+            <intake-form prefix="tour-" :preview="customerView" @saved="draft.customer=$event" @done="draft.received=true;go(4)"></intake-form>
           </section>
-          <section v-else-if="!page" class="project-home">
+          <section v-else-if="!page" class="project-home" :class="{'focus-invite':target==='invite'}">
             <small>Ukázkový projekt</small><h1>Bytový dům A</h1>
             <section class="survey-panel"><h3>Vstupní dotazník</h3>
-              <template v-if="target==='mode'"><p>Odevzdané odpovědi i dokumentaci najdete mezi podklady projektu.</p></template>
+              <template v-if="target==='mode'"><p>Odpovědi a přílohy se po odevzdání přidají k podkladům projektu.</p></template>
               <template v-else>
-                <p>Pošlete zákazníkovi odkaz pro předání dokumentace a odpovědí před prohlídkou. Dotazník můžete vyplnit také zde.</p>
+                <p>Vyplňte sami, nebo pošlete odkaz zákazníkovi.</p>
                 <div v-if="target==='invite'" class="survey-options">
                   <button class="secondary" @click="go(3)">Vyplnit zde</button>
                   <button class="link" data-guide="invite" @click="go(2)">Připravit odkaz pro zákazníka</button>
@@ -207,20 +238,23 @@ export const WelcomeGuide = {
               </template>
             </section>
             <p class="pick-intro">Jak chcete zadat budovu?</p>
-            <div class="pick-grid">
+            <div class="pick-grid" :inert="target!=='mode'">
               <button class="panel choose-mode" data-guide="mode" @click="go(5)"><ui-icon name="layers"></ui-icon><strong>Zpracovat s AI</strong><span>Z dokumentace se předvyplní zadání a připraví dotazník.</span></button>
               <button class="panel choose-mode" @click="manual=true;go(8)"><ui-icon name="plan"></ui-icon><strong>Zadat ručně</strong><span>Vyplňte konstrukce, plochy a technické systémy přímo ve formuláři.</span></button>
             </div>
           </section>
-          <demo-project v-else :key="page" :sample="sample" :steps="steps" :start="page" :guided="true"
-            @step="go([0,5,7,8,10][$event])" @section="go(6)" @systems="go(9)" @home="finish()"></demo-project>
-          <aside class="guide-tip" ref="tip" id="guide-tip" aria-live="polite">
+          <demo-project v-else :lesson="target" :practice-draft="draft" :key="page" :sample="sample" :steps="steps" :start="page" :guided="true"
+            @step="go([0,5,7,8,10][$event])" @sample-ready="go(6)" @systems="go(9)" @home="finish()">
+            <lesson-intro v-if="inline" :lesson="lesson" :support="support"></lesson-intro>
+          </demo-project>
+          <aside v-if="!inline" class="guide-tip" ref="tip" id="guide-tip" aria-live="polite">
             <div class="guide-character" ref="character">
               <img v-for="direction in ['up','side','down']" :key="direction" v-show="direction===pose"
                 :src="'/assets/penbacek-'+direction+'.png'" alt="PENBáček" width="100" height="100">
             </div>
             <div class="guide-copy">
-              <h2><span>Klikněte na</span> {{lesson[1]}}</h2>
+              <h2 v-if="target==='create'">Jsem PENBáček</h2>
+              <h2 v-else><span>Klikněte na</span> {{lesson[1]}}</h2>
               <p>{{support[0]}}<strong>{{support[1]}}</strong>{{support[2]}}</p>
               <div v-if="target==='pdf'" class="report-actions">
                 <button class="secondary" @click="finish()">{{guest ? 'Objevit demo' : 'Hotovo'}}</button>

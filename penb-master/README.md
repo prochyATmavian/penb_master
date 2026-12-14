@@ -68,7 +68,11 @@ Směr gesta se mění podle polohy tlačítka. Nové pózy vznikly ve vestavěn�
 
 Na úvodní stránce **Moje projekty** stiskněte **Projít ukázku**. [Bytový dům A](https://penb.sunio.cz/?ukazka=1) je dostupný každému schválenému účtu. Kliknutím na kroky můžete projít schémata podkladů, vyplněný dotazník, číselné zadání a výsledek. Každý krok má vlastní odkaz. Tlačítko **Projít znovu** vás vrátí na začátek a vymaže filtry.
 
-Ukázka pracuje pouze s předem sestavenými soubory v `studio/demo_data`. Neukládá žádné projekty a nepřipojuje počítač uživatele ke Codexu. Schémata jsou ilustrativní, identifikace budovy je nahrazená a podklady neobsahují původní skeny. Pro aktualizaci ukázky spusťte v kořeni aplikace `PYTHONPATH=. python3 deploy/build_demo.py` s nastaveným jádrem. Skript má vlastní sadu technických hodnot a přepočítá průkaz bez přístupu k soukromým projektům. Před nasazením zkontrolujte výstupy a spusťte `tests/test_portal.py`.
+V kroku **Podklady** můžete do ukázky přetáhnout vlastní soubor. Volba **Vyplnit zde** otevře zákaznický dotazník. Zkuste přiložit fotku štítku, zvolit **Nevím** nebo uložit rozpracované odpovědi. V kroku **Doplnění údajů** můžete odpověď o vytápění napsat, vybrat z katalogu nebo nadiktovat, pokud to podporuje prohlížeč. Cvičné odpovědi a přílohy zůstávají v paměti okna do ukončení nebo obnovení ukázky. PENB master je neposílá na server. Výpočet a PDF nadále vycházejí ze vzorových dat.
+
+Na webu přes **Další účet** otevřete nové okno pro jiné přihlášení nebo DEMO. Při obnovení stránky zůstane vybraný účet přihlášený. Odhlášení v jednom okně nezruší přihlášení druhého účtu.
+
+Ukázka bere výsledky z předem sestavených souborů v `studio/demo_data`. Neukládá žádné projekty a nepřipojuje počítač uživatele ke Codexu. Schémata jsou ilustrativní, identifikace budovy je nahrazená a podklady neobsahují původní skeny. Pro aktualizaci ukázky spusťte v kořeni aplikace `PYTHONPATH=. python3 deploy/build_demo.py` s nastaveným jádrem. Skript má vlastní sadu technických hodnot a přepočítá průkaz bez přístupu k soukromým projektům. Před nasazením zkontrolujte výstupy a spusťte `tests/test_portal.py`.
 
 ### Hlášení a pošta
 

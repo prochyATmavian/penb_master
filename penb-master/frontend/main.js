@@ -1,8 +1,10 @@
-import { WelcomeGuide } from "./guide.js?v=3";
-import { ReportIssue, FeedbackBoard, recordIssue } from "./pilot.js?v=1";
+import { DocumentPicker } from "./upload.js";
+import { windowFetch, windowLink, newWindowSession } from "./session.js";
+import { WelcomeGuide } from "./guide.js?v=4";
+import { ReportIssue, FeedbackBoard, recordIssue } from "./pilot.js?v=2";
 import { createApp, markRaw } from "vue";
-import { IntakeForm, IntakePanel, VoiceInput } from "./intake.js?v=3";
-import { DemoProject } from "./demo.js?v=3";
+import { IntakeForm, IntakePanel, VoiceInput } from "./intake.js?v=4";
+import { DemoProject, loadDemo } from "./demo.js?v=4";
 import { ResultOverview } from "./results.js?v=1";
 import { Specialist } from "./specialist.js?v=14";
 import { Catalogue, Pick, loadPresets, answerSpec } from "./catalogue.js?v=3";
@@ -42,7 +44,6 @@ const stages = {
   result: [4, "Výsledek výpočtu"],
 };
 let detailedSchema;
-const sessionChanges = typeof BroadcastChannel === "function" ? new BroadcastChannel("penb-session") : null;
 async function catalogueScope(login) {
   // Avoid putting an e-mail in a storage key on a shared browser.
   const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(login));
@@ -61,7 +62,7 @@ async function api(path, body) {
       options.body = JSON.stringify(body);
     }
   }
-  const r = await fetch(path, options);
+  const r = await windowFetch(path, options);
   if (!r.ok) {
     if (!path.startsWith("/auth/")) recordIssue("HTTP " + r.status + " " + (options.method || "GET"));
     if (r.status===401 && path!=="/auth/login") {
@@ -77,7 +78,7 @@ async function api(path, body) {
 }
 createApp({
   provide(){return {portalApi:api, openCatalogue:spec=>this.$refs.catalogue.show(spec)};},
-  components: {WelcomeGuide, ReportIssue, FeedbackBoard, IntakeForm, IntakePanel, VoiceInput,
+  components: {DocumentPicker, WelcomeGuide, ReportIssue, FeedbackBoard, IntakeForm, IntakePanel, VoiceInput,
     Pick, Catalogue, DemoProject, ResultOverview,
     Specialist,
   },
@@ -116,7 +117,6 @@ createApp({
     error: "",
     busy: false,
     loading: true,
-    over: false,
     description: "",
     newName: "",
     projectList: [],
@@ -129,7 +129,6 @@ createApp({
     recognition: null,
     timer: null,
     sequence: 0,
-    accept: ".pdf,.docx,.txt,.md,.jpg,.jpeg,.png,.webp,.heic,.heif,.ifc,.skp,.skb",
     fileLabels: {
       "vypocet.json": "Hodinová bilance, reference a energetické třídy",
       "vstupy.json": "Uzavřené vstupy výpočtu",
@@ -249,7 +248,7 @@ createApp({
           label = done ? "Čeká na další stranu" : "Ve frontě";
         }
         const image = file.preview ? file : previews.get(file.id);
-        const thumbnail = image && !this.failedPreviews[file.id] ? this.asset(image) + "/thumbnail" : null;
+        const thumbnail = image && !this.failedPreviews[file.id] ? this.asset(image, "/thumbnail") : null;
         return {file, state, label, pages, thumbnail, category: category(file)};
       });
     },
@@ -327,13 +326,9 @@ createApp({
   async mounted() {
     if (this.inviteToken) return;
     window.addEventListener("beforeunload", this.protectDraft);
-    if (sessionChanges) sessionChanges.onmessage = () => {
-      if (this.hosted && this.user) location.replace("/");
-    };
     await this.startSession();
   },
   beforeUnmount() {
-    sessionChanges?.close();
     clearInterval(this.inboxTimer); clearInterval(this.desktopTimer);
     clearInterval(this.clock);
     clearTimeout(this.timer);
@@ -342,6 +337,7 @@ createApp({
     this.recognition?.stop();
   },
   methods: {
+    windowLink,
     async startSession() {
       this.error = "";
       try {
@@ -365,6 +361,7 @@ createApp({
       this.busy = true;
       this.authError = "";
       try {
+        newWindowSession();
         await api("/auth/demo", {});
         this.pass = "";
         this.loginName = "";
@@ -392,10 +389,10 @@ createApp({
         const body={login:this.loginName,password:this.pass};
         if(this.registering) Object.assign(body, {name:this.person, organization:this.organization, phone:this.phone,
           privacy:{version:"2026-12-14", acknowledged:this.privacyAck, development:this.development, thesis:this.thesis}});
-        const result=await api(this.registering?"/auth/register":"/auth/login",body);
+        if (!this.registering) newWindowSession();
+        await api(this.registering?"/auth/register":"/auth/login",body);
         this.pass=""; this.reveal=false;
         if(this.registering){this.authPage("sent");return;}
-        sessionChanges?.postMessage("login");
         await this.startSession();
       } catch(e) { this.authError=e.message; }
       finally { this.busy=false; }
@@ -423,7 +420,7 @@ createApp({
       }
       try {
         await api("/auth/logout",{});
-        sessionChanges?.postMessage("logout");
+        newWindowSession();
         this.setEditor(null);
         location.replace("/");
       } catch(e) { this.error=e.message; }
@@ -657,7 +654,8 @@ createApp({
       try {
         this.demoStart = step;
         this.demoStep = step;
-        this.demo = markRaw(await api("/studio/demo/project.json"));
+        this.demo = markRaw(await loadDemo(api));
+        if (this.guest) loadPresets(this.demo.practice.presets);
         history.replaceState(null, "", "?ukazka=" + step);
         window.scrollTo(0, 0);
       } catch (e) {
@@ -713,15 +711,15 @@ createApp({
     path(action = "") {
       return "/studio/projects/" + this.doc.id + (action ? "/" + action : "");
     },
-    asset(f) {
-      return "/api/projects/" + this.doc.id + "/assets/" + f.id;
+    asset(f, suffix = "") {
+      return windowLink("/api/projects/" + this.doc.id + "/assets/" + f.id + suffix);
     },
     download(name) {
       if (this.editor) {
         const m = this.editor;
-        return this.path("manual/download/"+name+"?"+manualQuery(m.own, m.detailed, m.from_extraction)+"&run="+m.job.id);
+        return windowLink(this.path("manual/download/"+name+"?"+manualQuery(m.own, m.detailed, m.from_extraction)+"&run="+m.job.id));
       }
-      return this.path("download/" + name);
+      return windowLink(this.path("download/" + name));
     },
     async refresh() {
       if (!this.doc) return;
@@ -907,15 +905,6 @@ createApp({
         await api(this.path("sample"), { revision: this.doc.revision });
         await this.refresh();
       });
-    },
-    async selectFiles(e) {
-      const files = [...e.target.files];
-      e.target.value = "";
-      await this.upload(files);
-    },
-    async drop(e) {
-      this.over = false;
-      await this.upload([...e.dataTransfer.files]);
     },
     async upload(files) {
       if (!files.length || !this.editable) return;

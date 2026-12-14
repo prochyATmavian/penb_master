@@ -1070,6 +1070,18 @@ DEMO_FILES = {name: ROOT / "studio" / "demo_data" / name
               for name in ("project.json", "vstupy.json", "vypocet.json", "penb.pdf")}
 
 
+@app.get("/studio/demo/practice.json")
+def demo_practice():
+    # Match the customer and specialist forms without creating an invitation or a project.
+    question = contract.INDEX["heating.equipment"]
+    draft = dict(version=0, saved_at=None, answers={}, files=[])
+    presets = catalogue()
+    return dict(intake=intake.form_data(draft, 0), question=question, presets=dict(
+        groups={question["key"]: presets["groups"][question["key"]]},
+        sources={"description": presets["sources"]["description"]},
+    ))
+
+
 @app.get("/studio/demo/{name}")
 def demo_file(name: str):
     file = DEMO_FILES.get(name)

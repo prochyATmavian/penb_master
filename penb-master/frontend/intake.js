@@ -1,3 +1,4 @@
+import { windowFetch } from "./session.js";
 const Engine = window.SpeechRecognition || window.webkitSpeechRecognition;
 let listening;
 
@@ -45,7 +46,7 @@ export const VoiceInput = {
 };
 
 async function request(path, options = {}) {
-  const response = await fetch(path, {cache:"no-store", ...options});
+  const response = await windowFetch(path, {cache:"no-store", ...options});
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const err = Error(typeof data.detail === "string" ? data.detail : response.status === 413
@@ -119,16 +120,26 @@ const BuildingDocuments = {
 
 export const IntakeForm = {
   components: {VoiceInput, Attachments, BuildingDocuments},
-  props: ["token", "pid"],
+  props: ["token", "pid", "preview", "prefix"],
   emits: ["done", "close", "saved"],
   data: () => ({ fields: {}, pickers: {}, documentSettings: null, attachmentError: "", answers: {}, files: [], version: 0, savedAt: null,
     pending: false, sent: false, error: "", notice: "", conflict: false, dirty: false, sequence: 0, baseline: {}, savedRoles: {}, disagreements: {} }),
   mounted() {
+    if (this.preview) {
+      this.fields = this.preview.fields;
+      this.pickers = this.preview.pickers;
+      this.documentSettings = this.preview.documents;
+      const draft = this.preview.draft;
+      this.restore({...draft, answers:JSON.parse(JSON.stringify(draft.answers)), files:draft.files.map(f => ({...f}))});
+      this.sequence = this.files.reduce((n, file) => Math.max(n, file.key), 0);
+      return;
+    }
     this.open();
     window.addEventListener("beforeunload", this.warnUnload);
   },
   beforeUnmount() { window.removeEventListener("beforeunload", this.warnUnload); },
   methods: {
+    elementId(id) { return (this.prefix || "") + id; },
     path(publicPath, suffix = "") {
       return this.token ? "/intake/"+publicPath : "/studio/projects/"+this.pid+"/intake"+suffix;
     },
@@ -235,7 +246,7 @@ export const IntakeForm = {
       try {
         let blob = file.file;
         if (!blob) {
-          const resp = await fetch(this.path("file","/file"), this.jsonOptions({id:file.id}));
+          const resp = await windowFetch(this.path("file","/file"), this.jsonOptions({id:file.id}));
           if (!resp.ok) throw Error("Přílohu nelze načíst. Ověřte aktuální verzi dotazníku.");
           blob = await resp.blob();
         }
@@ -249,6 +260,15 @@ export const IntakeForm = {
     async persist(action) {
       if (this.pending || this.conflict || Object.keys(this.disagreements).length) return;
       this.error = this.notice = "";
+      if (this.preview) {
+        this.dirty = false;
+        this.savedAt = new Date().toISOString();
+        this.notice = "Uloženo jen pro tuto ukázku.";
+        this.$emit("saved", {answers:JSON.parse(JSON.stringify(this.answers)), files:this.files.map(f => ({...f})),
+          saved_at:this.savedAt, version:0});
+        if (action === "submit") this.$emit("done");
+        return;
+      }
       const values = {};
       for (const [k,v] of Object.entries(this.answers)) {
         const picks = Object.fromEntries(Object.entries(v.picks).filter(([,x]) => x));
@@ -256,7 +276,7 @@ export const IntakeForm = {
         if (action === "submit" && !v.unknown && !v.text.trim() && !Object.keys(picks).length &&
             !(this.pickers[k] || []).some(g => this.files.some(f => f.slot === g.key))) {
           this.error = "Doplňte odpověď nebo zvolte „Nevím“. " + this.fields[k];
-          this.$refs.form.querySelector("#survey-"+k)?.focus();
+          this.$refs.form.querySelector("#"+this.elementId("survey-"+k))?.focus();
           return;
         }
       }
@@ -285,7 +305,7 @@ export const IntakeForm = {
     },
   },
   template: `<section class="survey-form">
-    <h1 v-if="token">Vstupní dotazník k budově</h1>
+    <h1 v-if="token || preview" data-guide="handoff" tabindex="-1">Vstupní dotazník k budově</h1>
     <p v-if="sent" role="status"><strong>Dotazník byl odevzdán.</strong> Specialista má odpovědi a přílohy v podkladech projektu.</p>
     <p v-if="!Object.keys(fields).length && error" class="notice" role="alert">{{error}}</p>
     <form v-if="!sent && Object.keys(fields).length" ref="form" @submit.prevent="persist('submit')">
@@ -306,8 +326,8 @@ export const IntakeForm = {
           </div>
           <div v-if="pickers[k]" class="survey-pickers">
             <div v-for="g in pickers[k]" :key="g.key">
-              <label :for="'picker-'+g.key">{{g.label}}</label>
-              <select :id="'picker-'+g.key" :value="answers[k].picks[g.key]||''" :disabled="answers[k].unknown"
+              <label :for="elementId('picker-'+g.key)">{{g.label}}</label>
+              <select :id="elementId('picker-'+g.key)" :value="answers[k].picks[g.key]||''" :disabled="answers[k].unknown"
                 @change="answers[k].picks[g.key]=$event.target.value;changed()">
                 <option value="">Vyberte možnost</option><option v-for="v in g.choices" :key="v">{{v}}</option>
               </select>
@@ -315,8 +335,8 @@ export const IntakeForm = {
                 @add="add" @remove="remove" @download="download"></attachments>
             </div>
           </div>
-          <label class="survey-detail" :for="'survey-'+k">{{k==='address'?'Adresa budovy':'Vlastní odpověď nebo doplnění'}}</label>
-          <textarea :id="'survey-'+k" v-model="answers[k].text" :disabled="answers[k].unknown" :rows="k==='address'?1:2"
+          <label class="survey-detail" :for="elementId('survey-'+k)">{{k==='address'?'Adresa budovy':'Vlastní odpověď nebo doplnění'}}</label>
+          <textarea :id="elementId('survey-'+k)" v-model="answers[k].text" :disabled="answers[k].unknown" :rows="k==='address'?1:2"
             maxlength="3000" @input="changed"></textarea>
           <div class="survey-options"><label><input type="checkbox" v-model="answers[k].unknown" @change="changed"> Nevím</label>
             <voice-input v-if="!answers[k].unknown" @words="answers[k].text=[answers[k].text,$event].filter(Boolean).join(' ').slice(0,3000);changed()"></voice-input></div>
@@ -328,7 +348,7 @@ export const IntakeForm = {
           <div class="survey-options">
             <button type="button" class="secondary" :disabled="conflict || Object.keys(disagreements).length>0" @click="persist('save')">Uložit rozpracované</button>
             <button type="submit" class="primary" :disabled="conflict || Object.keys(disagreements).length>0">Odevzdat dotazník</button>
-            <button v-if="!token" type="button" class="link" @click="canDiscard() && $emit('close')">Zavřít</button>
+            <button v-if="!token && !preview" type="button" class="link" @click="canDiscard() && $emit('close')">Zavřít</button>
           </div>
           <span role="status">{{pending?'Ukládám…':notice || (dirty?'Máte neuložené změny.':'')}}</span>
         </div>
@@ -357,7 +377,7 @@ export const IntakePanel = {
   },
   template:`<section class="survey-panel"><h3>Vstupní dotazník</h3>
     <p v-if="received">Odevzdané odpovědi i dokumentaci najdete mezi podklady projektu. Rozbor podkladů připraví otázky ke zbývajícím údajům.</p>
-    <template v-else><p v-if="doc.intake_saved_at">Dotazník je rozpracovaný. Před spuštěním rozboru ho můžete společně dokončit a odevzdat.</p><p v-else>Pošlete zákazníkovi odkaz pro předání dokumentace a odpovědí před prohlídkou. Dotazník můžete vyplnit také zde.</p>
+    <template v-else><p v-if="doc.intake_saved_at">Dotazník je rozpracovaný. Před spuštěním rozboru ho můžete společně dokončit a odevzdat.</p><p v-else>Dotazník vyplňte sami, nebo pošlete odkaz zákazníkovi. Může vám předem dodat dokumentaci a fotky.</p>
       <div v-if="!edit" class="survey-options"><button class="secondary" @click="edit=true">{{doc.intake_saved_at?'Pokračovat ve vyplňování':'Vyplnit zde'}}</button>
         <button class="link" :disabled="pending" @click="link()">{{doc.intake_invited?'Nahradit odkaz':'Připravit odkaz pro zákazníka'}}</button></div>
       <div v-if="doc.intake_invited && !url" class="survey-options"><small>Zákaznický odkaz je aktivní.</small><button class="link" :disabled="pending" @click="link(true)">Zrušit odkaz</button></div>

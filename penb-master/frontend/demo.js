@@ -1,11 +1,15 @@
+import { windowLink } from "./session.js";
+import { PracticeUpload, newPractice } from "./upload.js";
+import { IntakeForm, VoiceInput } from "./intake.js?v=4";
+import { Pick, answerSpec } from "./catalogue.js?v=3";
 import { ResultOverview } from "./results.js?v=1";
 
 const numbers = new Intl.NumberFormat("cs-CZ", {maximumFractionDigits: 3});
 const directions = {N:"S", NE:"SV", E:"V", SE:"JV", S:"J", SW:"JZ", W:"Z", NW:"SZ", horizontal:"Vodorovně"};
 const kinds = {wall:"Stěna", window:"Okno", door:"Dveře", roof:"Střecha", ground:"Podlaha na zemině"};
 const stages = [
-  ["Dokumentace budovy", "Z původních 21 podkladů tu najdete tři anonymizované přehledy. Vyberte si, co chcete prohlédnout.", "Otevřít dotazník"],
-  ["Vyplněný dotazník", "Zpracovatel zkontroloval údaje z podkladů a doplnil chybějící informace. Rozbalením oddílu zobrazíte odpovědi.", "Zobrazit vstupy"],
+  ["Dokumentace budovy", "Začněte výkresy, technickou zprávou nebo fotografiemi.", "Zpracovat podklady"],
+  ["Doplnění údajů", "Vyzkoušejte si odpověď. Výpočet v ukázce používá vzorová data.", "Pokračovat ve zpracování"],
   ["Vstupy do výpočtu", "Takhle se údaje z dokumentace a dotazníku promítly do výpočtu za celý rok.", "Zobrazit výsledek"],
   ["Návrh PENB", "Ukázkový průkaz obsahuje grafický list a protokol A až K. Slouží pouze k ukázce aplikace.", "Projít znovu"],
 ];
@@ -17,22 +21,44 @@ const sheets = [
 const fmt = value => typeof value === "number" ? numbers.format(value) : value;
 const normalize = text => String(text).normalize("NFD").replace(/\p{M}/gu,"").toLowerCase();
 
-// A replay has no project id, editor, save operation or connection to a worker.
+export async function loadDemo(api) {
+  const [project, practice] = await Promise.all([
+    api("/studio/demo/project.json"), api("/studio/demo/practice.json"),
+  ]);
+  return {...project, practice};
+}
+
+export function customerForm(sample, draft) {
+  const form = sample.practice.intake;
+  return {...form, draft:draft.customer || form.draft,
+    documents:{...form.documents, max_files:Math.max(0, form.documents.max_files - draft.files.length)}};
+}
+
+// A replay has no project id or connection to a worker.
 // All navigation after the initial GET is local, including questionnaire search.
 export const DemoProject = {
-  components: { ResultOverview },
-  props: {sample:Object, steps:Array, start:Number, guided:Boolean},
-  emits: ["home", "step", "section", "systems"],
+  components: { ResultOverview, PracticeUpload, IntakeForm, VoiceInput, Pick },
+  props: {sample:Object, steps:Array, start:Number, guided:Boolean, lesson:String, practiceDraft:Object},
+  emits: ["home", "step", "sample-ready", "systems"],
   data() {
-    return {step:this.start, sheet:0, section:0, query:"", kind:"all", sheets, kinds, directions,
+    return {step:this.start, localDraft:newPractice(), survey:"", sheet:0, section:0, query:"", kind:"all", sheets, kinds, directions,
       sections:["Budova", "Konstrukce", "Technické systémy", "Předpoklady"]};
   },
   computed: {
     stage() { return stages[this.step-1]; },
-    actionLabel() {
-      if (!this.guided) return this.stage[2];
-      return ["Zpracovat podklady", "Pokračovat ve zpracování", "Vypracovat PENB", "Projít znovu"][this.step-1];
+    draft() { return this.practiceDraft || this.localDraft; },
+    question() { return this.sample.practice.question; },
+    customerView() { return customerForm(this.sample, this.draft); },
+    answerChoices() {
+      const spec = answerSpec(this.question, {"heating.kind":"district"}, this.draft.answer,
+        value => { this.draft.answer = value.slice(0,12000); });
+      if (!spec) return null;
+      // Only offer the same short equipment descriptions to guests and signed-in specialists.
+      return {...spec, entries:spec.entries.filter(row => row.source==="description"),
+        hint:"Vyberte zařízení. Do odpovědi pak dopište, kde se používá."};
     },
+    actionLabel() { return this.guided && this.step===3 ? "Vypracovat PENB" : this.stage[2]; },
+    showProcess() { return this.step===1 && this.lesson!=="upload" && (this.guided || this.draft.files.length || this.draft.received); },
     output() { return {energy_class:this.sample.grade, rows:this.sample.rows}; },
     groups() {
       const match = normalize(this.query.trim());
@@ -79,8 +105,10 @@ export const DemoProject = {
     },
   },
   methods: {
-    fmt,
+    fmt, windowLink,
     restart() {
+      this.localDraft = newPractice();
+      this.survey = "";
       this.sheet=0;
       this.query="";
       this.section=0;
@@ -104,7 +132,7 @@ export const DemoProject = {
         <div class="project-banner">
           <div class="project-identity">
             <h1 :id="guided?'guided-project':'project-title'">Bytový dům A</h1>
-            <span class="project-status">Ukázkový projekt · pouze ke čtení</span>
+            <span class="project-status">Ukázkový projekt · vzorová data</span>
           </div>
           <button type="button" class="link demo-exit" @click="$emit('home')"><ui-icon name="close"></ui-icon>Zavřít ukázku</button>
         </div>
@@ -117,18 +145,51 @@ export const DemoProject = {
           </li>
         </ol>
       </section>
+      <section v-if="step===1 && (!guided || draft.received)" class="survey-panel">
+        <h3>Vstupní dotazník</h3>
+        <p v-if="draft.received">Odpovědi a přílohy zákazníka jsou mezi podklady projektu.</p>
+        <template v-else>
+          <p>Dotazník vyplňte sami, nebo pošlete odkaz zákazníkovi. Může vám předem dodat dokumentaci a fotky.</p>
+          <div class="survey-options" v-if="!survey">
+            <button class="secondary" @click="survey='form'">{{draft.customer?'Pokračovat ve vyplňování':'Vyplnit zde'}}</button>
+            <button class="link" @click="survey='link'">Připravit odkaz pro zákazníka</button>
+          </div>
+          <div v-else-if="survey==='link'" class="survey-share">
+            <label>Odkaz ke společnému vyplnění<input readonly value="Ukázkový odkaz · bez odeslání zákazníkovi"></label>
+            <button class="secondary" @click="survey='form'">Ukázat pohled zákazníka</button>
+          </div>
+          <template v-else>
+            <p class="practice-meta">Ukázka · Odpovědi ani soubory se neodesílají.</p>
+            <intake-form prefix="demo-" :preview="customerView" @saved="draft.customer=$event" @done="draft.received=true;survey=''"></intake-form>
+          </template>
+          <button v-if="survey" type="button" class="link" @click="survey=''">Zavřít ukázku dotazníku</button>
+        </template>
+      </section>
       <section class="workspace work-card panel" :aria-labelledby="guided?'guided-stage':'demo-heading'">
         <div class="stage-bar">
           <div class="work-head" aria-live="polite">
             <h2 tabindex="-1" ref="title" :id="guided?'guided-stage':'demo-heading'">{{stage[0]}}</h2>
-            <p>{{stage[1]}}</p>
+            <p v-if="step===1 && showProcess">Ukázkový výpočet používá vzorové podklady bytového domu.</p>
+            <p v-else>{{stage[1]}}</p>
           </div>
-          <button v-if="step<4" class="primary" data-guide="action" @click="go(step+1)">{{actionLabel}}<ui-icon name="arrow"></ui-icon></button>
-          <a v-else class="primary" data-guide="pdf" href="/studio/demo/penb.pdf" download><ui-icon name="download"></ui-icon>Stáhnout ukázku PENB</a>
+          <button v-if="step===3 || showProcess" class="primary" data-guide="action" @click="go(step+1)">{{actionLabel}}<ui-icon name="arrow"></ui-icon></button>
+          <a v-else-if="step===4" class="primary" data-guide="pdf" :href="windowLink('/studio/demo/penb.pdf')" download><ui-icon name="download"></ui-icon>Stáhnout ukázku PENB</a>
         </div>
-        <div v-if="step===1" class="demo-sheets">
+        <template v-if="step===1">
+          <slot></slot>
+          <practice-upload :draft="draft" :note-id="guided?'tour-note':'demo-note'"></practice-upload>
+          <div v-if="!guided && !showProcess" class="intake-actions actions">
+            <small><ui-icon name="info"></ui-icon>Pro ukázku použijeme vzorové podklady.</small>
+            <button class="primary" @click="go(2)">Zpracovat podklady<ui-icon name="arrow"></ui-icon></button>
+          </div>
+          <div class="practice-next" v-if="lesson==='upload'">
+            <button type="button" class="primary" @click="$emit('sample-ready')">Použít vzorové podklady<ui-icon name="arrow"></ui-icon></button>
+          </div>
+          <details class="practice-sheets" :open="lesson==='action'">
+            <summary>Vzorové podklady · půdorysy, řez a fasády</summary>
+            <div class="demo-sheets">
           <div class="demo-menu" role="group" aria-label="Podklady">
-            <button v-for="([icon,title,hint],i) in sheets" :key="title" :aria-pressed="sheet===i" :data-guide="i===1?'section':null" @click="sheet=i; if(i===1) $emit('section')">
+            <button v-for="([icon,title,hint],i) in sheets" :key="title" :aria-pressed="sheet===i" @click="sheet=i">
               <ui-icon :name="icon"></ui-icon><span>{{title}}<small>{{hint}}</small></span>
             </button>
           </div>
@@ -176,18 +237,46 @@ export const DemoProject = {
             </template>
           </div>
         </div>
-        <div v-else-if="step===2" class="demo-answers">
-          <div class="demo-filter"><strong>{{sample.questions.length}} vyplněných odpovědí</strong>
-            <label class="file-search"><ui-icon name="search"></ui-icon><input v-model="query" type="search" aria-label="Hledat v dotazníku" placeholder="Hledat v dotazníku" /></label>
-          </div>
-          <div class="questionnaire" :key="query">
-            <details class="qgroup" v-for="([group,rows],i) in groups" :key="group" :open="i===0||!!query.trim()">
-              <summary><span>{{group}}</span><small class="answered">{{rows.length}} / {{rows.length}}</small><ui-icon name="chevron" class="expand-icon"></ui-icon></summary>
-              <div class="qrow" v-for="q in rows" :key="q.label"><strong>{{q.label}}</strong><p>{{fmt(q.value)}} {{q.unit||''}}</p></div>
+          </details>
+        </template>
+        <template v-else-if="step===2">
+          <slot></slot>
+          <div class="questionnaire practice-question">
+            <details open class="qgroup">
+              <summary><span>Vytápění</span><small>{{draft.saved && draft.answer===draft.saved?'Uloženo':'1 k doplnění'}}</small><ui-icon name="chevron" class="expand-icon"></ui-icon></summary>
+              <form class="qrow" data-guide="answer" tabindex="-1" @submit.prevent="draft.saved=draft.answer">
+                <label :for="guided?'tour-heat':'demo-heat'">{{question.label}}</label>
+                <p class="qh">Z podkladů víme, že dům využívá dálkové teplo. Čím se topí v bytech?</p>
+                <div class="qinput">
+                  <textarea rows="2" maxlength="12000" :id="guided?'tour-heat':'demo-heat'" v-model="draft.answer" required
+                    placeholder="Např. Ve všech bytech jsou radiátory."></textarea>
+                  <voice-input @words="draft.answer=[draft.answer,$event].filter(Boolean).join(' ').slice(0,12000)"></voice-input>
+                  <pick :spec="answerChoices" label="Katalog"></pick>
+                  <button class="secondary" :disabled="!draft.answer.trim() || draft.answer===draft.saved">Uložit</button>
+                </div>
+                <p class="practice-meta" role="status" v-if="draft.saved && draft.answer===draft.saved">Uloženo v ukázce. Odpověď můžete znovu upravit.</p>
+              </form>
             </details>
-            <p v-if="!groups.length" class="empty-search">Žádná odpověď neodpovídá hledání. <button class="link" @click="query=''">Vymazat hledání</button></p>
           </div>
-        </div>
+          <div class="practice-next">
+            <button type="button" class="primary" @click="go(3)">{{actionLabel}}<ui-icon name="arrow"></ui-icon></button>
+          </div>
+          <details class="practice-sheets" :open="!guided">
+            <summary>Vzorové odpovědi k bytovému domu</summary>
+            <div class="demo-answers">
+              <div class="demo-filter"><strong>{{sample.questions.length}} vyplněných odpovědí</strong>
+                <label class="file-search"><ui-icon name="search"></ui-icon><input v-model="query" type="search" aria-label="Hledat v dotazníku" placeholder="Hledat v dotazníku" /></label>
+              </div>
+              <div class="questionnaire" :key="query">
+                <details class="qgroup" v-for="([group,rows],i) in groups" :key="group" :open="i===0||!!query.trim()">
+                  <summary><span>{{group}}</span><small class="answered">{{rows.length}} / {{rows.length}}</small><ui-icon name="chevron" class="expand-icon"></ui-icon></summary>
+                  <div class="qrow" v-for="q in rows" :key="q.label"><strong>{{q.label}}</strong><p>{{fmt(q.value)}} {{q.unit||''}}</p></div>
+                </details>
+                <p v-if="!groups.length" class="empty-search">Žádná odpověď neodpovídá hledání. <button class="link" @click="query=''">Vymazat hledání</button></p>
+              </div>
+            </div>
+          </details>
+        </template>
         <div v-else-if="step===3" class="demo-inputs">
           <div class="demo-tabs" role="group" aria-label="Část výpočtu">
             <button type="button" v-for="(label,i) in sections" :key="i" :aria-pressed="i===section" :data-guide="i===2?'systems':null" @click="section=i; if(i===2) $emit('systems')">{{label}}</button>
@@ -206,15 +295,15 @@ export const DemoProject = {
             </div>
           </template>
           <dl v-else class="demo-data"><div v-for="[key,value] in properties" :key="key"><dt>{{key}}</dt><dd>{{value}}</dd></div></dl>
-          <a href="/studio/demo/vstupy.json" class="demo-file" download><ui-icon name="download"></ui-icon>Stáhnout vstupy (JSON)</a>
+          <a :href="windowLink('/studio/demo/vstupy.json')" class="demo-file" download><ui-icon name="download"></ui-icon>Stáhnout vstupy (JSON)</a>
         </div>
         <div v-else>
           <result-overview :output="output"></result-overview>
-          <a href="/studio/demo/vypocet.json" class="demo-file" download><ui-icon name="download"></ui-icon>Stáhnout výpočet (JSON)</a>
+          <a :href="windowLink('/studio/demo/vypocet.json')" class="demo-file" download><ui-icon name="download"></ui-icon>Stáhnout výpočet (JSON)</a>
         </div>
         <div v-if="!guided" class="demo-controls">
           <button class="link" @click="step===1?$emit('home'):go(step-1)"><ui-icon name="back"></ui-icon>{{step===1?'Moje projekty':steps[step-2]}}</button>
-          <button class="link" @click="step===4?restart():go(step+1)">{{stage[2]}}<ui-icon :name="step===4?'repeat':'arrow'"></ui-icon></button>
+          <button v-if="step>2" class="link" @click="step===4?restart():go(step+1)">{{stage[2]}}<ui-icon :name="step===4?'repeat':'arrow'"></ui-icon></button>
         </div>
       </section>
     </div>

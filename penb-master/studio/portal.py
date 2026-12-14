@@ -22,7 +22,7 @@ STATIC = re.compile(r"/(?:index\.html|ochrana-udaju|[a-z-]+\.js|[a-z-]+\.css|eng
 PUBLIC = {"/auth/session", "/auth/login", "/auth/register", "/auth/demo"}
 DEMO_POST = {"/auth/welcome", "/auth/logout", "/auth/feedback"}
 DEMO_READ = {"/auth/session"} | {"/studio/demo/" + name for name in
-                                ("project.json", "vstupy.json", "vypocet.json", "penb.pdf")}
+                                ("project.json", "practice.json", "vstupy.json", "vypocet.json", "penb.pdf")}
 OAUTH_METADATA = "/.well-known/oauth-authorization-server"
 MCP_READ = {"/mcp", "/authorize", OAUTH_METADATA, "/.well-known/oauth-protected-resource/mcp"}
 MCP_POST = {"/mcp": "application/json", "/register": "application/json",
@@ -30,11 +30,18 @@ MCP_POST = {"/mcp": "application/json", "/register": "application/json",
 CONSENT = "/codex/confirm"
 DESKTOP = {"/desktop/" + key for key in ("pair", "next", "finish", "read", "close")}
 READ = re.compile(rf"/studio/projects/{UUID}(?:/(?:intake|desktop|manual(?:/prepared)?|(?:manual/)?download/[a-z0-9_-]+\.(?:pdf|json|xml|zip)))?"
-                  rf"|/api/projects/{UUID}/assets/{UUID}(?:/thumbnail)?|/studio/(?:catalog|manual-schema|projects|demo/(?:(?:project|vstupy|vypocet)\.json|penb\.pdf))")
+                  rf"|/api/projects/{UUID}/assets/{UUID}(?:/thumbnail)?|/studio/(?:catalog|manual-schema|projects|demo/(?:(?:project|practice|vstupy|vypocet)\.json|penb\.pdf))")
 WRITE = re.compile(rf"/studio/projects(?:/{UUID}/(?:intake(?:/link|/revoke|/file)?|manage|files|note|analyze|prepare|working-prepare|facade-prepare|calculate|stop|review|verify-address|undo-answer|answers?|manual|desktop/(?:connect|disconnect)))?")
 
 
 def authorized(request, pid):
+    # No selector is the legacy client. Never fall back to its cookie on a bad selector.
+    slots = request.headers.getlist("x-penb-window") + request.query_params.getlist("penb_slot")
+    if len(slots) > 1 or (slots and not re.fullmatch(r"[a-f0-9]{32}", slots[0])):
+        return 400
+    if "penb_slot" in request.query_params and request.method not in ("GET", "HEAD"):
+        return 400
+    request.state.window_slot = slots[0] if slots else None
     account = accounts.current(request)
     if not account and request.url.path in (DEMO_POST if request.method == "POST" else DEMO_READ):
         account = accounts.demo_user(request)
@@ -114,7 +121,7 @@ async def app(scope, receive, send):
             denied = error.status_code
     if not denied and not customer and not static and not desktop and not mcp:
         code = await run_in_threadpool(authorized, request, project[1] if project else None)
-        if path not in PUBLIC:
+        if path not in PUBLIC or code == 400:
             denied = code
     if not denied and mcp and path in {"/authorize", "/register", "/token"}:
         try:

@@ -1,3 +1,4 @@
+import { windowLink } from "./session.js";
 const release = "2026.12.14";
 const recent = [];
 export function recordIssue(code) {
@@ -179,6 +180,7 @@ export const FeedbackBoard = {
   },
   mounted() { this.refresh(); },
   methods: {
+    windowLink,
     when(value) { return date.format(new Date(value)); },
     count(key) { return this.items.filter(row => !key || row.status === key).length; },
     async refresh() {
@@ -233,8 +235,8 @@ export const FeedbackBoard = {
             <p>{{row.description}}</p>
             <small>{{row.login || 'DEMO'}} · Verze {{row.version}}</small>
             <code v-if="row.diagnostics.length">{{row.diagnostics.join(' · ')}}</code>
-            <a v-if="row.has_image" :href="'/auth/feedback/'+row.id+'/image'" target="_blank" rel="noopener">
-              <img :src="'/auth/feedback/'+row.id+'/image'" alt="Snímek obrazovky z hlášení">Otevřít snímek
+            <a v-if="row.has_image" :href="windowLink('/auth/feedback/'+row.id+'/image')" target="_blank" rel="noopener">
+              <img :src="windowLink('/auth/feedback/'+row.id+'/image')" alt="Snímek obrazovky z hlášení">Otevřít snímek
             </a>
             <div class="report-actions" role="group" aria-label="Změnit stav hlášení">
               <button v-for="(label,key) in states" :key="key" :class="row.status===key ? 'primary' : 'secondary'"

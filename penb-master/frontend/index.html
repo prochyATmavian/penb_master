@@ -11,8 +11,8 @@
     <script type="importmap">
       { "imports": { "vue": "/engine-ui/vue.js" } }
     </script>
-    <link rel="stylesheet" href="/pilot.css?v=3" />
-    <script type="module" src="/main.js?v=34"></script>
+    <link rel="stylesheet" href="/pilot.css?v=4" />
+    <script type="module" src="/main.js?v=35"></script>
   </head>
   <body>
     <div id="app" v-cloak>
@@ -93,6 +93,9 @@
             </button>
             <button v-if="hosted" class="guide-trigger" aria-label="Spustit průvodce" title="Spustit průvodce" @click="$refs.guide.show()">?</button>
             <button v-if="hosted && !guest" class="link account-privacy" @click="openPrivacy">Soukromí</button>
+            <a v-if="hosted" class="next-window" href="/" target="_blank" rel="noopener" title="Přihlásit se k dalšímu účtu nebo otevřít demo v novém okně" aria-label="Další účet v novém okně">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6L10 14m0-9H4v15h15v-6"/></svg><span>Další účet</span>
+            </a>
             <span v-if="guest" class="guest-label">DEMO</span>
             <button v-if="hosted" class="account-exit" :disabled="busy" @click="signOut" title="Odhlásit se">
               <span>{{guest ? "Ukončit demo" : user.name}}</span>
@@ -238,24 +241,13 @@
               </div>
               <p v-else-if="!hosted && catalog?.codex===false && (editable || phase==='questions')" class="notice">Pro rozbor podkladů se přihlaste v Codex CLI a obnovte stránku.</p>
               <template v-if="editable">
-                <div class="intake" :class="{'has-files':originals.length}">
-                  <label class="picker" :class="{over}" @dragover.prevent="over=true" @dragleave.prevent="over=false" @drop.prevent="drop">
-                    <span class="upload-copy">
-                      <strong v-if="over">Pusťte soubory zde</strong>
-                      <strong v-else>Přetáhněte sem podklady k budově</strong>
-                      <small>PDF, DOCX, fotografie, IFC, SketchUp a text · až 100 MB na soubor</small>
-                      <span class="primary upload-action" aria-hidden="true"><ui-icon name="upload"></ui-icon>Vybrat soubory</span>
-                    </span>
-                    <input ref="picker" type="file" multiple :accept="accept" :disabled="busy" @change="selectFiles" aria-label="Vybrat soubory" />
-                  </label>
-                  <button class="note-toggle" @click="noteOpen=!noteOpen" :aria-expanded="noteOpen" aria-controls="note-body">
-                    <ui-icon name="note"></ui-icon>{{description.trim()?'Upravit popis':'Přidat popis'}}<ui-icon class="expand-icon" name="chevron"></ui-icon>
-                  </button>
+                <document-picker :has-files="originals.length" :busy="busy" :description="description" :note-open="noteOpen"
+                  note-id="note-body" @toggle="noteOpen=!noteOpen" @files="upload">
                   <button v-if="catalog?.sample && phase==='upload' && !originals.length" class="sample-button"
                     @click="useSample" :disabled="busy||dictating" aria-label="Načíst místní vzorek">
                     <ui-icon name="layers"></ui-icon>Načíst místní vzorek
                   </button>
-                </div>
+                </document-picker>
                 <div id="note-body" v-show="noteOpen" class="note-body">
                   <label for="description">Popis budovy</label>
                   <textarea id="description" rows="4" v-model="description" placeholder="Popište budovu, její využití a způsob vytápění…"></textarea>
@@ -586,7 +578,7 @@
         <div v-else-if="modal==='desktop'" class="pairing">
           <p>Konektor spouští Codex na vašem počítači jen pro tento projekt. Přihlášení k OpenAI zůstává u vás.</p>
           <ol>
-            <li>Na počítači s přihlášeným Codex CLI <a download href="/auth/desktop">stáhněte konektor</a>.</li>
+            <li>Na počítači s přihlášeným Codex CLI <a download :href="windowLink('/auth/desktop')">stáhněte konektor</a>.</li>
             <li>Spusťte ho v terminálu s Pythonem 3.10 nebo novějším.<code>python3 ~/Downloads/penb_codex.py</code></li>
             <li>Zadejte jednorázový kód do okna konektoru.</li>
           </ol>

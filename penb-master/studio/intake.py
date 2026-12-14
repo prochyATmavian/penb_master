@@ -131,12 +131,16 @@ def current_draft(db, pid):
                 answers=json.loads(row["answers"]), files=json.loads(row["files"]))
 
 
+def form_data(draft, used_files):
+    return dict(fields=FIELDS, pickers=PICKERS, draft=draft,
+                documents=dict(types=DOCUMENT_TYPES, formats=sorted(evidence.FORMATS),
+                               max_files=max(0, MAX_FILES-used_files), max_file=MAX_FILE, max_bytes=MAX_PACKAGE))
+
+
 def open_form(pid):
     require_open(pid)
     with store.connect() as db:
-        return dict(fields=FIELDS, pickers=PICKERS, draft=current_draft(db, pid),
-                    documents=dict(types=DOCUMENT_TYPES, formats=sorted(evidence.FORMATS),
-                                   max_files=max(0, MAX_FILES-evidence.document_count(store.get(pid))), max_file=MAX_FILE, max_bytes=MAX_PACKAGE))
+        return form_data(current_draft(db, pid), evidence.document_count(store.get(pid)))
 
 
 def attachment(pid, file_id):
