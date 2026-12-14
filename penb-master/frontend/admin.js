@@ -1,4 +1,4 @@
-import { FeedbackBoard } from "./pilot.js?v=10";
+import { FeedbackBoard } from "./pilot.js?v=11";
 
 const date = new Intl.DateTimeFormat("cs-CZ",{dateStyle:"medium",timeStyle:"short",timeZone:"Europe/Prague"});
 const timestamp = new Intl.DateTimeFormat("cs-CZ",{dateStyle:"medium",timeStyle:"medium",timeZone:"Europe/Prague"});

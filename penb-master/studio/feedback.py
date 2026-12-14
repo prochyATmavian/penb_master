@@ -9,7 +9,7 @@ from fastapi import APIRouter, File, Form, HTTPException, Request, Response, Upl
 from PIL import Image, ImageOps
 from pydantic import BaseModel
 
-from . import accounts, admin_activity
+from . import accounts, admin_activity, approval_mail
 from .engine import store
 
 router = APIRouter()
@@ -27,6 +27,12 @@ def init(db):
             feedback_id INTEGER PRIMARY KEY REFERENCES feedback(id) ON DELETE CASCADE,
             rating TEXT NOT NULL, workflow TEXT NOT NULL);
         CREATE INDEX IF NOT EXISTS feedback_status ON feedback(status, id);
+        CREATE TABLE IF NOT EXISTS feedback_mail(
+            feedback_id INTEGER PRIMARY KEY REFERENCES feedback(id) ON DELETE CASCADE,
+            delivery_id TEXT UNIQUE NOT NULL, state TEXT NOT NULL DEFAULT 'queued',
+            attempts INTEGER NOT NULL DEFAULT 0, next_try INTEGER NOT NULL DEFAULT 0);
+        CREATE INDEX IF NOT EXISTS feedback_mail_pending ON feedback_mail(next_try,feedback_id)
+            WHERE state IN ('queued','sending','unconfigured');
     """)
 
 
@@ -85,6 +91,8 @@ def submit(request: Request, kind: Literal["bug", "idea", "review"] = Form(),
         if kind == "review":
             db.execute("INSERT INTO feedback_reviews(feedback_id,rating,workflow) VALUES(?,?,?)",
                        (row.lastrowid, rating, workflow.strip()))
+        else:
+            approval_mail.enqueue_feedback(db, row.lastrowid)
         return {"id": row.lastrowid}
 
 

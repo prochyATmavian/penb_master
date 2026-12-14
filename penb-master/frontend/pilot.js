@@ -425,6 +425,21 @@ export const FeedbackBoard = {
         } while (batch.length === 100);
         this.items = items;
         this.$emit("changed");
+        const target = location.hash.match(/^#hlaseni-([1-9][0-9]{0,18})$/);
+        if (target && !this.author && this.$el.isConnected) {
+          history.replaceState(null, "", location.pathname + location.search);
+          const report = items.find(row => String(row.id) === target[1]);
+          if (!report) {
+            this.error = "Hlášení z odkazu už není dostupné.";
+            return;
+          }
+          this.kind = this.status = "";
+          this.expanded = report.id;
+          await this.$nextTick();
+          const button = document.getElementById("hlaseni-" + report.id);
+          button?.focus({preventScroll:true});
+          button?.scrollIntoView({block:"start"});
+        }
       } catch (e) { this.error = e.message; }
       finally { this.pending = false; }
     },
@@ -451,7 +466,7 @@ export const FeedbackBoard = {
       <p class="demo-first" v-else-if="!visible.length" role="status">{{pending ? 'Načítám hlášení…' : items.length ? 'Tomuto filtru neodpovídá žádné hlášení.' : 'Zatím tu nejsou žádné chyby ani náměty.'}}</p>
       <div v-if="visible.length" class="panel report-list">
         <article v-for="row in visible" :key="row.id">
-          <button class="report-summary" @click="expanded=expanded===row.id ? null : row.id" :aria-expanded="expanded===row.id">
+          <button class="report-summary" :id="'hlaseni-'+row.id" @click="expanded=expanded===row.id ? null : row.id" :aria-expanded="expanded===row.id">
             <span class="report-kind" :class="row.kind">{{row.kind==='review' ? 'Hodnocení' : row.kind==='idea' ? 'Podnět' : 'Chyba'}} #{{row.id}}</span>
             <span class="report-title"><strong>{{row.rating ? 'Je průkaz v pořádku? ' + ratings[row.rating] : row.description}}</strong><small>{{row.page}} · {{row.name || 'DEMO'}} · {{when(row.created)}}</small></span>
             <span class="report-state" :class="row.status">{{states[row.status]}}</span><ui-icon name="chevron"></ui-icon>

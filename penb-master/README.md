@@ -93,6 +93,17 @@ Ukázka bere výsledky z předem sestavených souborů v `studio/demo_data`. Neu
 
 ### Hlášení a pošta
 
+Každá nově odeslaná chyba nebo podnět včetně hlášení z dema zařadí do fronty jedno upozornění pro správce. E-mail obsahuje typ, číslo a odkaz, který po přihlášení správce otevře konkrétní hlášení. Popis, snímek a informace o autorovi zůstávají v administraci. Cvičná hlášení v průvodci, hodnocení PENB ani změna stavu upozornění nespouštějí.
+
+Příjemce nastavte výhradně v poštovní službě na serveru. Do souboru `/etc/systemd/system/penb-mail@.service.d/feedback.conf` vložte následující nastavení s adresou správce a spusťte `sudo systemctl daemon-reload`. Nastavení platí od dalšího spuštění poštovní služby přes socket.
+
+```ini
+[Service]
+Environment=PENB_FEEDBACK_TO=spravce@example.org
+```
+
+Portál uloží požadavek na e-mail ve stejné transakci jako hlášení. Při výpadku pošty odeslání opakuje, celkem provede nejvýše pět pokusů. Při chybějícím nastavení požadavek počká ve frontě `feedback_mail`.
+
 Po spuštění stahování ukázkového PDF průvodce nabídne dobrovolné hodnocení. Potom PENBík ukáže na tlačítko **Chyba nebo podnět** vpravo dole. Kliknutím otevřete okno, ve kterém si můžete vyzkoušet nahlášení chyby nebo návrh na zlepšení. Napište krátký popis a klikněte na **Další krok**. PENBík vám ukáže tlačítko **Vyfotit stránku**. Zkuste tužkou označit místo na vzorovém snímku a klikněte na **Dokončit průvodce**. Pokud snímek nepotřebujete, zvolte **Dokončit bez snímku**. Průvodce nesnímá obrazovku ani neodesílá cvičné hlášení.
 
 Na závěr vám PENBík pogratuluje. Na novém účtu volba **Založit první projekt** otevře formulář pro zadání názvu. V demu se tlačítkem **Ukončit demo** vrátíte na přihlášení.

@@ -2,12 +2,12 @@ import { AccountMenu } from "./account.js?v=1";
 import { requestMessage } from "./request-error.js?v=1";
 import { AnalysisPanel, DocumentPicker, elapsedText } from "./upload.js?v=5";
 import { windowFetch, windowLink, newWindowSession } from "./session.js?v=2";
-import { WelcomeGuide } from "./guide.js?v=21";
-import { ReportIssue, ResultFeedback, recordIssue } from "./pilot.js?v=10";
-import { AdminBoard } from "./admin.js?v=2";
+import { WelcomeGuide } from "./guide.js?v=22";
+import { ReportIssue, ResultFeedback, recordIssue } from "./pilot.js?v=11";
+import { AdminBoard } from "./admin.js?v=3";
 import { createApp, markRaw } from "vue";
 import { IntakeForm, IntakePanel, VoiceInput } from "./intake.js?v=7";
-import { DemoProject, ProjectHome, ProjectModeSwitch, loadDemo } from "./demo.js?v=19";
+import { DemoProject, ProjectHome, ProjectModeSwitch, loadDemo } from "./demo.js?v=20";
 import { ResultOverview } from "./results.js?v=1";
 import { Specialist } from "./specialist.js?v=15";
 import { Catalogue, Pick, loadPresets, answerSpec } from "./catalogue.js?v=3";
@@ -447,10 +447,11 @@ createApp({
       return {sent:"E-mail odeslán", queued:"E-mail ve frontě", sending:"Odesílám e-mail…",
         unconfigured:"E-mail čeká na nastavení odesílatele", failed:"Odeslání e-mailu se nezdařilo"}[state];
     },
-    showDashboard(section="uzivatele") {
+    showDashboard(section="uzivatele", anchor="") {
       if (!this.user?.admin || !["uzivatele","hlaseni"].includes(section)) return;
       this.dashboard = section;
-      history.replaceState(null, "", "?prehled="+section);
+      const report = section==="hlaseni" && /^#hlaseni-[1-9][0-9]{0,18}$/.test(anchor) ? anchor : "";
+      history.replaceState(null, "", "?prehled="+section+report);
       window.scrollTo(0,0);
     },
     async reportSubmitted() {
@@ -697,7 +698,7 @@ createApp({
           loadPresets(this.catalog.presets, this.hosted ? await catalogueScope(this.user.login) : "");
           this.projectList = await api("/studio/projects");
           if (this.user.admin && ["uzivatele","hlaseni"].includes(params.get("prehled")))
-            return this.showDashboard(params.get("prehled"));
+            return this.showDashboard(params.get("prehled"), location.hash);
         }
         if (params.has("ukazka")) {
           const step = Number(params.get("ukazka"));

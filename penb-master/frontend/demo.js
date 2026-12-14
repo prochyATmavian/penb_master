@@ -2,7 +2,7 @@ import { windowLink } from "./session.js?v=2";
 import { AnalysisPanel, elapsedText, PracticeUpload, newPractice } from "./upload.js?v=5";
 import { IntakeForm, VoiceInput } from "./intake.js?v=7";
 import { Pick, answerSpec, loadPresets } from "./catalogue.js?v=3";
-import { ResultFeedback } from "./pilot.js?v=10";
+import { ResultFeedback } from "./pilot.js?v=11";
 import { ResultOverview } from "./results.js?v=1";
 
 const numbers = new Intl.NumberFormat("cs-CZ", {maximumFractionDigits: 3});

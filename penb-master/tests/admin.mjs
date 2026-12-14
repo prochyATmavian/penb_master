@@ -3,7 +3,29 @@ import test from "node:test";
 
 globalThis.window={addEventListener(){}};
 const {AdminBoard,UserHistory,loginState,projectPhase}=await import("../frontend/admin.js");
-const {FeedbackBoard}=await import("../frontend/pilot.js?v=10");
+const {FeedbackBoard}=await import("../frontend/pilot.js?v=11");
+
+test("Odkaz z upozornění otevře i starší hlášení až po načtení všech stránek",async t=>{
+  const calls=[];
+  const button={focus(){calls.push("focus");},scrollIntoView(){calls.push("scroll");}};
+  const old=Object.getOwnPropertyDescriptors(globalThis);
+  for(const [key,value] of Object.entries({
+    location:{hash:"#hlaseni-2",pathname:"/",search:"?prehled=hlaseni"},
+    history:{replaceState(a,b,url){calls.push(url);}},
+    document:{getElementById(id){calls.push(id);return button;}},
+  })){
+    Object.defineProperty(globalThis,key,{configurable:true,value});
+    t.after(()=>{if(old[key])Object.defineProperty(globalThis,key,old[key]);else delete globalThis[key];});
+  }
+  const board={...FeedbackBoard.data(),...FeedbackBoard.methods,$el:{isConnected:true},$emit(){},async $nextTick(){},
+    portalApi:async path=>path==="/auth/feedback"?Array.from({length:100},(_,i)=>({id:102-i})):[{id:2}]};
+  await board.refresh();
+  assert.equal(board.expanded,2);
+  assert.deepEqual(calls,["/?prehled=hlaseni","hlaseni-2","focus","scroll"]);
+  board.portalApi=async()=>[];
+  await board.refresh();
+  assert.match(board.error,/není dostupné/);
+});
 
 test("Historie účtu zachová filtr přihlášení při stránkování i opožděné odpovědi",async()=>{
   let release;
