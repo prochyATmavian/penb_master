@@ -5,7 +5,7 @@ import {transcript} from "../frontend/voice.js";
 globalThis.window = {addEventListener() {}};
 const {Markup, ReportIssue} = await import("../frontend/pilot.js");
 const {elapsedText} = await import("../frontend/upload.js");
-const {DemoWork, DemoProject, demoProgress, practiceEditor} = await import("../frontend/demo.js");
+const {DemoWork, DemoProject, ProjectHome, demoProgress, practiceEditor} = await import("../frontend/demo.js");
 const {WelcomeGuide, PracticeReport} = await import("../frontend/guide.js");
 
 function walkthrough(extra={}) {
@@ -125,45 +125,84 @@ test("Samostatné demo uzamkne přepnutí při diktování a zpracování", () =
   assert.equal(demo.reviewing,false);
 });
 
-test("Po hlášení následuje gratulace i bez snímku, návrat neztratí dotazník", () => {
+test("Průvodce začíná stejným tlačítkem jako nový projekt, bez samostatné ukázky", () => {
+  const guide=walkthrough();
+  assert.equal(guide.target,"create");
+  assert.match(guide.lessons[0][2],/\*Založit projekt\*/);
+  assert.match(ProjectHome.template,/data-guide="create"/);
+  assert.deepEqual(ProjectHome.emits,["create"]);
+  assert.doesNotMatch(ProjectHome.template,/Bytový dům A|Projít ukázku/);
+  guide.go(1);
+  assert.equal(guide.target,"invite");
+  guide.previous();
+  assert.equal(guide.target,"create");
+});
+
+test("Snímek je poslední samostatný krok před gratulací, návrat neztratí dotazník", () => {
   const guide=walkthrough({draft:{answer:"Radiátory"}});
   guide.go("feedback");
-  guide.go(guide.index+1);
-  assert.equal(guide.target,"report");
-  guide.go("complete");
+  for (const step of ["report","capture","complete"]) {
+    guide.go(guide.index+1);
+    assert.equal(guide.target,step);
+  }
   assert.equal(guide.index,guide.lessons.length-1);
-  guide.previous();
-  assert.equal(guide.target,"report");
-  guide.previous();
-  assert.equal(guide.target,"feedback");
+  for (const step of ["capture","report","feedback"]) {
+    guide.previous();
+    assert.equal(guide.target,step);
+  }
   assert.equal(guide.draft.answer,"Radiátory");
 });
 
-test("Hlášení v průvodci nejdřív nabídne tlačítko a teprve na vyžádání otevře okno se vzorovým snímkem", async () => {
+test("Hlášení udrží popis i kresbu při návratu a jde dokončit i bez snímku", async () => {
+  const guide=walkthrough();
+  guide.go("report");
   const events=[];
   const dialog={
-    scrollHeight:780,showModal(){events.push("open");},close(){events.push("close");},
+    open:false,scrollHeight:780,
+    showModal(){this.open=true;events.push("open");},
+    close(){this.open=false;events.push("close");},
     querySelector(selector){return {focus(){events.push(selector);}};},
   };
-  const guide=walkthrough({active:true,$refs:{spotlight:dialog,canvas:{}},$nextTick:async()=>{}});
-  guide.go("report");
-  await WelcomeGuide.methods.focusLesson.call({...guide,target:guide.target,overlay:true});
-  assert.deepEqual(events,[".report-button"]);
-  const practice={...PracticeReport.data(),...PracticeReport.methods,$refs:{dialog},
-    $emit:event=>events.push(event),$nextTick:async()=>{}};
-  practice.open();
-  assert.equal(practice.drawing,false);
+  const practice={...PracticeReport.data(),...PracticeReport.methods,
+    get capture(){return guide.target==="capture";},
+    $refs:{dialog,launch:{$el:{focus(){events.push("launch");}}}},
+    $emit:event=>event==="next"?guide.go(guide.index+1):guide.previous(),$nextTick:async()=>{}};
+  practice.focusStep();
+  assert.deepEqual(events,["launch"]);
+  dialog.showModal();
   practice.draft.kind="idea";
   practice.draft.description="Ukázková poznámka";
+  practice.next();
+  practice.focusStep();
+  assert.equal(guide.target,"capture");
+  assert.deepEqual(events,["launch","open",".report-actions button"]);
   await practice.showSample(true);
-  assert.equal(practice.drawing,true);
+  assert.equal(events.at(-1),"canvas");
   assert.equal(dialog.scrollTop,dialog.scrollHeight);
-  await practice.showSample(false);
+  practice.back();
+  practice.focusStep();
+  assert.equal(guide.target,"report");
+  assert.equal(dialog.open,true);
   assert.equal(dialog.scrollTop,0);
   assert.equal(practice.draft.description,"Ukázková poznámka");
-  assert.deepEqual(PracticeReport.data().draft,{kind:"bug",description:""});
   practice.next();
-  assert.deepEqual(events,[".report-button","open","canvas",".report-actions button","close","next"]);
+  practice.focusStep();
+  assert.equal(events.at(-1),"canvas");
+  await practice.showSample(false);
+  assert.equal(events.at(-1),".report-actions button");
+  assert.equal(practice.drawing,false);
+  practice.next();
+  assert.equal(guide.target,"complete");
+  assert.equal(dialog.open,false);
+  guide.previous();
+  practice.focusStep();
+  assert.equal(dialog.open,true);
+  practice.back(true);
+  practice.focusStep();
+  assert.equal(guide.target,"report");
+  assert.equal(dialog.open,false);
+  assert.equal(events.at(-1),"launch");
+  assert.deepEqual(PracticeReport.data().draft,{kind:"bug",description:""});
 });
 
 test("Samostatné hlášení odešle jen vybraný typ a vlastní popis, prázdný popis neodešle", async () => {
@@ -232,21 +271,22 @@ test("Rozbor počítá strany výkresů a dotazníku a příprava vstupů počí
   assert.equal(tasks[0][3],"3 podlaží · 112 m²");
   assert.equal(tasks[1][3],"Světlá výška 2,6 m");
   assert.equal(tasks[2][3],"Okna celkem 11 m²");
-  assert.deepEqual([0,1,2,3,4,5,6].map(s=>demoProgress(1,sample,s*1000).current),[0,0,0,1,2,3,4]);
-  for (const [step,total,seconds] of [[1,6,6],[2,41,4]]) {
+  assert.deepEqual([0,1,2,3,4,5,6].map(s=>demoProgress(1,sample,s*500).current),[0,0,0,1,2,3,4]);
+  for (const [step,total,seconds] of [[1,6,3],[2,41,2],[3,2,0.8]]) {
     const start=demoProgress(step,sample,0);
     assert.equal(start.done,0);
     assert.equal(start.total,total);
-    assert.equal(start.eta,"≈ "+seconds+" s");
+    assert.equal(start.eta,"≈ "+Math.ceil(seconds)+" s");
     const half=demoProgress(step,sample,seconds*500);
     assert.equal(half.done,Math.floor(total/2));
-    assert.equal(half.eta,"≈ "+seconds/2+" s");
-    assert.equal(half.elapsed,"00:0"+seconds/2);
+    assert.equal(half.eta,"≈ "+Math.ceil(seconds/2)+" s");
+    assert.equal(half.elapsed,elapsedText(seconds*500));
     const end=demoProgress(step,sample,seconds*1000);
     assert.equal(end.done,total);
     assert.equal(end.finished,false);
     assert.equal(end.eta,"Dokončování…");
-    const later=demoProgress(step,sample,90000);
+    assert.equal(demoProgress(step,sample,seconds*1000+274).finished,false);
+    const later=demoProgress(step,sample,seconds*1000+275);
     assert.equal(later.done,total);
     assert.equal(later.finished,true);
   }

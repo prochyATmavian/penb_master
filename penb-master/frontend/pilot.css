@@ -107,7 +107,7 @@ body:has(.guide[open]) { overflow:hidden; }
 @media(prefers-reduced-motion:no-preference) {
   .demo-work .scanning::after {
     content:""; position:absolute; inset:0; background:linear-gradient(transparent 84%,#1552bd15);
-    border-bottom:2px solid #1552bd78; pointer-events:none; animation:read-sheet .9s linear both;
+    border-bottom:2px solid #1552bd78; pointer-events:none; animation:read-sheet .45s linear both;
   }
   @keyframes read-sheet { from { transform:translateY(-100%); } to { transform:translateY(1%); } }
 }
@@ -310,8 +310,8 @@ dialog.guide { position:fixed; inset:0; margin:0; width:100%; height:100dvh; max
   .guide .result-feedback { padding-inline:10px; }
 }
 
-.guide :is([data-lesson=feedback],[data-lesson=report]) { padding-block:22px; }
-.guide :is([data-lesson=feedback],[data-lesson=report]) .workspace { margin-top:0; }
+.guide :is([data-lesson=feedback],[data-lesson=report],[data-lesson=capture]) { padding-block:22px; }
+.guide :is([data-lesson=feedback],[data-lesson=report],[data-lesson=capture]) .workspace { margin-top:0; }
 @media(min-width:850px) {
   .guide [data-lesson=action] .lesson-intro,
   .guide [data-lesson=upload] .lesson-intro,
@@ -369,6 +369,8 @@ dialog.guide { position:fixed; inset:0; margin:0; width:100%; height:100dvh; max
 .guide-draw strong { color:var(--deep); }
 .guide-practice textarea { min-height:68px; }
 .guide-practice .report-form>small { margin:0; }
+.guide-practice .practice-shot { display:grid; justify-items:start; gap:11px; padding:14px 10px 0; }
+.guide-practice .practice-shot .primary { min-height:44px; }
 .guide-practice footer { justify-content:space-between; }
 .guide-practice .mark-sheet { width:100%; background:#fff; border-radius:5px; }
 .guide-practice canvas { position:relative; }

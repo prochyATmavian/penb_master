@@ -2,7 +2,7 @@
 
 PENB master je webová aplikace pro energetické specialisty, kteří připravují **průkaz energetické náročnosti budovy (PENB)**. V jednom projektu mají původní dokumentaci, odpovědi zákazníka, výpočtové zadání i výsledný návrh průkazu.
 
-V režimu **Vyzkoušet DEMO bez registrace** vás PENBík provede ukázkovým projektem **Bytový dům A**. Ukázka obsahuje podklady, doplňující otázky, číselné vstupy i výsledný průkaz. Funguje bez spuštění Codexu. [Otevřít ukázkový projekt](https://penb.sunio.cz/?ukazka=1)
+V režimu **Vyzkoušet DEMO bez registrace** vás PENBík provede tvorbou průkazu na vzorových datech. Ukázka funguje bez spuštění Codexu.
 
 ## Od podkladů k průkazu
 
@@ -13,9 +13,9 @@ V režimu **Vyzkoušet DEMO bez registrace** vás PENBík provede ukázkovým pr
 
 ## Jak začít
 
-**Na webu** si zaregistrujte účet. Po schválení otevřete **Moje projekty** a zvolte **Založit projekt** nebo **Projít ukázku**. [Otevřít PENB master](https://penb.sunio.cz/)
+**Na webu** si zaregistrujte účet. Po schválení otevřete **Moje projekty** a zvolte **Založit projekt**. Průvodce si můžete znovu otevřít tlačítkem **?**. [Otevřít PENB master](https://penb.sunio.cz/)
 
-Hotové projekty můžete archivovat a později vrátit mezi aktivní. Rozpracovaný projekt můžete po potvrzení odstranit i s podklady. Chyby a náměty pošlete správci tlačítkem **Nahlásit chybu**.
+Hotové projekty můžete archivovat a později vrátit mezi aktivní. Rozpracovaný projekt můžete po potvrzení odstranit i s podklady. Chyby a náměty pošlete správci tlačítkem **Chyba nebo podnět**.
 
 **Na vlastním počítači** potřebujete Python 3.10 nebo novější, Node.js a npm. V kořenovém adresáři repozitáře spusťte následující příkazy.
 

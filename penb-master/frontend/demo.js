@@ -2,7 +2,7 @@ import { windowLink } from "./session.js?v=2";
 import { AnalysisPanel, elapsedText, PracticeUpload, newPractice } from "./upload.js?v=4";
 import { IntakeForm, VoiceInput } from "./intake.js?v=6";
 import { Pick, answerSpec, loadPresets } from "./catalogue.js?v=3";
-import { ResultFeedback } from "./pilot.js?v=8";
+import { ResultFeedback } from "./pilot.js?v=9";
 import { ResultOverview } from "./results.js?v=1";
 
 const numbers = new Intl.NumberFormat("cs-CZ", {maximumFractionDigits: 3});
@@ -37,24 +37,15 @@ export const ProjectModeSwitch = {
 // One project start page for the workspace, the guest and the guided walkthrough.
 export const ProjectHome = {
   props: {titleId:{type:String, default:"project-title"}, quota:Object, draftFull:Boolean},
-  emits: ["create", "sample"],
+  emits: ["create"],
   template: `<section class="project-home" :aria-labelledby="titleId">
       <div class="home-top">
         <div class="project-headings"><h1 :id="titleId">Moje projekty</h1>
           <slot name="heading"></slot>
         </div>
-        <button class="primary" :disabled="draftFull" @click="$emit('create')"><ui-icon name="plus"></ui-icon>Založit projekt</button>
+        <button type="button" class="primary" data-guide="create" :disabled="draftFull" @click="$emit('create')"><ui-icon name="plus"></ui-icon>Založit projekt</button>
       </div>
       <p v-if="quota?.open_limit != null" class="pick-hint quota-summary">Rozpracované projekty {{quota.open}} / {{quota.open_limit}} · Dokončené tento měsíc {{quota.completed}} / {{quota.limit}}. <span v-if="draftFull">Pro založení dalšího projektu jeden rozpracovaný dokončete nebo odstraňte.</span></p>
-      <button type="button" class="demo-link panel" data-guide="sample" @click="$emit('sample')">
-        <span class="demo-art" aria-hidden="true"></span>
-        <span class="demo-link-copy">
-          <small>Ukázkový projekt</small>
-          <strong>Bytový dům A</strong>
-          <span>Projděte si připravené podklady, odpovědi a výsledný průkaz.</span>
-        </span>
-        <span class="demo-link-action">Projít ukázku <ui-icon name="arrow"></ui-icon></span>
-      </button>
       <slot></slot>
     </section>`,
 };
@@ -127,14 +118,14 @@ const DemoSheet = {
 export function demoProgress(step, sample, ms) {
   const plans = sample.floors.length;
   const total = step===1 ? plans+3 : step===2 ? sample.questions.length : 2;
-  const duration = step===1 ? total*1000 : step===2 ? 4000 : 1600;
+  const duration = step===1 ? total*500 : step===2 ? 2000 : 800;
   const elapsed = Math.min(duration, Math.max(0,ms));
   const done = Math.floor(total*elapsed/duration);
   const current = step===1 ? Math.max(0,done-plans+1) : Math.floor(2*elapsed/duration);
   return {
     done, total, current, elapsed:elapsedText(elapsed),
     eta:elapsed===duration ? "Dokončování…" : "≈ "+Math.ceil((duration-elapsed)/1000)+" s",
-    finished:ms>=duration+550,
+    finished:ms>=duration+275,
   };
 }
 

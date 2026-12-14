@@ -6,13 +6,13 @@
     <meta name="theme-color" content="#174cac" />
     <title>PENB master</title>
     <link rel="icon" href="/assets/favicon.svg" />
-    <link rel="stylesheet" href="/style.css?v=18" />
+    <link rel="stylesheet" href="/style.css?v=19" />
     <link rel="stylesheet" href="/survey.css?v=4" />
     <script type="importmap">
       { "imports": { "vue": "/engine-ui/vue.js" } }
     </script>
-    <link rel="stylesheet" href="/pilot.css?v=14" />
-    <script type="module" src="/main.js?v=49"></script>
+    <link rel="stylesheet" href="/pilot.css?v=15" />
+    <script type="module" src="/main.js?v=50"></script>
   </head>
   <body>
     <div id="app" v-cloak>
@@ -116,7 +116,7 @@
           <feedback-board v-if="user.admin && dashboard" ref="board" @home="goHome" @changed="checkInbox"></feedback-board>
           <demo-project v-else-if="demo" :hosted="hosted" @submitted="reportSubmitted" :sample="demo" :steps="steps" :start="demoStart" @step="demoStep=$event" @home="goHome"></demo-project>
           <project-home v-else-if="!doc" :quota="accountQuota" :draft-full="draftFull"
-            @create="guest ? $refs.guide.show(true) : showDialog('new')" @sample="openDemo(1)">
+            @create="guest ? $refs.guide.show(true) : showDialog('new')">
             <template #heading>
               <button class="link board-link" v-if="user.admin" @click="showDashboard">Zpětná vazba <b v-if="reportCount">{{reportCount}}</b></button>
             </template>

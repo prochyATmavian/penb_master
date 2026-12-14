@@ -1,10 +1,10 @@
 import { AnalysisPanel, DocumentPicker, elapsedText } from "./upload.js?v=4";
 import { windowFetch, windowLink, newWindowSession } from "./session.js?v=2";
-import { WelcomeGuide } from "./guide.js?v=15";
-import { ReportIssue, ResultFeedback, FeedbackBoard, recordIssue } from "./pilot.js?v=8";
+import { WelcomeGuide } from "./guide.js?v=16";
+import { ReportIssue, ResultFeedback, FeedbackBoard, recordIssue } from "./pilot.js?v=9";
 import { createApp, markRaw } from "vue";
 import { IntakeForm, IntakePanel, VoiceInput } from "./intake.js?v=6";
-import { DemoProject, ProjectHome, ProjectModeSwitch, loadDemo } from "./demo.js?v=14";
+import { DemoProject, ProjectHome, ProjectModeSwitch, loadDemo } from "./demo.js?v=15";
 import { ResultOverview } from "./results.js?v=1";
 import { Specialist } from "./specialist.js?v=15";
 import { Catalogue, Pick, loadPresets, answerSpec } from "./catalogue.js?v=3";
@@ -351,8 +351,11 @@ createApp({
         this.guest = !!session.demo;
         this.sessionReady = true;
         if (this.user) {
+          // Old links to the standalone example now open the guided walkthrough.
+          const legacyDemo = this.hosted && new URL(location.href).searchParams.has("ukazka");
+          if (legacyDemo) history.replaceState(null, "", "/");
           await this.enter();
-          if (session.welcome) {
+          if (session.welcome || legacyDemo) {
             await this.$nextTick();
             this.$refs.guide?.show();
           }

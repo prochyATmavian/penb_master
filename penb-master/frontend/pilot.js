@@ -193,10 +193,9 @@ export const ReportButton = {
 };
 
 export const CaptureButton = {
-  props: {practice:Boolean},
-  template: `<button type="button" :class="practice?'secondary':'primary'">
+  template: `<button type="button" class="primary">
     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h3l2-3h6l2 3h3a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2Z"/><circle cx="12" cy="13" r="4"/></svg>
-    {{practice?'Vyzkoušet kreslení':'Vyfotit stránku'}}
+    Vyfotit stránku
   </button>`,
 };
 

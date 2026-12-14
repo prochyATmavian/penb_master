@@ -43,7 +43,7 @@ V seznamu **Aktivní** můžete hotový PENB přesunout do **Archivu**. Podklady
 
 ### Ukázka pro nového uživatele
 
-Na přihlašovací stránce zvolte **Vyzkoušet DEMO bez registrace**. Dostanete vlastní dvouhodinovou relaci s přístupem k ukázce bez přístupu ke skutečným projektům. Při prvním přihlášení i při vstupu do dema PENBík v 15 krocích ukáže, kam kliknout. Prohlídka zahrnuje předání dotazníku majiteli, předvyplněné podklady, kontrolu vstupů a stažení vzorového průkazu. Kopírování odkazu a odevzdání formuláře jsou v průvodci simulované. Průvodce lze kdykoli spustit znovu tlačítkem **?**.
+Na přihlašovací stránce zvolte **Vyzkoušet DEMO bez registrace**. Dostanete vlastní dvouhodinovou relaci s přístupem k ukázce bez přístupu ke skutečným projektům. Při prvním přihlášení i při vstupu do dema PENBík v 16 krocích ukáže, kam kliknout. Prohlídka zahrnuje předání dotazníku majiteli, předvyplněné podklady, kontrolu vstupů a stažení vzorového průkazu. Kopírování odkazu a odevzdání formuláře jsou v průvodci simulované. Průvodce lze kdykoli spustit znovu tlačítkem **?**.
 
 <details><summary>Ilustrace PENBíka</summary>
 
@@ -67,11 +67,11 @@ Směr gesta se mění podle polohy tlačítka. Nové pózy vznikly ve vestavěn�
 
 </details>
 
-Na úvodní stránce **Moje projekty** stiskněte **Projít ukázku**. [Bytový dům A](https://penb.sunio.cz/?ukazka=1) je dostupný každému schválenému účtu. Kliknutím na kroky můžete projít schémata podkladů, vyplněný dotazník, číselné zadání a výsledek. Každý krok má vlastní odkaz. Tlačítko **Projít znovu** vás vrátí na začátek a vymaže filtry.
+Na stránce **Moje projekty** zvolte **Založit projekt**. V průvodci si tím otevřete cvičný projekt se vzorovými daty. Mimo průvodce se přihlášenému uživateli otevře formulář pro nový projekt. Průvodce můžete kdykoli spustit tlačítkem **?**.
 
-V režimu DEMO začnete na stránce **Moje projekty**. Kliknutím na kartu **Bytový dům A** v průvodci přejdete k dotazníku. Po přeskočení průvodce stejná karta otevře hotovou ukázku s připravenými výkresy. Tlačítko **Zavřít ukázku** vás vrátí na přehled projektů.
+V dotazníku pro zákazníka můžete přiložit fotku štítku, zvolit **Nevím** nebo uložit rozpracované odpovědi. Odeslání odkazu je dobrovolné.
 
-V kroku **Podklady** je vidět odevzdaný dotazník. Tlačítko **Nahrát soubory** v průvodci přidá vzorový řez. Po kliknutí na **Zpracovat podklady** ukázka postupně zobrazí výkresy a údaje, které z nich lze získat. Při rozboru ukáže počet zpracovaných stran a při přípravě vstupů počet zpracovaných vzorových odpovědí. Oba kroky lze zastavit. Čas a odhad do konce odpovídají zrychlené ukázce. Mezi kroky lze přecházet bez čekání. V samostatné ukázce můžete vybrat vlastní soubory. V rozbaleném dotazníku volba **Vyplnit zde** otevře cvičný formulář pro zákazníka. Zkuste přiložit fotku štítku, zvolit **Nevím** nebo uložit rozpracované odpovědi.
+V kroku **Podklady** je vidět odevzdaný dotazník. Tlačítko **Nahrát soubory** v průvodci přidá vzorový řez. Po kliknutí na **Zpracovat podklady** ukázka postupně zobrazí výkresy a údaje, které z nich lze získat. Při rozboru ukáže počet zpracovaných stran a při přípravě vstupů počet zpracovaných vzorových odpovědí. Oba kroky lze zastavit. Čas a odhad do konce odpovídají zrychlené ukázce. Mezi kroky lze přecházet bez čekání.
 
 Po rozboru podkladů PENBík ukáže na přepínač **S AI / Ručně** u názvu projektu. V krocích **Doplnění údajů** a **Výpočet** volba **Ručně** otevře stejný formulář jako v běžném projektu. Otevře se také po volbě **Zadat ručně** na začátku průvodce. Oddíly najdete vlevo, na mobilu v nabídce nad formulářem. V souhrnném zadání značí oranžové číslo chybějící nebo neplatné položky, fajfka vyplněné povinné údaje a šedé číslo počet konstrukcí. Zkuste třeba v oddílu **Okna a stínění** vybrat trojsklo z katalogu.
 
@@ -85,7 +85,7 @@ Ukázka bere výsledky z předem sestavených souborů v `studio/demo_data`. Neu
 
 ### Hlášení a pošta
 
-Po spuštění stahování ukázkového PDF průvodce nabídne dobrovolné hodnocení. Potom PENBík ukáže na tlačítko **Chyba nebo podnět** vpravo dole. Kliknutím otevřete okno, ve kterém si můžete vyzkoušet nahlášení chyby nebo návrh na zlepšení. Zkuste napsat popis nebo zvolte **Vyzkoušet kreslení** a označte tužkou místo na vzorovém snímku. Průvodce nesnímá obrazovku ani neodesílá cvičné hlášení.
+Po spuštění stahování ukázkového PDF průvodce nabídne dobrovolné hodnocení. Potom PENBík ukáže na tlačítko **Chyba nebo podnět** vpravo dole. Kliknutím otevřete okno, ve kterém si můžete vyzkoušet nahlášení chyby nebo návrh na zlepšení. Napište krátký popis a klikněte na **Další krok**. PENBík vám ukáže tlačítko **Vyfotit stránku**. Zkuste tužkou označit místo na vzorovém snímku a klikněte na **Dokončit průvodce**. Pokud snímek nepotřebujete, zvolte **Dokončit bez snímku**. Průvodce nesnímá obrazovku ani neodesílá cvičné hlášení.
 
 Na závěr vám PENBík pogratuluje. Na novém účtu volba **Založit první projekt** otevře formulář pro zadání názvu. V demu se tlačítkem **Ukončit demo** vrátíte na přihlášení.
 
