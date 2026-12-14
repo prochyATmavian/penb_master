@@ -23,6 +23,18 @@ const sheets = [
 const fmt = value => typeof value === "number" ? numbers.format(value) : value;
 const normalize = text => String(text).normalize("NFD").replace(/\p{M}/gu,"").toLowerCase();
 
+// Projects and the walkthrough share the same control and keyboard behavior.
+export const ProjectModeSwitch = {
+  props: {manual:Boolean, lockAi:Boolean, lockManual:Boolean, teaching:Boolean},
+  emits: ["change"],
+  template: `<div class="mode-switch" role="group" aria-label="Způsob zpracování">
+    <button type="button" :aria-pressed="!manual" :disabled="lockAi"
+      :data-guide="teaching && manual ? 'toggle' : null" @click="manual && $emit('change',false)">S AI</button>
+    <button type="button" :aria-pressed="manual" :disabled="lockManual"
+      :data-guide="teaching && !manual ? 'toggle' : null" @click="!manual && $emit('change',true)">Ručně</button>
+  </div>`,
+};
+
 // One project start page for the workspace, the guest and the guided walkthrough.
 export const ProjectHome = {
   props: {titleId:{type:String, default:"project-title"}, quota:Object, draftFull:Boolean},
@@ -219,9 +231,9 @@ export function practiceInputs(sample) {
 }
 
 export const DemoProject = {
-  components: { DemoWork, DemoSheet, ResultFeedback, ResultOverview, PracticeUpload, IntakeForm, VoiceInput, Pick },
+  components: { ProjectModeSwitch, DemoWork, DemoSheet, ResultFeedback, ResultOverview, PracticeUpload, IntakeForm, VoiceInput, Pick },
   props: {hosted:Boolean, sample:Object, steps:Array, start:Number, guided:Boolean, lesson:String, practiceDraft:Object},
-  emits: ["submitted", "home", "step", "processing", "stopped", "sample-ready", "systems", "review", "downloaded", "tables-open", "questions"],
+  emits: ["submitted", "home", "step", "processing", "stopped", "sample-ready", "systems", "review", "downloaded", "mode-change"],
   data() {
     return {step:this.start, working:false, dictating:false, localDraft:newPractice(), survey:"", sheet:0, section:this.start===3 && this.lesson==="action" ? 2 : 0, query:"", kind:"all", sheets, kinds, directions,
       sections:["Budova", "Konstrukce", "Technické systémy", "Předpoklady"]};
@@ -235,7 +247,7 @@ export const DemoProject = {
   computed: {
     stage() { return stages[this.step-1]; },
     draft() { return this.practiceDraft || this.localDraft; },
-    reviewing() { return this.step===2 && (!this.guided || this.lesson==="tables") && this.draft.tablesOpen; },
+    reviewing() { return this.step===2 && !!this.draft.manualMode; },
     question() { return this.sample.practice.question; },
     customerView() { return customerForm(this.sample, this.draft); },
     customerAnswers() {
@@ -311,16 +323,11 @@ export const DemoProject = {
   },
   methods: {
     fmt, windowLink,
-    openTables() {
-      this.draft.inputs ||= practiceInputs(this.sample);
-      this.draft.tablesOpen=true;
-      if (this.guided) this.$emit("tables-open");
-      else this.$nextTick(()=>this.$refs.tables?.focus());
-    },
-    returnToQuestions() {
-      if (this.guided) return this.$emit("questions");
-      this.draft.tablesOpen=false;
-      this.$nextTick(()=>this.$refs.manualTrigger?.focus());
+    switchMode(manual) {
+      if (this.working || this.dictating || this.reviewing===manual) return;
+      if (manual) this.draft.inputs ||= practiceInputs(this.sample);
+      this.draft.manualMode=manual;
+      if (this.guided) this.$emit("mode-change",manual);
     },
     addSample(add) {
       this.draft.extra = add;
@@ -368,8 +375,11 @@ export const DemoProject = {
             <span class="project-status">Ukázkový projekt · vzorová data</span>
           </div>
           <button v-if="!guided" type="button" class="link demo-exit" @click="$emit('home')"><ui-icon name="close"></ui-icon>Zavřít ukázku</button>
+          <project-mode-switch v-if="step===2" :manual="reviewing" :lock-ai="working" :lock-manual="working||dictating"
+            :teaching="lesson==='toggle'" @change="switchMode"></project-mode-switch>
         </div>
-        <ol class="step-list" aria-label="Kroky ukázky">
+        <slot v-if="lesson==='toggle'"></slot>
+        <ol v-if="!reviewing" class="step-list" aria-label="Kroky ukázky">
           <li v-for="(label,i) in steps" :key="label" :class="{done:i+1<step,current:i+1===step}">
             <button type="button" :disabled="guided" :aria-current="i+1===step?'step':null" @click="go(i+1)">
               <span class="step-marker" aria-hidden="true"><ui-icon v-if="i+1<step" name="check"></ui-icon><template v-else>{{i+1}}</template></span>
@@ -381,12 +391,13 @@ export const DemoProject = {
       <section v-if="working" class="workspace work-card panel" aria-label="Zpracování ukázkového projektu">
         <demo-work :sample="sample" :step="step" :answers="customerAnswers" @stop="stop" @done="go(step+1)"></demo-work>
       </section>
-      <section v-else class="workspace work-card panel" :aria-labelledby="lesson==='feedback'?'guide-tip':guided?'guided-stage':'demo-heading'">
+      <section v-else class="workspace work-card panel" :inert="lesson==='toggle' && !reviewing"
+        :aria-labelledby="lesson==='feedback'?'guide-tip':guided?'guided-stage':'demo-heading'">
         <slot v-if="guided && step!==2 && lesson!=='feedback'"></slot>
         <div class="stage-bar" v-if="lesson!=='feedback'">
           <div class="work-head" aria-live="polite">
-            <h2 tabindex="-1" ref="title" :id="guided?'guided-stage':'demo-heading'">{{reviewing?'Ruční doplnění z podkladů':stage[0]}}</h2>
-            <p v-if="lesson!=='upload' && lesson!=='tables' && !reviewing">{{stage[1]}}</p>
+            <h2 tabindex="-1" ref="title" :id="guided?'guided-stage':'demo-heading'">{{reviewing?'Ruční zadání':stage[0]}}</h2>
+            <p v-if="lesson!=='upload' && !reviewing">{{stage[1]}}</p>
           </div>
           <button v-if="step===3 && lesson!=='systems'" class="primary" data-guide="action" @click="process">{{actionLabel}}<ui-icon name="arrow"></ui-icon></button>
           <div class="sample-download" v-else-if="step===4">
@@ -452,16 +463,10 @@ export const DemoProject = {
           </details>
         </template>
         <template v-else-if="step===2">
-          <slot></slot>
-          <div v-if="(!guided || lesson==='tables') && !reviewing" class="connect-panel">
-            <div><strong>Doplnit přímo v zadání výpočtu</strong>
-              <small>Doložené hodnoty jsou připravené. Po ručním doplnění můžete rovnou spustit výpočet.</small>
-            </div>
-            <button type="button" class="secondary" ref="manualTrigger" data-guide="tables" :disabled="dictating" @click="openTables">Doplnit ručně</button>
-          </div>
-          <section v-if="reviewing" class="specialist practice-inputs" ref="tables" data-guide="tables" tabindex="-1" aria-label="Zóna a geometrie">
+          <slot v-if="lesson!=='toggle'"></slot>
+          <section v-if="reviewing" class="specialist practice-inputs" aria-label="Zóna a geometrie">
             <h3>Zóna a geometrie</h3>
-            <p class="practice-meta">Ukázka čtyř vstupů. Změny si můžete vyzkoušet, vzorový průkaz zůstane stejný.</p>
+            <p class="practice-meta">Změny v ukázce neovlivní vzorový průkaz.</p>
             <table>
               <thead><tr><th scope="col">Vstup do výpočtu</th><th scope="col">Hodnota</th></tr></thead>
               <tbody><tr v-for="row in draft.inputs" :key="row.key">
@@ -471,9 +476,8 @@ export const DemoProject = {
                 <td><input v-model="row.value" :aria-label="[row.label,row.unit].join(' ').trim()" :inputmode="row.unit?'decimal':'numeric'" maxlength="20"></td>
               </tr></tbody>
             </table>
-            <div class="practice-next"><button type="button" class="primary" @click="returnToQuestions">Pokračovat k otázkám <ui-icon name="arrow"></ui-icon></button></div>
           </section>
-          <template v-if="!reviewing && lesson!=='tables'">
+          <template v-else>
           <div class="questionnaire practice-question">
             <details open class="qgroup">
               <summary><span>Provoz domu</span><small>3 otázky</small><ui-icon name="chevron" class="expand-icon"></ui-icon></summary>

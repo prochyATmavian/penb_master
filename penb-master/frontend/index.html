@@ -11,8 +11,8 @@
     <script type="importmap">
       { "imports": { "vue": "/engine-ui/vue.js" } }
     </script>
-    <link rel="stylesheet" href="/pilot.css?v=11" />
-    <script type="module" src="/main.js?v=46"></script>
+    <link rel="stylesheet" href="/pilot.css?v=12" />
+    <script type="module" src="/main.js?v=47"></script>
   </head>
   <body>
     <div id="app" v-cloak>
@@ -177,10 +177,8 @@
                   <ui-icon v-if="editor?.saved&&!manualDirty&&!manualRunning&&!manualResult" name="check"></ui-icon>{{statusLabel}}
                 </span>
               </div>
-              <div class="mode-switch" role="group" aria-label="Způsob zpracování">
-                <button :aria-pressed="!editor" :disabled="busy||manualRunning" @click="switchMode(false)">S AI</button>
-                <button :aria-pressed="!!editor" :disabled="busy||running||dictating||!!description.trim()" @click="switchMode(true)">Ručně</button>
-              </div>
+              <project-mode-switch :manual="!!editor" :lock-ai="busy||manualRunning"
+                :lock-manual="busy||running||dictating||!!description.trim()" @change="switchMode"></project-mode-switch>
             </div>
             <ol v-if="!editor" class="step-list" aria-label="Postup zpracování">
               <li v-for="(step,i) in steps" :key="step" :aria-current="i+1===stage.number?'step':null"

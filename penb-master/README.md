@@ -73,9 +73,9 @@ V režimu DEMO začnete na stránce **Moje projekty**. Kliknutím na kartu **Byt
 
 V kroku **Podklady** je vidět odevzdaný dotazník. Tlačítko **Nahrát soubory** v průvodci přidá vzorový řez. Po kliknutí na **Zpracovat podklady** ukázka postupně zobrazí výkresy a údaje, které z nich lze získat. Při rozboru ukáže počet zpracovaných stran a při přípravě vstupů počet zpracovaných vzorových odpovědí. Oba kroky lze zastavit. Čas a odhad do konce odpovídají zrychlené ukázce. Mezi kroky lze přecházet bez čekání. V samostatné ukázce můžete vybrat vlastní soubory. V rozbaleném dotazníku volba **Vyplnit zde** otevře cvičný formulář pro zákazníka. Zkuste přiložit fotku štítku, zvolit **Nevím** nebo uložit rozpracované odpovědi.
 
-Po rozboru přejděte na **Doplnění údajů** a zvolte **Doplnit ručně**. Ve vzorové tabulce **Zóna a geometrie** můžete změnit počet bytů, světlou výšku, energeticky vztažnou plochu a vnější vytápěný objem. Volba **Vrátit původní hodnotu** obnoví údaj z podkladů. V reálném projektu můžete zbývající vstupy doplnit přímo v ručním zadání a spustit výpočet.
+Po rozboru podkladů PENBáček ukáže na přepínač **S AI / Ručně** u názvu projektu. Klikněte na **Ručně**. V oddílu **Zóna a geometrie** můžete změnit počet bytů, světlou výšku, energeticky vztažnou plochu a vnější vytápěný objem. Volba **Vrátit původní hodnotu** obnoví údaj z podkladů. V reálném projektu můžete zbývající vstupy doplnit přímo v ručním zadání a spustit výpočet.
 
-Po kliknutí na **Pokračovat k otázkám** můžete odpověď o vytápění napsat, vybrat z katalogu nebo nadiktovat, pokud to podporuje prohlížeč. Cvičné odpovědi a přílohy zůstávají v paměti okna do ukončení nebo obnovení ukázky. PENB master je neposílá na server. Výpočet a PDF nadále vycházejí ze vzorových dat.
+Přepnutím zpět na **S AI** se vrátíte k otázkám. V ukázce se při přepínání zachovají ruční úpravy i rozepsané odpovědi. V dotazníku můžete odpověď o vytápění napsat, vybrat z katalogu nebo nadiktovat, pokud to podporuje prohlížeč. Cvičné odpovědi a přílohy zůstávají v paměti okna do ukončení nebo obnovení ukázky. PENB master je neposílá na server. Výpočet a PDF nadále vycházejí ze vzorových dat.
 
 Na webu přes **Další účet** otevřete nové okno pro jiné přihlášení nebo DEMO. Při obnovení stránky zůstane vybraný účet přihlášený. Odhlášení v jednom okně nezruší přihlášení druhého účtu.
 

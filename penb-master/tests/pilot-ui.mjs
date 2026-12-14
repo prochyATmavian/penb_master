@@ -14,27 +14,55 @@ function walkthrough(extra={}) {
   return guide;
 }
 
-test("Po rozboru lze vyzkoušet ruční hodnoty a vrátit se k otázkám beze změny vzoru", () => {
+test("Přepínač S AI a Ručně po rozboru zachová obě zadání a historii průvodce", () => {
   const guide=walkthrough();
   guide.openStep(2);
-  assert.equal(guide.target,"tables");
+  assert.equal(guide.target,"toggle");
   const sample=Object.freeze({height:2.6,flats:15,area:1180,volume:3600});
-  const demo={...DemoProject.methods,draft:guide.draft,sample,guided:true,$nextTick(){},
-    $emit(name){if(name==="questions") guide.go("answer");}};
-  demo.openTables();
+  const demo={...DemoProject.methods,draft:guide.draft,sample,guided:true,step:2,
+    get reviewing(){return DemoProject.computed.reviewing.call(this);},
+    $emit(name,value){if(name==="mode-change") guide.modeChanged(value);}};
+  assert.equal(demo.reviewing,false);
+  demo.switchMode(true);
+  assert.equal(demo.reviewing,true);
   assert.deepEqual(guide.draft.inputs.map(f=>f.value),["15","2,6","1180","3600"]);
   demo.draft.inputs[0].value="16";
-  demo.returnToQuestions();
+  demo.switchMode(false);
   assert.equal(guide.target,"answer");
-  guide.previous();
-  assert.equal(guide.target,"tables");
-  demo.openTables();
+  assert.equal(demo.reviewing,false);
+  demo.draft.answer="Podlahové topení";
+  const history=guide.history.slice();
+  demo.switchMode(true);
+  assert.equal(guide.target,"toggle");
   assert.equal(demo.draft.inputs[0].value,"16");
+  demo.switchMode(false);
+  assert.deepEqual(guide.history,history);
+  assert.equal(guide.draft.answer,"Podlahové topení");
+  guide.previous();
+  assert.equal(guide.target,"toggle");
+  assert.equal(demo.reviewing,false);
   assert.equal(practiceInputs(sample)[0].value,"15");
   guide.openStep(3);
   assert.equal(guide.target,"systems");
   guide.openStep(4);
   assert.equal(guide.target,"pdf");
+});
+
+test("Samostatné demo uzamkne přepnutí při diktování a zpracování", () => {
+  const demo={...DemoProject.methods,step:2,draft:{},guided:false,dictating:true,
+    sample:{height:2.6,flats:15,area:1180,volume:3600},
+    get reviewing(){return DemoProject.computed.reviewing.call(this);}};
+  demo.switchMode(true);
+  assert.equal(demo.reviewing,false);
+  demo.dictating=false;
+  demo.working=true;
+  demo.switchMode(true);
+  assert.equal(demo.reviewing,false);
+  demo.working=false;
+  demo.switchMode(true);
+  assert.equal(demo.reviewing,true);
+  demo.switchMode(false);
+  assert.equal(demo.reviewing,false);
 });
 
 test("Po hlášení následuje gratulace i bez snímku, návrat neztratí dotazník", () => {
@@ -73,7 +101,7 @@ test("Závěr odděluje odhlášení dema, otevření formuláře a přeskočen�
 
 test("Navigace a přiložení řezu jsou okamžité, rozbor spustí jen zpracování", () => {
   const events=[];
-  const guide={...WelcomeGuide.methods,index:5,history:[],focusLesson(){}};
+  const guide=walkthrough({index:5});
   const demo={...DemoProject.methods,guided:true,step:1,draft:{},working:false,
     $emit(name) {
       events.push(name);

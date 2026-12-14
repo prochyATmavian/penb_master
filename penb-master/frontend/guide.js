@@ -1,4 +1,4 @@
-import { DemoProject, ProjectHome, loadDemo, customerForm } from "./demo.js?v=11";
+import { DemoProject, ProjectHome, loadDemo, customerForm } from "./demo.js?v=12";
 import { IntakeForm } from "./intake.js?v=6";
 import { ReportButton, CaptureButton, Markup } from "./pilot.js?v=7";
 import { newPractice } from "./upload.js?v=4";
@@ -11,7 +11,7 @@ const lessons = [
   ["mode", "Zpracovat s AI", "AI předvyplní údaje z podkladů. Chcete vše vyplnit sami? Zvolte *Zadat ručně*."],
   ["upload", "Zákazník už dotazník vyplnil", "K odpovědím a přílohám můžete přidat vlastní podklady. Klikněte na *Nahrát soubory* a vyzkoušejte si to na vzorovém řezu.", 1],
   ["action", "Podklady jsou připravené", "Klikněte na *Zpracovat podklady*. AI projde dotazník i dokumentaci a zeptá se jen na chybějící údaje.", 1],
-  ["tables", "Které hodnoty už známe?", "Klikněte na *Doplnit ručně*. V tabulkách výpočtu můžete opravit údaje z podkladů a zbytek zadat sami bez dotazníku.", 2],
+  ["toggle", "Přepněte na Ručně", "AI už prošla podklady. Teď můžete *předvyplněné údaje* upravit a zbytek doplnit sami.", 2],
   ["answer", "Vyzkoušejte první otázku", "Odpověď *napište*, vyberte z *Katalogu* nebo zvolte *Diktovat*. Text můžete upravit. Ukázka dál použije vzorové odpovědi.", 2],
   ["systems", "Jak se údaje použijí", "Projděte si hodnoty a jejich význam v jednotlivých záložkách. Pak otevřete *Technické systémy*.", 3],
   ["action", "Zkontrolujte hodnoty", "V reálném projektu můžete vstupy upravit v ručním zadání. Tlačítkem *Vypracovat PENB* získáte třídu a návrh průkazu.", 3],
@@ -23,10 +23,13 @@ const lessons = [
 
 // Long, interactive steps keep the tip in the document flow, above the controls.
 const LessonIntro = {
-  props: ["lesson", "support"],
-  template: `<aside class="guide-tip lesson-intro" id="guide-tip" data-pose="down" aria-live="polite">
-    <div v-if="lesson[0]!=='feedback'" class="guide-character"><img src="/assets/penbacek-down.png" alt="PENBáček" width="100" height="100"></div>
-    <div class="guide-copy"><h2>{{lesson[1]}}</h2>
+  props: ["lesson", "support", "returnToAi"],
+  computed: {pose() { return this.lesson[0]==="toggle" ? "up" : "down"; }},
+  template: `<aside class="guide-tip lesson-intro" id="guide-tip" :data-pose="pose" aria-live="polite">
+    <div v-if="lesson[0]!=='feedback'" class="guide-character" :class="{mirror:returnToAi}">
+      <img :src="'/assets/penbacek-'+pose+'.png'" alt="PENBáček" width="100" height="100">
+    </div>
+    <div class="guide-copy"><h2>{{returnToAi?'Teď zadáváte údaje ručně':lesson[1]}}</h2>
       <p><template v-for="(part,i) in support"><strong v-if="i%2">{{part}}</strong><template v-else>{{part}}</template></template></p>
       <slot></slot>
     </div>
@@ -49,8 +52,8 @@ export const WelcomeGuide = {
       return customerForm(this.sample, this.draft);
     },
     support() {
-      if (this.target==="tables" && this.draft.tablesOpen)
-        return ["Zkuste změnit ", "počet bytů", " nebo jiný údaj. Vlastní projekt můžete po ručním doplnění rovnou spočítat."];
+      if (this.target==="toggle" && this.draft.manualMode)
+        return ["Zkuste změnit počet bytů. K otázkám se vrátíte přepnutím na ", "S AI", "."];
       if (this.manual && this.target === "systems")
         return ["V ručním režimu vyplňujete hodnoty sami. Pro pokračování otevřete ", "Technické systémy", "."];
       if (this.target === "pdf")
@@ -85,11 +88,18 @@ export const WelcomeGuide = {
       if (!page) return this.go(0);
       this.go(this.lessons.findIndex(lesson => lesson[3]===page));
     },
+    modeChanged(manual) {
+      if (!manual) return this.go("answer");
+      // Reopening the switch from the questions should not add another history entry.
+      if (this.target==="answer") return this.previous();
+      this.focusLesson();
+    },
     go(index, back=false) {
       if (typeof index==="string") index=this.lessons.findIndex(lesson=>lesson[0]===index);
       if (index<0 || index>=lessons.length) return;
       if (index === this.index || this.saving) return;
       this.drawing=false;
+      if (this.target==="toggle") this.draft.manualMode=false;
       if (index === 3) this.draft.received = false;
       if (index <= 4) this.manual = false;
       if (back) this.history.pop();
@@ -122,15 +132,8 @@ export const WelcomeGuide = {
       if (this.$refs.tip) this.observer.observe(this.$refs.tip);
       button.focus({preventScroll:true});
       if (this.inline) {
-        const intro = canvas.querySelector(".lesson-intro");
-        const viewport=this.$refs.viewport;
-        const top=canvas.getBoundingClientRect().top;
-        const start=intro.getBoundingClientRect().top-top-14;
-        // Keep the project steps visible whenever the whole exercise fits below them.
-        if (this.target==="tables") {
-          const end=button.getBoundingClientRect().bottom-top+20;
-          viewport.scrollTop=Math.max(0,Math.min(start,end-viewport.clientHeight));
-        } else viewport.scrollTop=this.target==="answer" ? Math.max(0,start) : 0;
+        this.$refs.viewport.scrollTop = this.target==="answer" ?
+          Math.max(0,canvas.querySelector(".lesson-intro").getBoundingClientRect().top-canvas.getBoundingClientRect().top-14) : 0;
         return;
       }
       this.place(true);
@@ -229,7 +232,8 @@ export const WelcomeGuide = {
         <span>Průvodce · {{index+1}} z {{lessons.length}}</span>
         <button class="link" v-if="history.length" @click="previous">Zpět</button>
         <button v-if="target==='handoff'" class="primary guide-next" @click="go(4)">Další krok →</button>
-        <button v-else-if="target==='feedback' || target==='tables'" class="primary guide-next" @click="go(index+1)">Další krok →</button>
+        <button v-else-if="target==='feedback'" class="primary guide-next" @click="go(index+1)">Další krok →</button>
+        <button v-else-if="target==='toggle'" class="link" @click="go('answer')">Přejít k otázkám</button>
         <button v-else class="link" @click="finish()" :disabled="saving">Přeskočit</button>
       </header>
       <p v-if="error" class="notice" role="alert">{{error}}</p>
@@ -269,9 +273,10 @@ export const WelcomeGuide = {
           </section>
           <demo-project v-else :lesson="overlay?'feedback':target" :practice-draft="draft" :key="page" :sample="sample" :steps="steps" :start="page" :guided="true"
             @step="openStep" @processing="$refs.viewport.scrollTop=0" @stopped="focusLesson" @sample-ready="go(6)"
-            @tables-open="focusLesson" @questions="go('answer')" @systems="target==='systems' && go(index+1)"
+            @mode-change="modeChanged" @systems="target==='systems' && go(index+1)"
             @downloaded="focusLesson" @review="go('feedback')" @home="finish()" @submitted="$emit('submitted')">
-            <lesson-intro v-if="!overlay" :key="target" :lesson="lesson" :support="support"></lesson-intro>
+            <lesson-intro v-if="!overlay" :key="target+!!draft.manualMode" :lesson="lesson" :support="support"
+              :return-to-ai="target==='toggle' && draft.manualMode"></lesson-intro>
             <template #after-review><div class="practice-next">
               <button type="button" class="primary" @click="go('report')">Další krok · Hlášení chyb <ui-icon name="arrow"></ui-icon></button>
             </div></template>
