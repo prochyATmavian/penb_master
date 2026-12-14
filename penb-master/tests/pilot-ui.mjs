@@ -5,6 +5,7 @@ import {transcript} from "../frontend/voice.js";
 globalThis.window = {addEventListener() {}};
 const {Markup, ReportIssue} = await import("../frontend/pilot.js");
 const {elapsedText} = await import("../frontend/upload.js");
+const {IntakePanel} = await import("../frontend/intake.js");
 const {DemoWork, DemoProject, ProjectHome, demoProgress, practiceEditor} = await import("../frontend/demo.js");
 const {WelcomeGuide, PracticeReport} = await import("../frontend/guide.js");
 
@@ -129,13 +130,29 @@ test("Průvodce začíná stejným tlačítkem jako nový projekt, bez samostatn
   const guide=walkthrough();
   assert.equal(guide.target,"create");
   assert.match(guide.lessons[0][2],/\*Založit projekt\*/);
+  assert.equal(WelcomeGuide.computed.inline.call(guide),true);
   assert.match(ProjectHome.template,/data-guide="create"/);
+  assert.match(ProjectHome.template,/v-if="empty" class="empty-project/);
+  assert.match(ProjectHome.template,/alt="PENBík"/);
   assert.deepEqual(ProjectHome.emits,["create"]);
   assert.doesNotMatch(ProjectHome.template,/Bytový dům A|Projít ukázku/);
   guide.go(1);
   assert.equal(guide.target,"invite");
   guide.previous();
   assert.equal(guide.target,"create");
+});
+
+test("Návrat na projekty respektuje neuložený vstupní dotazník a probíhající nahrávání", () => {
+  const panel={...IntakePanel.data(),...IntakePanel.methods,$refs:{}};
+  assert.equal(panel.canLeave(),true);
+  panel.$refs.survey={canDiscard:()=>false};
+  assert.equal(panel.canLeave(),false);
+  panel.$refs.survey.canDiscard=()=>true;
+  assert.equal(panel.canLeave(),true);
+  panel.$refs.survey.pending=true;
+  assert.equal(panel.canLeave(),false);
+  panel.$refs.survey={dictating:true};
+  assert.equal(panel.canLeave(),false);
 });
 
 test("Snímek je poslední samostatný krok před gratulací, návrat neztratí dotazník", () => {

@@ -1,7 +1,7 @@
-import { DemoProject, ProjectHome, loadDemo, customerForm, practiceEditor } from "./demo.js?v=15";
-import { IntakeForm } from "./intake.js?v=6";
+import { DemoProject, ProjectHome, loadDemo, customerForm, practiceEditor } from "./demo.js?v=16";
+import { IntakeForm } from "./intake.js?v=7";
 import { ReportButton, ReportFields, CaptureButton, Markup } from "./pilot.js?v=9";
-import { newPractice } from "./upload.js?v=4";
+import { newPractice } from "./upload.js?v=5";
 
 const lessons = [
   ["create", "Založit projekt", "Klikněte na *Založit projekt*. Na vzorových datech si projdeme tvorbu PENB."],
@@ -131,7 +131,7 @@ export const WelcomeGuide = {
     target() { return this.lesson[0]; },
     page() { return this.lesson[3]; },
     overlay() { return ["report","capture","complete"].includes(this.target); },
-    inline() { return this.target === "handoff" || !!this.page; },
+    inline() { return ["create","handoff"].includes(this.target) || !!this.page; },
     customerView() {
       return customerForm(this.sample, this.draft);
     },
@@ -336,7 +336,9 @@ export const WelcomeGuide = {
       <p v-if="error" class="notice" role="alert">{{error}}</p>
       <div class="guide-viewport" ref="viewport" :inert="overlay">
         <div v-if="active && sample" class="guide-canvas" ref="canvas" :data-lesson="target">
-          <project-home v-if="target==='create'" title-id="guide-projects" @create="go(1)"></project-home>
+          <project-home v-if="target==='create'" title-id="guide-projects" empty :guest="guest" @create="go(1)">
+            <template #intro><p id="guide-tip">{{support[0]}}<strong>{{support[1]}}</strong>{{support[2]}}</p></template>
+          </project-home>
           <section v-else-if="target==='handoff'" class="public-survey tour-survey">
             <lesson-intro :lesson="lesson" :support="support">
               <button type="button" class="primary" data-guide="handoff" @click="go(4)">Další krok bez vyplnění →</button>
@@ -384,8 +386,7 @@ export const WelcomeGuide = {
                 :src="'/assets/penbacek-'+direction+'.png'" alt="PENBík" width="100" height="100">
             </div>
             <div class="guide-copy">
-              <h2 v-if="target==='create'">Jsem PENBík</h2>
-              <h2 v-else><span>Klikněte na</span> {{lesson[1]}}</h2>
+              <h2><span>Klikněte na</span> {{lesson[1]}}</h2>
               <p>{{support[0]}}<strong>{{support[1]}}</strong>{{support[2]}}</p>
 
             </div>

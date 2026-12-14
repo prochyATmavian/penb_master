@@ -1,6 +1,6 @@
 import { windowLink } from "./session.js?v=2";
-import { AnalysisPanel, elapsedText, PracticeUpload, newPractice } from "./upload.js?v=4";
-import { IntakeForm, VoiceInput } from "./intake.js?v=6";
+import { AnalysisPanel, elapsedText, PracticeUpload, newPractice } from "./upload.js?v=5";
+import { IntakeForm, VoiceInput } from "./intake.js?v=7";
 import { Pick, answerSpec, loadPresets } from "./catalogue.js?v=3";
 import { ResultFeedback } from "./pilot.js?v=9";
 import { ResultOverview } from "./results.js?v=1";
@@ -36,16 +36,29 @@ export const ProjectModeSwitch = {
 
 // One project start page for the workspace, the guest and the guided walkthrough.
 export const ProjectHome = {
-  props: {titleId:{type:String, default:"project-title"}, quota:Object, draftFull:Boolean},
+  props: {titleId:{type:String, default:"project-title"}, quota:Object, draftFull:Boolean, empty:Boolean, guest:Boolean},
   emits: ["create"],
   template: `<section class="project-home" :aria-labelledby="titleId">
       <div class="home-top">
-        <div class="project-headings"><h1 :id="titleId">Moje projekty</h1>
+        <div class="project-headings"><h1 :id="titleId" tabindex="-1">Moje projekty</h1>
           <slot name="heading"></slot>
         </div>
-        <button type="button" class="primary" data-guide="create" :disabled="draftFull" @click="$emit('create')"><ui-icon name="plus"></ui-icon>Založit projekt</button>
+        <button v-if="!empty" type="button" class="primary" :disabled="draftFull" @click="$emit('create')"><ui-icon name="plus"></ui-icon>Založit projekt</button>
       </div>
       <p v-if="quota?.open_limit != null" class="pick-hint quota-summary">Rozpracované projekty {{quota.open}} / {{quota.open_limit}} · Dokončené tento měsíc {{quota.completed}} / {{quota.limit}}. <span v-if="draftFull">Pro založení dalšího projektu jeden rozpracovaný dokončete nebo odstraňte.</span></p>
+      <div v-if="empty" class="empty-project panel">
+        <img src="/assets/penbacek-down.png" alt="PENBík" width="290" height="290">
+        <div>
+          <h2>{{guest?'Vyzkoušejte si PENB master':'Pojďme vytvořit první PENB'}}</h2>
+          <slot name="intro">
+            <p v-if="guest">Provedu vás celým postupem na vzorových datech. Nic se neuloží.</p>
+            <p v-else>Nejdřív projekt pojmenujte. Pak si vyberete, jestli chcete využít AI, nebo zadat údaje ručně.</p>
+          </slot>
+          <button type="button" class="primary" data-guide="create" :disabled="draftFull" @click="$emit('create')">
+            <ui-icon name="plus"></ui-icon>Založit projekt
+          </button>
+        </div>
+      </div>
       <slot></slot>
     </section>`,
 };

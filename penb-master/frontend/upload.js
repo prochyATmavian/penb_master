@@ -1,4 +1,4 @@
-import { VoiceInput } from "./intake.js?v=6";
+import { VoiceInput } from "./intake.js?v=7";
 
 const formats = ".pdf,.docx,.txt,.md,.jpg,.jpeg,.png,.webp,.heic,.heif,.ifc,.skp,.skb";
 

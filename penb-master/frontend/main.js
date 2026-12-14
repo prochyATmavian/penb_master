@@ -1,12 +1,12 @@
 import { AccountMenu } from "./account.js?v=1";
 import { requestMessage } from "./request-error.js?v=1";
-import { AnalysisPanel, DocumentPicker, elapsedText } from "./upload.js?v=4";
+import { AnalysisPanel, DocumentPicker, elapsedText } from "./upload.js?v=5";
 import { windowFetch, windowLink, newWindowSession } from "./session.js?v=2";
-import { WelcomeGuide } from "./guide.js?v=16";
+import { WelcomeGuide } from "./guide.js?v=17";
 import { ReportIssue, ResultFeedback, FeedbackBoard, recordIssue } from "./pilot.js?v=9";
 import { createApp, markRaw } from "vue";
-import { IntakeForm, IntakePanel, VoiceInput } from "./intake.js?v=6";
-import { DemoProject, ProjectHome, ProjectModeSwitch, loadDemo } from "./demo.js?v=15";
+import { IntakeForm, IntakePanel, VoiceInput } from "./intake.js?v=7";
+import { DemoProject, ProjectHome, ProjectModeSwitch, loadDemo } from "./demo.js?v=16";
 import { ResultOverview } from "./results.js?v=1";
 import { Specialist } from "./specialist.js?v=15";
 import { Catalogue, Pick, loadPresets, answerSpec } from "./catalogue.js?v=3";
@@ -201,6 +201,9 @@ createApp({
     },
     cancelled() {
       return this.failed && this.job?.status === "cancelled";
+    },
+    returnLocked() {
+      return this.loading || this.busy || this.dictating;
     },
     projectLocked() {
       return this.busy || this.pending || this.dictating || !!this.description.trim() || this.manualRunning;
@@ -464,19 +467,27 @@ createApp({
     },
     formatDate(v) { return projectDate.format(new Date(v)); },
     async goHome() {
-      this.dashboard = false;
-      this.archiveOpen = false;
-      this.projectNotice = "";
-      if(this.projectLocked)return;
-      if(this.manualDirty) {
+      if (this.returnLocked || this.$refs.intake?.canLeave()===false) return;
+      if ((this.pending || this.description.trim()) &&
+          !window.confirm("Vrátit se na přehled projektů? Neuložené odpovědi a rozepsaný popis se ztratí.")) return;
+      if (this.manualDirty) {
         await this.work(()=>this.saveEditor());
-        if(this.manualDirty)return;
+        if (this.manualDirty || this.error) return;
       }
+      this.dashboard=false;
+      this.archiveOpen=false;
+      this.projectNotice="";
+      this.description="";
+      this.noteOpen=false;
+      this.error="";
       this.sequence++; clearTimeout(this.timer); clearInterval(this.desktopTimer);
       this.demo=null; this.setEditor(null); this.doc=null; this.form=null; this.drafts={};
       this.aiOutput=null; this.phase="upload"; this.picking=false; this.pairCode="";
       history.replaceState(null,"","/");
       await this.loadWorkspace();
+      await this.$nextTick();
+      window.scrollTo(0,0);
+      document.getElementById("project-title")?.focus({preventScroll:true});
     },
     async pickMode(mode) {
       if(mode==="manual"){
@@ -883,14 +894,6 @@ createApp({
         } catch (e) { this.error = e.message; }
         this.busy = false;
       }
-    },
-    async openProjects() {
-      if (this.projectLocked) return;
-      await this.work(async () => {
-        if (this.manualDirty) await this.saveEditor();
-        this.projectList = await api("/studio/projects");
-        this.showDialog("projects");
-      });
     },
     async createNamed() {
       if (!this.newName.trim()) return;

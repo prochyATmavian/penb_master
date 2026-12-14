@@ -320,6 +320,11 @@ export const IntakePanel = {
   mounted(){ this.timer=setInterval(()=>{if(this.doc.intake_invited && !this.edit && !this.received && !document.hidden) this.$emit("saved");},15000); },
   beforeUnmount(){ clearInterval(this.timer); },
   methods:{
+    canLeave() {
+      const survey=this.$refs.survey;
+      if (this.pending || survey?.pending || survey?.dictating) return false;
+      return !survey || survey.canDiscard();
+    },
     async link(revoke=false) {
       this.pending=true; this.error=""; this.copied=false;
       try {
@@ -341,6 +346,6 @@ export const IntakePanel = {
       <div v-if="url" class="survey-share"><label>Odkaz ke společnému vyplnění · platí 14 dní<input readonly ref="url" :value="url" @focus="$event.target.select()"></label>
         <div class="survey-options"><button class="secondary" @click="copy">{{copied?'Zkopírováno':'Kopírovat odkaz'}}</button>
         <button class="link" :disabled="pending" @click="link(true)">Zrušit odkaz</button></div></div>
-      <intake-form v-if="edit" :pid="doc.id" @saved="$emit('saved')" @close="edit=false" @done="edit=false; $emit('saved')"></intake-form>
+      <intake-form v-if="edit" ref="survey" :pid="doc.id" @saved="$emit('saved')" @close="edit=false" @done="edit=false; $emit('saved')"></intake-form>
       <p v-if="error" class="notice" role="alert">{{error}}</p></template></section>`,
 };
