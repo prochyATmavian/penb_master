@@ -5,28 +5,39 @@ import {transcript} from "../frontend/voice.js";
 globalThis.window = {addEventListener() {}};
 const {Markup, ReportIssue} = await import("../frontend/pilot.js");
 const {elapsedText} = await import("../frontend/upload.js");
-const {DemoWork, DemoProject, demoProgress, practiceInputs} = await import("../frontend/demo.js");
+const {DemoWork, DemoProject, demoProgress, practiceEditor} = await import("../frontend/demo.js");
 const {WelcomeGuide, PracticeReport} = await import("../frontend/guide.js");
 
 function walkthrough(extra={}) {
   const guide={...WelcomeGuide.data(),...WelcomeGuide.methods,draft:{},focusLesson(){},...extra};
   Object.defineProperty(guide,"target",{get(){return this.lessons[this.index][0];}});
+  Object.defineProperty(guide,"page",{get(){return this.lessons[this.index][3];}});
   return guide;
 }
+
+const building = {practice:{manual:{
+  initial:{values:{"zones.flats":15,clear_height_m:2.6,"reference_area.area":1180,"geometry.volume":3600,
+    cooling_mode:"no","heating.equipment":"Radiátory","profiles.operation":"Celoroční provoz"},
+    elements:[{kind:"window",area:12}],bridges:[],lights:[]},
+  groups:[{key:"zone"},{key:"part_window"},{key:"cooling"}],
+}}};
 
 test("Přepínač S AI a Ručně po rozboru zachová obě zadání a historii průvodce", () => {
   const guide=walkthrough();
   guide.openStep(2);
   assert.equal(guide.target,"toggle");
-  const sample=Object.freeze({height:2.6,flats:15,area:1180,volume:3600});
+  const sample=building;
   const demo={...DemoProject.methods,draft:guide.draft,sample,guided:true,step:2,
     get reviewing(){return DemoProject.computed.reviewing.call(this);},
     $emit(name,value){if(name==="mode-change") guide.modeChanged(value);}};
   assert.equal(demo.reviewing,false);
   demo.switchMode(true);
   assert.equal(demo.reviewing,true);
-  assert.deepEqual(guide.draft.inputs.map(f=>f.value),["15","2,6","1180","3600"]);
-  demo.draft.inputs[0].value="16";
+  const model=guide.draft.summary;
+  assert.equal(model.draft.values["zones.flats"],15);
+  assert.equal(model.draft.values.cooling_mode,"");
+  model.draft.values["zones.flats"]="16";
+  model.draft.elements[0].area=18;
   demo.switchMode(false);
   assert.equal(guide.target,"answer");
   assert.equal(demo.reviewing,false);
@@ -34,23 +45,72 @@ test("Přepínač S AI a Ručně po rozboru zachová obě zadání a historii pr
   const history=guide.history.slice();
   demo.switchMode(true);
   assert.equal(guide.target,"toggle");
-  assert.equal(demo.draft.inputs[0].value,"16");
+  assert.equal(model.draft.values["zones.flats"],"16");
+  assert.equal(model.draft.values["heating.equipment"],"Podlahové topení");
+  assert.equal(model.draft.elements[0].area,18);
+  assert.equal(model.initial.elements[0].area,12);
   demo.switchMode(false);
   assert.deepEqual(guide.history,history);
   assert.equal(guide.draft.answer,"Podlahové topení");
   guide.previous();
   assert.equal(guide.target,"toggle");
   assert.equal(demo.reviewing,false);
-  assert.equal(practiceInputs(sample)[0].value,"15");
+  const other=practiceEditor(building,{},3);
+  assert.equal(other.draft.values["zones.flats"],15);
+  assert.equal(other.draft.values.cooling_mode,"no");
+  assert.equal(other.draft.elements[0].area,12);
   guide.openStep(3);
   assert.equal(guide.target,"systems");
   guide.openStep(4);
   assert.equal(guide.target,"pdf");
 });
 
+test("Přímá ruční cesta používá stejné oddíly a vrací se k výpočtu", () => {
+  const guide=walkthrough({sample:building});
+  guide.go("mode");
+  guide.startManual();
+  assert.equal(guide.draft.manualMode,true);
+  assert.equal(guide.target,"toggle");
+  assert.equal(guide.draft.summary.groups,building.practice.manual.groups);
+  guide.go("systems");
+  assert.equal(guide.draft.manualMode,false);
+  const history=guide.history.slice();
+  guide.modeChanged(true);
+  guide.modeChanged(false);
+  assert.equal(guide.target,"systems");
+  assert.deepEqual(guide.history,history);
+  guide.previous();
+  assert.equal(guide.draft.manualMode,true);
+  guide.previous();
+  assert.equal(guide.target,"mode");
+  assert.equal(guide.draft.manualMode,false);
+});
+
+test("Souhrnné a podrobné zadání si drží oddělené změny a nepřepisují vzor ani ruční opravu", async () => {
+  const calls=[];
+  const data={initial:{values:{},tree:{rooms:[]}},schema:{},zone_template:{}};
+  const demo={...DemoProject.methods,draft:{cooling:"Ano"},step:3,sample:building,
+    portalApi:async (...args)=>{calls.push(args);return data;},
+    get reviewing(){return DemoProject.computed.reviewing.call(this);}};
+  demo.switchMode(true);
+  const d=demo.draft.summary.draft;
+  assert.equal(d.values.cooling_mode,"yes");
+  d.values.cooling_mode="no";
+  await demo.changeDepth(true);
+  demo.draft.detail.draft.tree.rooms.push({id:"R1"});
+  await demo.changeDepth(false);
+  demo.switchMode(false);
+  demo.switchMode(true);
+  assert.equal(d.values.cooling_mode,"no");
+  await demo.changeDepth(true);
+  assert.equal(demo.draft.detail.draft.tree.rooms.length,1);
+  assert.equal(data.initial.tree.rooms.length,0);
+  assert.deepEqual(calls,[["/studio/demo/practice.json?detailed=true"]]);
+});
+
 test("Samostatné demo uzamkne přepnutí při diktování a zpracování", () => {
   const demo={...DemoProject.methods,step:2,draft:{},guided:false,dictating:true,
-    sample:{height:2.6,flats:15,area:1180,volume:3600},
+    sample:building,
     get reviewing(){return DemoProject.computed.reviewing.call(this);}};
   demo.switchMode(true);
   assert.equal(demo.reviewing,false);

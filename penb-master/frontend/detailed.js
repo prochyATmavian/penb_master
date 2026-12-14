@@ -600,7 +600,7 @@ const area = (room) =>
 export const DetailedEditor = {
   inject:["askRemove"],
   components: { FieldTree, WallPlan },
-  props: ["model", "busy"],
+  props: ["model", "busy", "prefix"],
   data: () => ({
     order, sections, flags, addressFields, identityKeys,
     current: "identity",
@@ -806,16 +806,16 @@ export const DetailedEditor = {
               <input :value="documentInfo[key]??''" @input="updateLocation(key,$event.target.value)" :inputmode="key==='postal_code'?'numeric':'text'" :required="schema.definitions.DocumentData.required.includes(key)" autocomplete="off">
             </label>
             <div class="m-field full">
-              <div class="address-label"><label for="certificate-address">Adresa na průkazu</label>
+              <div class="address-label"><label :for="prefix+'certificate-address'">Adresa na průkazu</label>
                 <button type="button" class="link" v-if="formattedAddress&&inputs.identity.address!==formattedAddress" @click="inputs.identity.address=formattedAddress">Sestavit z polí</button>
               </div>
-              <input id="certificate-address" required v-model="inputs.identity.address" placeholder="Doplní se z ulice, čísla domu, PSČ a obce" autocomplete="off">
+              <input :id="prefix+'certificate-address'" required v-model="inputs.identity.address" placeholder="Doplní se z ulice, čísla domu, PSČ a obce" autocomplete="off">
             </div>
           </div>
           <div class="parcel-line">
             <div v-for="(value,i) in documentInfo.parcel_numbers" :key="i" class="m-field">
-              <label :for="'parcel-'+i">{{documentInfo.parcel_numbers.length>1?'Parcelní číslo '+(i+1):'Parcelní číslo'}}</label>
-              <span class="cat-input"><input :id="'parcel-'+i" v-model="documentInfo.parcel_numbers[i]" required>
+              <label :for="prefix+'parcel-'+i">{{documentInfo.parcel_numbers.length>1?'Parcelní číslo '+(i+1):'Parcelní číslo'}}</label>
+              <span class="cat-input"><input :id="prefix+'parcel-'+i" v-model="documentInfo.parcel_numbers[i]" required>
               <button type="button" class="mini-remove" v-if="documentInfo.parcel_numbers.length>1" :aria-label="'Odebrat parcelu '+(i+1)" @click.prevent="askRemove('parcela '+(value||i+1),()=>documentInfo.parcel_numbers.splice(i,1))"><ui-icon name="trash"></ui-icon></button></span>
             </div>
             <button type="button" class="link add-parcel" @click="addParcel"><ui-icon name="plus"></ui-icon>Přidat parcelu</button>
@@ -845,9 +845,9 @@ export const DetailedEditor = {
         <p class="section-hint" v-if="current==='geometry'">Zadejte vnější rozměry zóny. Po přidání můžete upravit jednotlivé rohy půdorysu.</p>
         <template v-if="current==='geometry'">
           <div class="detail-tree">
-            <label class="m-field" v-for="(title,key) in {w:'Šířka [m]',d:'Délka [m]',x:'Počátek X [m]',y:'Počátek Y [m]',h:'Výška [m]',z:'Výška podlahy [m]'}" :key="key">{{title}}<input type="number" step="any" v-model.number="rect[key]" :aria-describedby="message?'geometry-error':null" :aria-invalid="!!message&&(['w','d','h'].includes(key)?!(rect[key]>0):!Number.isFinite(rect[key]))"></label>
+            <label class="m-field" v-for="(title,key) in {w:'Šířka [m]',d:'Délka [m]',x:'Počátek X [m]',y:'Počátek Y [m]',h:'Výška [m]',z:'Výška podlahy [m]'}" :key="key">{{title}}<input type="number" step="any" v-model.number="rect[key]" :aria-describedby="message?prefix+'geometry-error':null" :aria-invalid="!!message&&(['w','d','h'].includes(key)?!(rect[key]>0):!Number.isFinite(rect[key]))"></label>
           </div>
-          <div class="detail-tools"><button class="secondary" @click="addRoom">+ Přidat zónu</button><small role="alert" id="geometry-error" class="inline-error" v-if="message">{{message}}</small></div>
+          <div class="detail-tools"><button class="secondary" @click="addRoom">+ Přidat zónu</button><small role="alert" :id="prefix+'geometry-error'" class="inline-error" v-if="message">{{message}}</small></div>
         </template>
         <template v-if="zoneKeys||['geometry','zones','openings'].includes(current)">
           <div class="detail-tools" v-if="room">

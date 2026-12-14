@@ -1,12 +1,12 @@
 import { AnalysisPanel, DocumentPicker, elapsedText } from "./upload.js?v=4";
 import { windowFetch, windowLink, newWindowSession } from "./session.js?v=2";
-import { WelcomeGuide } from "./guide.js?v=14";
+import { WelcomeGuide } from "./guide.js?v=15";
 import { ReportIssue, ResultFeedback, FeedbackBoard, recordIssue } from "./pilot.js?v=8";
 import { createApp, markRaw } from "vue";
 import { IntakeForm, IntakePanel, VoiceInput } from "./intake.js?v=6";
-import { DemoProject, ProjectHome, ProjectModeSwitch, loadDemo } from "./demo.js?v=13";
+import { DemoProject, ProjectHome, ProjectModeSwitch, loadDemo } from "./demo.js?v=14";
 import { ResultOverview } from "./results.js?v=1";
-import { Specialist } from "./specialist.js?v=14";
+import { Specialist } from "./specialist.js?v=15";
 import { Catalogue, Pick, loadPresets, answerSpec } from "./catalogue.js?v=3";
 
 const steps = ["Podklady", "Doplnění údajů", "Výpočet", "Výsledek"];
@@ -91,7 +91,6 @@ createApp({
   provide(){return {portalApi:api, openCatalogue:spec=>this.$refs.catalogue.show(spec)};},
   components: {AnalysisPanel, DocumentPicker, WelcomeGuide, ReportIssue, ResultFeedback, FeedbackBoard, IntakeForm, IntakePanel, VoiceInput,
     Pick, Catalogue, ProjectHome, ProjectModeSwitch, DemoProject, ResultOverview,
-    Specialist,
   },
   data: () => ({
     steps,
@@ -1004,7 +1003,7 @@ createApp({
       await this.work(() => this.persistAnswers(q));
     },
   },
-}).component("UiIcon", {
+}).component("Specialist", Specialist).component("UiIcon", {
   props: ["name"],
   template: '<svg class="icon" aria-hidden="true" focusable="false"><use :href="\'/assets/icons.svg?v=4#\' + name"></use></svg>',
 }).mount("#app");

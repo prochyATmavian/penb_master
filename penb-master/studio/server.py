@@ -1071,15 +1071,31 @@ DEMO_FILES = {name: ROOT / "studio" / "demo_data" / name
 
 
 @app.get("/studio/demo/practice.json")
-def demo_practice():
-    # Match the customer and specialist forms without creating an invitation or a project.
+def demo_practice(detailed: bool = False):
+    # Only use the anonymous, downloadable inputs. Never open a user's project.
+    path = DEMO_FILES["vstupy.json"]
+    if not path.is_file() or path.is_symlink():
+        raise HTTPException(404, "Vstupy ukázky nejsou dostupné.")
+    params = json.loads(path.read_bytes())
+    resolved = params["resolved"]
+    # The redaction notice in the published file is not a cadastral number.
+    resolved.pop("identity.parcel", None)
+    groups, initial = manual.new_form(resolved, params)
+    if detailed:
+        detail, zone = expert.initial_inputs(dict(
+            saved={}, initial=initial, native=False, extraction_resolved=resolved,
+        ))
+        return Response(to_json(dict(initial=detail, zone_template=zone, schema=expert.schema())),
+                        media_type="application/json")
+    supplied = set(resolved) | set(params["schedule"]) | set(params["options"]) | {"perimeter_m", "clear_height_m"}
+    for group in groups:
+        for field in group["fields"]:
+            field["from_source"] = field["key"] in supplied and not field["assumed"]
     question = contract.INDEX["heating.equipment"]
     draft = dict(version=0, saved_at=None, answers={}, files=[])
-    presets = catalogue()
-    return dict(intake=intake.form_data(draft, 0), question=question, presets=dict(
-        groups={question["key"]: presets["groups"][question["key"]]},
-        sources={"description": presets["sources"]["description"]},
-    ))
+    return dict(intake=intake.form_data(draft, 0), question=question, presets=catalogue(),
+                manual=dict(groups=groups, initial=initial, light_fields=parts.LIGHT_FIELDS,
+                            descriptions=manual.DESCRIPTIONS))
 
 
 @app.get("/studio/demo/{name}")

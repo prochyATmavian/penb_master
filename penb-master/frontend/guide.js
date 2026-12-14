@@ -1,4 +1,4 @@
-import { DemoProject, ProjectHome, loadDemo, customerForm } from "./demo.js?v=13";
+import { DemoProject, ProjectHome, loadDemo, customerForm, practiceEditor } from "./demo.js?v=14";
 import { IntakeForm } from "./intake.js?v=6";
 import { ReportButton, ReportFields, CaptureButton, Markup } from "./pilot.js?v=8";
 import { newPractice } from "./upload.js?v=4";
@@ -24,7 +24,7 @@ const lessons = [
 // Long, interactive steps keep the tip in the document flow, above the controls.
 const LessonIntro = {
   props: ["lesson", "support", "returnToAi"],
-  computed: {pose() { return this.lesson[0]==="toggle" ? "up" : "down"; }},
+  computed: {pose() { return this.lesson[0]==="toggle" || this.returnToAi ? "up" : "down"; }},
   template: `<aside class="guide-tip lesson-intro" id="guide-tip" :data-pose="pose" aria-live="polite">
     <div v-if="lesson[0]!=='feedback'" class="guide-character" :class="{mirror:returnToAi}">
       <img :src="'/assets/penbacek-'+pose+'.png'" alt="PENBík" width="100" height="100">
@@ -123,8 +123,12 @@ export const WelcomeGuide = {
       return customerForm(this.sample, this.draft);
     },
     support() {
-      if (this.target==="toggle" && this.draft.manualMode)
-        return ["Zkuste změnit počet bytů. K otázkám se vrátíte přepnutím na ", "S AI", "."];
+      if (this.draft.manualMode) {
+        const hint = this.draft.detailed ? "Podrobné zadání má vlastní pole pro místnosti a technologie." :
+          "Vyberte oddíl. Oranžové číslo ukazuje, kolik údajů chybí.";
+        if (this.manual && this.target==="toggle") return [hint+" Potom klikněte na ", "Další krok", "."];
+        return [hint+" Zpět se přepnete přes ", "S AI", "."];
+      }
       if (this.manual && this.target === "systems")
         return ["V ručním režimu vyplňujete hodnoty sami. Pro pokračování otevřete ", "Technické systémy", "."];
       if (this.target === "pdf")
@@ -159,8 +163,16 @@ export const WelcomeGuide = {
       if (!page) return this.go(0);
       this.go(this.lessons.findIndex(lesson => lesson[3]===page));
     },
+    startManual() {
+      this.manual=true;
+      this.go("toggle");
+    },
     modeChanged(manual) {
-      if (!manual) return this.go("answer");
+      if (this.page===3) return this.focusLesson();
+      if (!manual) {
+        this.manual=false;
+        return this.go("answer");
+      }
       // Reopening the switch from the questions should not add another history entry.
       if (this.target==="answer") return this.previous();
       this.focusLesson();
@@ -169,12 +181,16 @@ export const WelcomeGuide = {
       if (typeof index==="string") index=this.lessons.findIndex(lesson=>lesson[0]===index);
       if (index<0 || index>=lessons.length) return;
       if (index === this.index || this.saving) return;
-      if (this.target==="toggle") this.draft.manualMode=false;
+      if (this.target==="toggle" || this.page===3) this.draft.manualMode=false;
       if (index === 3) this.draft.received = false;
       if (index <= 4) this.manual = false;
       if (back) this.history.pop();
       else this.history.push(this.index);
       this.index = index;
+      if (this.manual && this.target==="toggle") {
+        practiceEditor(this.sample, this.draft, 2);
+        this.draft.manualMode=true;
+      }
       this.focusLesson();
     },
     previous() {
@@ -189,7 +205,8 @@ export const WelcomeGuide = {
         this.$refs.spotlight.querySelector(this.target==="report" ? ".report-button" : "h2").focus({preventScroll:true});
         return;
       }
-      const button = canvas.querySelector('[data-guide="' + this.target + '"]');
+      const focus = this.draft.manualMode ? "toggle" : this.target;
+      const button = canvas.querySelector('[data-guide="' + focus + '"]');
       if (!button) return;
       canvas.querySelectorAll(".guide-target").forEach(el => {
         el.classList.remove("guide-target");
@@ -298,6 +315,7 @@ export const WelcomeGuide = {
         <button class="link" v-if="history.length" @click="previous">Zpět</button>
         <button v-if="target==='handoff'" class="primary guide-next" @click="go(4)">Další krok →</button>
         <button v-else-if="target==='feedback'" class="primary guide-next" @click="go(index+1)">Další krok →</button>
+        <button v-else-if="target==='toggle'&&manual" class="primary guide-next" @click="go('systems')">Další krok →</button>
         <button v-else-if="target==='toggle'" class="link" @click="go('answer')">Přejít k otázkám</button>
         <button v-else class="link" @click="finish()" :disabled="saving">Přeskočit</button>
       </header>
@@ -333,7 +351,7 @@ export const WelcomeGuide = {
             <p class="pick-intro">Jak chcete zadat budovu?</p>
             <div class="pick-grid" :inert="target!=='mode'">
               <button class="panel choose-mode" data-guide="mode" @click="go(5)"><ui-icon name="layers"></ui-icon><strong>Zpracovat s AI</strong><span>Z dokumentace se předvyplní zadání a připraví dotazník.</span></button>
-              <button class="panel choose-mode" @click="manual=true;go('systems')"><ui-icon name="plan"></ui-icon><strong>Zadat ručně</strong><span>Vyplňte konstrukce, plochy a technické systémy přímo ve formuláři.</span></button>
+              <button class="panel choose-mode" @click="startManual"><ui-icon name="plan"></ui-icon><strong>Zadat ručně</strong><span>Vyplňte konstrukce, plochy a technické systémy přímo ve formuláři.</span></button>
             </div>
           </section>
           <demo-project v-else :lesson="overlay?'feedback':target" :practice-draft="draft" :key="page" :sample="sample" :steps="steps" :start="page" :guided="true"
@@ -341,7 +359,7 @@ export const WelcomeGuide = {
             @mode-change="modeChanged" @systems="target==='systems' && go(index+1)"
             @downloaded="focusLesson" @review="go('feedback')" @home="finish()" @submitted="$emit('submitted')">
             <lesson-intro v-if="!overlay" :key="target+!!draft.manualMode" :lesson="lesson" :support="support"
-              :return-to-ai="target==='toggle' && draft.manualMode"></lesson-intro>
+              :return-to-ai="!!draft.manualMode"></lesson-intro>
             <template #after-review><div class="practice-next">
               <button type="button" class="primary" @click="go('report')">Další krok · Hlášení chyb <ui-icon name="arrow"></ui-icon></button>
             </div></template>

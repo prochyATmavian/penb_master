@@ -53,7 +53,7 @@ def zone():
     return am.ZoneUse(profile_id="Obyt1", residential=True).model_dump(mode="json", exclude_none=True)
 
 
-def template(doc, values):
+def template(values):
     def number(key, fallback=None):
         try:
             v = float(str(values[key]).replace(",", "."))
@@ -217,10 +217,11 @@ def template(doc, values):
     )
 
 
-def context(doc, base):
+def initial_inputs(base):
+    """Build the detailed draft without opening a project or a saved variant."""
     origin = base["saved"].get("draft", base["initial"])
     values = {} if base["native"] else {**base["extraction_resolved"], **origin["values"]}
-    tree = template(doc, values)
+    tree = template(values)
     zone_template = zone()
     if not base["native"]:
         zone_template.update(
@@ -293,13 +294,18 @@ def context(doc, base):
         )
     if tree["inputs"]["dhw"].get("hot_water", None):
         tree["inputs"]["dhw"]["hot_water"].setdefault("local_loss_zone_id", "")
+    return dict(values={}, tree=tree), zone_template
+
+
+def context(doc, base):
+    initial, zone_template = initial_inputs(base)
     path = records.directory(doc.id) / ("manual-detail-" + base["source"] + ".json")
     saved = records.read(path, {})
     token = penb.digest([base["token"], "detailed", saved.get("version")])
     return dict(
         base,
         groups=[],
-        initial=dict(values={}, tree=tree),
+        initial=initial,
         detailed=True,
         native=True,
         path=path,

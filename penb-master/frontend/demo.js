@@ -3,7 +3,6 @@ import { AnalysisPanel, elapsedText, PracticeUpload, newPractice } from "./uploa
 import { IntakeForm, VoiceInput } from "./intake.js?v=6";
 import { Pick, answerSpec, loadPresets } from "./catalogue.js?v=3";
 import { ResultFeedback } from "./pilot.js?v=8";
-import { localized } from "./objects.js?v=6";
 import { ResultOverview } from "./results.js?v=1";
 
 const numbers = new Intl.NumberFormat("cs-CZ", {maximumFractionDigits: 3});
@@ -64,7 +63,7 @@ export async function loadDemo(api, guest) {
   const [project, practice] = await Promise.all([
     api("/studio/demo/project.json"), api("/studio/demo/practice.json"),
   ]);
-  if (guest) loadPresets(practice.presets);
+  if (guest) loadPresets(practice.presets, "demo");
   return {...project, practice};
 }
 
@@ -218,24 +217,40 @@ export const DemoWork = {
   </div>`,
 };
 
-// A replay has no project id or connection to a worker.
-// All navigation after the initial GET is local, including questionnaire search.
-// A local copy of the four highlighted inputs from the specialist's Zóna a geometrie section.
-export function practiceInputs(sample) {
-  return [
-    ["zones.flats", "Počet bytů", "", sample.flats],
-    ["clear_height_m", "Světlá výška", "m", sample.height],
-    ["reference_area.area", "Energeticky vztažná plocha", "m²", sample.area],
-    ["geometry.volume", "Vnější vytápěný objem", "m³", sample.volume],
-  ].map(([key,label,unit,value])=>({key,label,unit,original:localized(value),value:localized(value)}));
+// Keep a private copy of the same model the specialist edits. The sample
+// questions may supply new values, but must not overwrite a manual correction.
+const copy = data => JSON.parse(JSON.stringify(data));
+export function practiceEditor(sample, draft, step) {
+  const source = sample.practice.manual;
+  const model = draft.summary ||= {
+    ...source, imported:true, from_extraction:true, initial:copy(source.initial), draft:copy(source.initial),
+  };
+  const complete = step===3;
+  const answers = {
+    "heating.equipment": draft.answer?.trim(),
+    "cooling_mode": {Ano:"yes",Ne:"no"}[draft.cooling],
+    "profiles.operation": {Ano:"Celoroční provoz",Ne:"Sezónní provoz"}[draft.yearRound],
+  };
+  for (const [key,answer] of Object.entries(answers)) {
+    const value = answer || (complete ? source.initial.values[key] : "");
+    if (model.draft.values[key]===model.initial.values[key]) model.draft.values[key]=value;
+    model.initial.values[key]=value;
+  }
+  return model;
 }
 
 export const DemoProject = {
+  inject: ["portalApi","openCatalogue"],
+  // A sample must neither expose nor update saved catalogue entries.
+  provide() {
+    return {openCatalogue: spec=>this.openCatalogue({...spec, accept:null, current:null,
+      hint:spec.hint || "Vyberte položku. Hodnoty můžete v ukázce dál upravit."})};
+  },
   components: { ProjectModeSwitch, DemoWork, DemoSheet, ResultFeedback, ResultOverview, PracticeUpload, IntakeForm, VoiceInput, Pick },
   props: {hosted:Boolean, sample:Object, steps:Array, start:Number, guided:Boolean, lesson:String, practiceDraft:Object},
   emits: ["submitted", "home", "step", "processing", "stopped", "sample-ready", "systems", "review", "downloaded", "mode-change"],
   data() {
-    return {step:this.start, working:false, dictating:false, localDraft:newPractice(), survey:"", sheet:0, section:this.start===3 && this.lesson==="action" ? 2 : 0, query:"", kind:"all", sheets, kinds, directions,
+    return {step:this.start, loadingDetail:false, detailError:"", working:false, dictating:false, localDraft:newPractice(), survey:"", sheet:0, section:this.start===3 && this.lesson==="action" ? 2 : 0, query:"", kind:"all", sheets, kinds, directions,
       sections:["Budova", "Konstrukce", "Technické systémy", "Předpoklady"]};
   },
   watch: {
@@ -247,7 +262,8 @@ export const DemoProject = {
   computed: {
     stage() { return stages[this.step-1]; },
     draft() { return this.practiceDraft || this.localDraft; },
-    reviewing() { return this.step===2 && !!this.draft.manualMode; },
+    reviewing() { return (this.step===2 || this.step===3) && !!this.draft.manualMode; },
+    editor() { return this.draft.detailed ? this.draft.detail : this.draft.summary; },
     question() { return this.sample.practice.question; },
     customerView() { return customerForm(this.sample, this.draft); },
     customerAnswers() {
@@ -325,9 +341,26 @@ export const DemoProject = {
     fmt, windowLink,
     switchMode(manual) {
       if (this.working || this.dictating || this.reviewing===manual) return;
-      if (manual) this.draft.inputs ||= practiceInputs(this.sample);
+      if (manual) practiceEditor(this.sample, this.draft, this.step);
       this.draft.manualMode=manual;
       if (this.guided) this.$emit("mode-change",manual);
+    },
+    async changeDepth(detailed) {
+      if (this.loadingDetail) return;
+      this.detailError="";
+      const draft=this.draft;
+      if (detailed && !draft.detail) {
+        this.loadingDetail=true;
+        try {
+          const data=await this.portalApi("/studio/demo/practice.json?detailed=true");
+          draft.detail={...data, detailed:true, native:true, imported:true, groups:[], descriptions:{},
+            draft:copy(data.initial)};
+        } catch {
+          this.detailError="Podrobné zadání se nepodařilo načíst. Zkuste ho otevřít znovu.";
+          return;
+        } finally { this.loadingDetail=false; }
+      }
+      draft.detailed=detailed;
     },
     addSample(add) {
       this.draft.extra = add;
@@ -375,10 +408,10 @@ export const DemoProject = {
             <span class="project-status">Ukázkový projekt · vzorová data</span>
           </div>
           <button v-if="!guided" type="button" class="link demo-exit" @click="$emit('home')"><ui-icon name="close"></ui-icon>Zavřít ukázku</button>
-          <project-mode-switch v-if="step===2" :manual="reviewing" :lock-ai="working" :lock-manual="working||dictating"
-            :teaching="lesson==='toggle'" @change="switchMode"></project-mode-switch>
+          <project-mode-switch v-if="step===2||step===3" :manual="reviewing" :lock-ai="working||loadingDetail" :lock-manual="working||dictating"
+            :teaching="lesson==='toggle'||(guided&&reviewing)" @change="switchMode"></project-mode-switch>
         </div>
-        <slot v-if="lesson==='toggle'"></slot>
+        <slot v-if="lesson==='toggle'||reviewing"></slot>
         <ol v-if="!reviewing" class="step-list" aria-label="Kroky ukázky">
           <li v-for="(label,i) in steps" :key="label" :class="{done:i+1<step,current:i+1===step}">
             <button type="button" :disabled="guided" :aria-current="i+1===step?'step':null" @click="go(i+1)">
@@ -391,13 +424,21 @@ export const DemoProject = {
       <section v-if="working" class="workspace work-card panel" aria-label="Zpracování ukázkového projektu">
         <demo-work :sample="sample" :step="step" :answers="customerAnswers" @stop="stop" @done="go(step+1)"></demo-work>
       </section>
-      <section v-else class="workspace work-card panel" :inert="lesson==='toggle' && !reviewing"
+      <div v-else-if="reviewing" class="workspace">
+        <specialist :key="!!editor.detailed" :model="editor" :busy="loadingDetail" :error="detailError"
+          :practice="guided?'tour':'sample'" @detail="changeDepth" @clear-error="detailError=''">
+          <template #practice-tools>
+            <small role="status">{{loadingDetail?'Načítám podrobné zadání…':'Změny v ukázce neovlivní vzorové PDF.'}}</small>
+          </template>
+        </specialist>
+      </div>
+      <section v-else class="workspace work-card panel" :inert="lesson==='toggle'"
         :aria-labelledby="lesson==='feedback'?'guide-tip':guided?'guided-stage':'demo-heading'">
         <slot v-if="guided && step!==2 && lesson!=='feedback'"></slot>
         <div class="stage-bar" v-if="lesson!=='feedback'">
           <div class="work-head" aria-live="polite">
-            <h2 tabindex="-1" ref="title" :id="guided?'guided-stage':'demo-heading'">{{reviewing?'Ruční zadání':stage[0]}}</h2>
-            <p v-if="lesson!=='upload' && !reviewing">{{stage[1]}}</p>
+            <h2 tabindex="-1" ref="title" :id="guided?'guided-stage':'demo-heading'">{{stage[0]}}</h2>
+            <p v-if="lesson!=='upload'">{{stage[1]}}</p>
           </div>
           <button v-if="step===3 && lesson!=='systems'" class="primary" data-guide="action" @click="process">{{actionLabel}}<ui-icon name="arrow"></ui-icon></button>
           <div class="sample-download" v-else-if="step===4">
@@ -464,20 +505,6 @@ export const DemoProject = {
         </template>
         <template v-else-if="step===2">
           <slot v-if="lesson!=='toggle'"></slot>
-          <section v-if="reviewing" class="specialist practice-inputs" aria-label="Zóna a geometrie">
-            <h3>Zóna a geometrie</h3>
-            <p class="practice-meta">Změny v ukázce neovlivní vzorový průkaz.</p>
-            <table>
-              <thead><tr><th scope="col">Vstup do výpočtu</th><th scope="col">Hodnota</th></tr></thead>
-              <tbody><tr v-for="row in draft.inputs" :key="row.key">
-                <th scope="row">{{row.label}} <small v-if="row.unit">{{row.unit}}</small>
-                  <button v-if="row.value!==row.original" type="button" class="link" @click="row.value=row.original">Vrátit původní hodnotu ({{row.original}})</button>
-                </th>
-                <td><input v-model="row.value" :aria-label="[row.label,row.unit].join(' ').trim()" :inputmode="row.unit?'decimal':'numeric'" maxlength="20"></td>
-              </tr></tbody>
-            </table>
-          </section>
-          <template v-else>
           <div class="questionnaire practice-question">
             <details open class="qgroup">
               <summary><span>Provoz domu</span><small>3 otázky</small><ui-icon name="chevron" class="expand-icon"></ui-icon></summary>
@@ -518,7 +545,6 @@ export const DemoProject = {
               </div>
             </div>
           </details>
-          </template>
         </template>
         <div v-else-if="step===3" class="demo-inputs">
           <div class="demo-tabs" role="group" aria-label="Část výpočtu">

@@ -1,4 +1,4 @@
-import { DetailedEditor } from "./detailed.js?v=4";
+import { DetailedEditor } from "./detailed.js?v=5";
 import {Pick,visibleField,fieldSpec,groupSpec,surfaceSpec,nativeSpec,answerSpec} from "./catalogue.js?v=3";
 import { SurfaceEditor, ServiceRows, localized, numeric, kinds, directions, invalidElement, transmittance } from "./objects.js?v=6";
 import { Inspection } from "./inspection.js?v=6";
@@ -72,12 +72,14 @@ const OperandFields = {
 };
 
 export const Specialist = {
-  props:["model", "busy", "dirty", "error","inspection","inspecting","sourceLink"],
+  props:["model", "busy", "dirty", "error","inspection","inspecting","sourceLink","practice"],
   emits:["detail","persist","variant","result","clear-error","inspect","back"],
   components:{DetailedEditor,Pick,OperandFields, SurfaceEditor, ServiceRows, Inspection},
   provide(){return {askRemove:this.askRemove};},
   data:()=>({removal:null, index:0, focusRow:-1, attempted:false, kinds, directions, feedback:""}),
   computed:{
+    prefix(){return this.practice ? this.practice+"-" : "";},
+    showStatus(){return !!this.practice || this.attempted;},
     d(){return this.model.draft;},
     v(){return this.d.values;},
     groups(){
@@ -230,14 +232,15 @@ export const Specialist = {
     },
   },
   template:`
-    <section class="specialist panel" ref="panel" aria-labelledby="editor-heading">
-      <h2 class="sr" id="editor-heading">Ruční zadání</h2>
+    <section class="specialist panel" ref="panel" :aria-labelledby="prefix+'editor-heading'">
+      <h2 class="sr" :id="prefix+'editor-heading'">Ruční zadání</h2>
       <div class="edit-bar" v-if="!running&&!inspection&&!inspecting">
         <div class="manual-depth" role="group" aria-label="Rozsah ručního zadání">
           <button :disabled="busy" :aria-pressed="!model.detailed" @click="model.detailed && $emit('detail',false)">{{(model.detailed?model.from_native:model.native)?'Převzaté':'Souhrnné'}}<span class="depth-long"> zadání</span></button>
           <button :disabled="busy" :aria-pressed="model.detailed" @click="!model.detailed && $emit('detail',true)">Podrobné<span class="depth-long"> zadání</span></button>
         </div>
-        <div class="edit-buttons">
+        <div class="edit-buttons sample-tools" v-if="practice"><slot name="practice-tools"></slot></div>
+        <div class="edit-buttons" v-else>
           <button v-if="model.output&&!dirty" class="link" @click="$emit('result')">Výsledek</button>
           <button class="secondary save-draft" :disabled="busy || (model.saved&&!dirty)" @click="$emit('persist',false)">
             <ui-icon name="save"></ui-icon>Uložit</button>
@@ -246,9 +249,9 @@ export const Specialist = {
           <button class="primary" :disabled="busy||requiresDetailed" @click="calculate">{{model.output?'Přepočítat PENB':'Vypracovat PENB'}}</button>
         </div>
       </div>
-      <dialog ref="confirmRemoval" role="alertdialog" aria-labelledby="remove-title" aria-describedby="remove-info" @close="removal=null">
-        <h2 id="remove-title">Odebrat položku?</h2>
-        <p id="remove-info">Ze zadání se odebere {{removal?.title}}. Tuto změnu nelze vrátit.</p>
+      <dialog ref="confirmRemoval" role="alertdialog" :aria-labelledby="prefix+'remove-title'" :aria-describedby="prefix+'remove-info'" @close="removal=null">
+        <h2 :id="prefix+'remove-title'">Odebrat položku?</h2>
+        <p :id="prefix+'remove-info'">Ze zadání se odebere {{removal?.title}}. Tuto změnu nelze vrátit.</p>
         <div class="remove-actions">
           <button type="button" class="secondary" autofocus @click="$refs.confirmRemoval.close()">Zrušit</button>
           <button type="button" class="primary" @click="removeConfirmed">Odebrat</button>
@@ -260,7 +263,7 @@ export const Specialist = {
       <template v-else>
         <div v-if="error||(!dirty&&model.job?.error)" class="notice" role="alert">{{error||model.job.error}}</div>
         <p v-if="requiresDetailed" class="notice">Doložený rozsah vyžaduje podrobné ruční zadání.</p>
-        <p v-if="sourceHighlights.length" class="section-hint">
+        <p v-if="!practice&&sourceHighlights.length" class="section-hint">
           <strong>Převzaté výpočtové údaje</strong>
           <template v-for="field in sourceHighlights" :key="field.key">
             · <template v-if="field.key==='zones.flats'">{{localized(field.value)}} bytů</template>
@@ -279,20 +282,20 @@ export const Specialist = {
             <p>{{page.notes}}</p>
           </article>
         </details>
-        <detailed-editor v-if="model.detailed" :model="model" :busy="busy" @input="$emit('clear-error')"></detailed-editor>
+        <detailed-editor v-if="model.detailed" :prefix="prefix" :model="model" :busy="busy" @input="$emit('clear-error')"></detailed-editor>
         <fieldset v-else class="edit-grid" :disabled="busy" @input="$emit('clear-error')">
           <nav class="section-list" aria-label="Oddíly ručního zadání">
             <div class="nav-caption">{{model.native?'Převzaté údaje':'Budova a obálka'}}</div>
             <template v-for="(g,i) in groups" :key="g.key">
             <small class="section-break nav-caption" v-if="!model.native&&['heating','physics'].includes(g.key)">{{g.key==='heating'?'Technické systémy (TZB)':'Další parametry'}}</small>
             <button @click="go(i)" :aria-current="i===index?'page':null">
-              <span>{{g.title}}</span><span v-if="g.part&&(!attempted||!problems[i].length)" class="section-count" :title="'Počet prvků '+count(g)" :aria-label="'Počet prvků '+count(g)">{{count(g)}}</span><span v-else-if="attempted&&problems[i].length" class="section-count warn" :aria-label="'Zbývá doplnit '+problems[i].length" :title="'Zbývá doplnit '+problems[i].length">{{problems[i].length}}</span>
-              <span v-else-if="attempted" class="section-check" aria-label="Vyplněno">✓</span>
+              <span>{{g.title}}</span><span v-if="g.part&&(!showStatus||!problems[i].length)" class="section-count" :title="'Počet prvků '+count(g)" :aria-label="'Počet prvků '+count(g)">{{count(g)}}</span><span v-else-if="showStatus&&problems[i].length" class="section-count warn" :aria-label="'Zbývá doplnit '+problems[i].length" :title="'Zbývá doplnit '+problems[i].length">{{problems[i].length}}</span>
+              <span v-else-if="showStatus" class="section-check" aria-label="Vyplněno">✓</span>
             </button>
             </template>
           </nav>
           <select class="section-select" :value="index" @change="go(+$event.target.value)" aria-label="Oddíl ručního zadání">
-            <option v-for="(g,i) in groups" :key="g.key" :value="i">{{g.title}}{{attempted?(problems[i].length?' · zbývá '+problems[i].length:' ✓'):''}}</option>
+            <option v-for="(g,i) in groups" :key="g.key" :value="i">{{g.title}}{{showStatus?(problems[i].length?' · zbývá '+problems[i].length:' ✓'):''}}</option>
           </select>
           <div class="edit-section" :key="group.key">
             <div class="cat-heading"><h3 tabindex="-1">{{group.title}}</h3>
@@ -323,21 +326,21 @@ export const Specialist = {
               </details>
             </details>
             <p role="alert" class="inline-error" v-if="attempted && problems[index].length">{{feedback}}</p>
-            <surface-editor v-if="group.part" :draft="d" :group="group" :focus-row="focusRow" :attempted="attempted"></surface-editor>
+            <surface-editor v-if="group.part" :draft="d" :group="group" :focus-row="focusRow" :attempted="showStatus"></surface-editor>
             <div v-if="fields(group).length" class="m-fields">
-              <div v-for="f in fields(group)" :key="f.key" class="m-field" :class="{span:f.kind==='text' && (group.key!=='identity'||f.key==='identity.address'),changed:changed(f)}">
-                <label :for="'value-'+f.key">{{f.label}}<small v-if="f.unit"> · {{f.unit}}</small><small v-if="!required(f)"> (volitelné)</small><small v-if="String(v[f.key])===String(model.initial.values[f.key]) && (f.from_source||f.assumed)"> · {{f.from_partial_source?'doplnit a ověřit':f.from_source?'převzato':'předpoklad'}}</small></label>
-                <select v-if="f.choices" :value="v[f.key]??''" @change="v[f.key]=$event.target.value" :id="'value-'+f.key" :required="required(f)" :aria-describedby="attempted&&invalid(f)?'error-'+f.key:null" :aria-invalid="attempted&&invalid(f)">
+              <div v-for="f in fields(group)" :key="f.key" class="m-field" :class="{span:f.kind==='text' && (group.key!=='identity'||f.key==='identity.address'),changed:changed(f),missing:practice&&invalid(f)}">
+                <label :for="prefix+'value-'+f.key">{{f.label}}<small v-if="f.unit"> · {{f.unit}}</small><small v-if="!required(f)"> (volitelné)</small><small v-if="practice&&invalid(f)" class="missing-label"> · {{String(v[f.key]??'').trim()?'Opravit':'Doplnit'}}</small><small v-else-if="String(v[f.key]??'').trim() && String(v[f.key])===String(model.initial.values[f.key]) && (f.from_source||f.assumed)"> · {{f.from_partial_source?'doplnit a ověřit':f.from_source?'převzato':'předpoklad'}}</small></label>
+                <select v-if="f.choices" :value="v[f.key]??''" @change="v[f.key]=$event.target.value" :id="prefix+'value-'+f.key" :required="required(f)" :aria-describedby="attempted&&invalid(f)?prefix+'error-'+f.key:null" :aria-invalid="attempted&&invalid(f)">
                   <option value="" :disabled="required(f)">Vyberte…</option><option v-for="(title,key) in f.choices" :value="key">{{title}}</option>
                 </select>
-                <textarea v-else-if="f.kind==='text' && (group.key==='notes'||f.optional||model.native||String(model.initial.values[f.key]??'').length>90)" v-model="v[f.key]" rows="3" maxlength="12000" :id="'value-'+f.key" :required="required(f)" :aria-describedby="attempted&&invalid(f)?'error-'+f.key:null" :aria-invalid="attempted&&invalid(f)"></textarea>
+                <textarea v-else-if="f.kind==='text' && (group.key==='notes'||f.optional||model.native||String(model.initial.values[f.key]??'').length>90)" v-model="v[f.key]" rows="3" maxlength="12000" :id="prefix+'value-'+f.key" :required="required(f)" :aria-describedby="attempted&&invalid(f)?prefix+'error-'+f.key:null" :aria-invalid="attempted&&invalid(f)"></textarea>
                 <span v-else class="cat-input"><input :value="localized(v[f.key])" :type="f.kind==='date'?'date':'text'" @input="v[f.key]=$event.target.value"
-                  :inputmode="f.kind==='integer'?'numeric':f.kind==='number'?'decimal':null" :id="'value-'+f.key" :required="required(f)" :aria-describedby="attempted&&invalid(f)?'error-'+f.key:null" :aria-invalid="attempted&&invalid(f)" :placeholder="f.key==='envelope_area'?'Součet řádků':null">
+                  :inputmode="f.kind==='integer'?'numeric':f.kind==='number'?'decimal':null" :id="prefix+'value-'+f.key" :required="required(f)" :aria-describedby="attempted&&invalid(f)?prefix+'error-'+f.key:null" :aria-invalid="attempted&&invalid(f)" :placeholder="f.key==='envelope_area'?'Součet řádků':null">
                   <pick :spec="fieldSpec(f,v)"></pick></span>
                 <pick v-if="f.kind==='text'" :spec="noteSpec(f)" label="Katalog"></pick>
                 <small class="restore" v-if="changed(f)"><button type="button" class="link" @click.prevent="resetField(f)">Vrátit původní hodnotu</button></small>
                 <small class="outdated" v-if="outdated.includes(f.key)">Parametry se změnily. Původní popis se do PDF nepřevezme, dokud ho neupravíte.</small>
-                <small class="field-error" :id="'error-'+f.key" v-if="attempted&&invalid(f)">{{errorFor(f)}}</small>
+                <small class="field-error" :id="prefix+'error-'+f.key" v-if="attempted&&invalid(f)">{{errorFor(f)}}</small>
               </div>
             </div>
             <service-rows v-if="!model.native" :draft="d" :group="group" :light-fields="model.light_fields"></service-rows>
@@ -358,7 +361,7 @@ export const Specialist = {
                 </select>
                 <label v-for="key in ['area','u']" class="element-value">
                   <small>{{key==='area'?'Plocha · m²':'U · W/(m²·K)'}}</small>
-                  <span class="cat-input"><input :aria-label="(key==='area'?'Plocha m² ':'U ')+(i+1)" :placeholder="key==='area'?'m²':'U'" :readonly="key==='u'&&!!e.layers?.length" :value="key==='u'&&e.layers?.length?localized(+transmittance(e,v).toFixed(5)):localized(e[key])" @input="e[key]=$event.target.value" inputmode="decimal" :aria-invalid="attempted&&!(key==='u'?transmittance(e,v)>0:Number(String(e[key]).replace(',','.'))>0)">
+                  <span class="cat-input"><input :aria-label="(key==='area'?'Plocha m² ':'U ')+(i+1)" :placeholder="key==='area'?'m²':'U'" :readonly="key==='u'&&!!e.layers?.length" :value="key==='u'&&e.layers?.length?localized(+transmittance(e,v).toFixed(5)):localized(e[key])" @input="e[key]=$event.target.value" inputmode="decimal" :aria-invalid="showStatus&&!(key==='u'?transmittance(e,v)>0:Number(String(e[key]).replace(',','.'))>0)">
                   <pick v-if="key==='u'&&!e.layers?.length" :spec="elementPreset(e)"></pick></span>
                 </label>
                 <div class="row-tools">
@@ -376,7 +379,7 @@ export const Specialist = {
             <footer class="edit-next">
               <button v-if="index>0" class="link" @click="go(index-1)">← Zpět</button>
               <button v-if="index+1<groups.length" class="secondary" @click="go(index+1)">{{groups[index+1].title}} →</button>
-              <button v-else class="primary" :disabled="requiresDetailed" @click="calculate">Vypracovat PENB</button>
+              <button v-else-if="!practice" class="primary" :disabled="requiresDetailed" @click="calculate">Vypracovat PENB</button>
             </footer>
           </div>
         </fieldset>

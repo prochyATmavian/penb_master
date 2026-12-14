@@ -176,6 +176,25 @@ def test_practice_reuses_forms_without_project(client):
     assert data["intake"]["draft"]["files"] == []
     assert data["question"]["label"] == contract.INDEX["heating.equipment"]["label"]
     assert any("Radiátory" in row["label"] for row in data["presets"]["groups"][data["question"]["key"]])
+    from studio import manual
+    inputs = c.get("/studio/demo/vstupy.json").json()
+    form = data["manual"]
+    expected, _ = manual.new_form(inputs["resolved"], inputs)
+    assert [g["key"] for g in form["groups"]] == [g["key"] for g in expected]
+    assert [f["key"] for g in form["groups"] for f in g["fields"]] == [
+        f["key"] for g in expected for f in g["fields"]
+    ]
+    assert form["initial"]["elements"] == inputs["schedule"]["elements"]
+    assert form["initial"]["values"]["zones.flats"] == 36
+    assert "identity.parcel" not in form["initial"]["values"]
+    assert data["presets"]["groups"]["part_window"]
+    detail = c.get(path + "?detailed=true").json()
+    assert detail["schema"]["room"]["properties"]["polygon"]
+    assert detail["initial"]["tree"]["inputs"]["zones"]["residential_units"] == 36
+    assert detail["initial"]["tree"]["rooms"] == []
+    assert not ({"revision", "token", "job", "sources"} & form.keys())
+    assert c.get("/studio/manual-schema").status_code == 401
+    assert c.post(path + "?detailed=true", json={}).status_code == 404
     assert c.post(path, json={}).status_code == 404
     auth(c)
     assert c.get(ROOT).json() == []
