@@ -1,4 +1,4 @@
-import { DemoProject, ProjectHome, loadDemo, customerForm, practiceEditor } from "./demo.js?v=16";
+import { DemoProject, ProjectHome, loadDemo, customerForm, practiceEditor } from "./demo.js?v=17";
 import { IntakeForm } from "./intake.js?v=7";
 import { ReportButton, ReportFields, CaptureButton, Markup } from "./pilot.js?v=9";
 import { newPractice } from "./upload.js?v=5";
@@ -124,7 +124,7 @@ export const WelcomeGuide = {
   components: { DemoProject, ProjectHome, IntakeForm, LessonIntro, PracticeReport },
   inject: ["portalApi"],
   props: { guest:Boolean, canCreate:Boolean, firstProject:Boolean, draftFull:Boolean, steps:Array },
-  emits: ["create","exit-demo","error","submitted"],
+  emits: ["create","exit-demo","submitted"],
   data: () => ({index:0, pose:"up", lessons, sample:null, draft:null, saving:false, error:"", active:false, history:[], manual:false}),
   computed: {
     lesson() { return this.lessons[this.index]; },
@@ -153,8 +153,28 @@ export const WelcomeGuide = {
   },
   beforeUnmount() { this.observer?.disconnect(); },
   methods: {
+    welcome() {
+      if (this.active || this.$refs.welcome.open) return;
+      this.error = "";
+      this.$refs.welcome.showModal();
+    },
+    async chooseWelcome(start) {
+      if (this.saving || !this.$refs.welcome.open) return;
+      this.saving = true;
+      this.error = "";
+      try {
+        await this.portalApi("/auth/welcome", {});
+      } catch (e) {
+        this.error = e.message;
+        return;
+      } finally {
+        this.saving = false;
+      }
+      this.$refs.welcome.close();
+      if (start) return this.show();
+    },
     async show(fromCreate=false) {
-      if (this.active) return;
+      if (this.active || this.$refs.welcome.open) return;
       this.draft = newPractice();
       this.active = true;
       this.error = "";
@@ -193,7 +213,7 @@ export const WelcomeGuide = {
     go(index, back=false) {
       if (typeof index==="string") index=this.lessons.findIndex(lesson=>lesson[0]===index);
       if (index<0 || index>=lessons.length) return;
-      if (index === this.index || this.saving) return;
+      if (index === this.index) return;
       if (this.target==="toggle" || this.page===3) this.draft.manualMode=false;
       if (index === 3) this.draft.received = false;
       if (index <= 4) this.manual = false;
@@ -303,25 +323,25 @@ export const WelcomeGuide = {
       if (scroll || end > viewport.scrollTop + viewport.clientHeight || start < viewport.scrollTop)
         viewport.scrollTop = Math.max(0, (start+end-viewport.clientHeight)/2);
     },
-    async finish(action) {
-      if (this.saving) return;
+    finish(action) {
       if (action==="exit-demo" && !this.guest) return;
       if (action==="create" && (this.guest || !this.canCreate || this.draftFull)) return;
-      this.saving = true;
-      try {
-        if (action!=="exit-demo") await this.portalApi("/auth/welcome", {});
-      } catch (e) { this.$emit("error", e.message); }
-      finally {
-        this.observer?.disconnect();
-        this.active = false;
-        this.draft = null;
-        this.$refs.dialog?.close();
-        this.saving = false;
-        if (action==="create" || action==="exit-demo") this.$emit(action);
-      }
+      this.observer?.disconnect();
+      this.active = false;
+      this.draft = null;
+      this.$refs.dialog?.close();
+      if (action==="create" || action==="exit-demo") this.$emit(action);
     },
   },
   template: `
+    <dialog ref="welcome" class="guide-welcome" aria-labelledby="welcome-title" aria-describedby="welcome-description" closedby="none" @cancel.prevent>
+      <div class="guide-character"><img src="/assets/penbacek.png" alt="" width="140" height="140"></div>
+      <h2 id="welcome-title">Vítejte v PENB masteru!</h2>
+      <p id="welcome-description">Jsem <strong>PENBík</strong> a provedu vás aplikací. Na vzorovém projektu si spolu vyzkoušíme celý postup od nahrání podkladů až po stažení hotového PENB.</p>
+      <p v-if="error" class="notice" role="alert">{{error}}</p>
+      <button type="button" class="primary" autofocus @click="chooseWelcome(true)" :disabled="saving">Spustit průvodce <ui-icon name="arrow"></ui-icon></button>
+      <button type="button" class="link" @click="chooseWelcome(false)" :disabled="saving">Přeskočit průvodce</button>
+    </dialog>
     <dialog ref="dialog" class="guide" aria-label="Průvodce s PENBíkem" closedby="none" @cancel.self.prevent>
       <header class="guide-top" :inert="overlay">
         <span class="brand">PENB <b>master</b></span>
@@ -331,7 +351,7 @@ export const WelcomeGuide = {
         <button v-else-if="target==='feedback'" class="primary guide-next" @click="go(index+1)">Další krok →</button>
         <button v-else-if="target==='toggle'&&manual" class="primary guide-next" @click="go('systems')">Další krok →</button>
         <button v-else-if="target==='toggle'" class="link" @click="go('answer')">Přejít k otázkám</button>
-        <button v-else class="link" @click="finish()" :disabled="saving">Přeskočit</button>
+        <button v-else class="link" @click="finish()">Přeskočit</button>
       </header>
       <p v-if="error" class="notice" role="alert">{{error}}</p>
       <div class="guide-viewport" ref="viewport" :inert="overlay">
@@ -405,13 +425,13 @@ export const WelcomeGuide = {
           <p v-if="guest">Děkuji za vyzkoušení. Po ukončení dema se vrátíte na přihlášení.</p>
           <p v-else-if="draftFull">Před založením dalšího projektu dokončete nebo odstraňte jeden rozpracovaný projekt.</p>
           <footer>
-            <button type="button" class="link" @click="previous" :disabled="saving">Zpět</button>
-            <button v-if="guest" type="button" class="primary" :disabled="saving" @click="finish('exit-demo')">Ukončit demo</button>
+            <button type="button" class="link" @click="previous">Zpět</button>
+            <button v-if="guest" type="button" class="primary" @click="finish('exit-demo')">Ukončit demo</button>
             <template v-else-if="canCreate && !draftFull">
-              <button type="button" class="secondary" :disabled="saving" @click="finish()">Teď ne</button>
-              <button type="button" class="primary" :disabled="saving" @click="finish('create')"><ui-icon name="plus"></ui-icon>{{firstProject?'Založit první projekt':'Založit nový projekt'}}</button>
+              <button type="button" class="secondary" @click="finish()">Teď ne</button>
+              <button type="button" class="primary" @click="finish('create')"><ui-icon name="plus"></ui-icon>{{firstProject?'Založit první projekt':'Založit nový projekt'}}</button>
             </template>
-            <button v-else type="button" class="primary" :disabled="saving" @click="finish()">Zavřít průvodce</button>
+            <button v-else type="button" class="primary" @click="finish()">Zavřít průvodce</button>
           </footer>
         </div>
       </aside>

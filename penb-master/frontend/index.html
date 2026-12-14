@@ -6,13 +6,13 @@
     <meta name="theme-color" content="#174cac" />
     <title>PENB master</title>
     <link rel="icon" href="/assets/favicon.svg" />
-    <link rel="stylesheet" href="/style.css?v=20" />
+    <link rel="stylesheet" href="/style.css?v=21" />
     <link rel="stylesheet" href="/survey.css?v=4" />
     <script type="importmap">
       { "imports": { "vue": "/engine-ui/vue.js" } }
     </script>
-    <link rel="stylesheet" href="/pilot.css?v=18" />
-    <script type="module" src="/main.js?v=52"></script>
+    <link rel="stylesheet" href="/pilot.css?v=19" />
+    <script type="module" src="/main.js?v=53"></script>
   </head>
   <body>
     <div id="app" v-cloak>
@@ -499,7 +499,7 @@
       </main>
       <welcome-guide v-if="hosted" ref="guide" :guest="guest" :steps="steps" :first-project="!doc && !projectList.length"
         :can-create="!guest && !loading && !dashboard && !projectLocked" :draft-full="draftFull"
-        @create="showDialog('new')" @exit-demo="guest && signOut()" @submitted="reportSubmitted" @error="error=$event"></welcome-guide>
+        @create="showDialog('new')" @exit-demo="guest && signOut()" @submitted="reportSubmitted"></welcome-guide>
       <report-issue v-if="hosted" :page="reportPage" @submitted="reportSubmitted"></report-issue>
       <dialog aria-labelledby="dialog-title" ref="dialog" @close="modal=''" @click="onBackdrop">
         <div class="dialog-head">

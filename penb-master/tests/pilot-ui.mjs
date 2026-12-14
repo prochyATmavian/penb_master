@@ -133,7 +133,7 @@ test("Průvodce začíná stejným tlačítkem jako nový projekt, bez samostatn
   assert.equal(WelcomeGuide.computed.inline.call(guide),true);
   assert.match(ProjectHome.template,/data-guide="create"/);
   assert.match(ProjectHome.template,/v-if="empty" class="empty-project/);
-  assert.match(ProjectHome.template,/alt="PENBík"/);
+  assert.match(ProjectHome.template,/penbacek-side\.png" alt="PENBík"/);
   assert.deepEqual(ProjectHome.emits,["create"]);
   assert.doesNotMatch(ProjectHome.template,/Bytový dům A|Projít ukázku/);
   guide.go(1);
@@ -239,15 +239,45 @@ test("Samostatné hlášení odešle jen vybraný typ a vlastní popis, prázdn�
   assert.deepEqual(sent,[["/auth/feedback","idea","Zkouška"],["/auth/feedback","bug","Zkouška"]]);
 });
 
+test("Uvítání zapamatuje první volbu a ukázku spustí jen na vyžádání", async () => {
+  for (const start of [true,false]) {
+    const calls=[];
+    const welcome={
+      open:false,
+      showModal() { this.open=true; calls.push("open"); },
+      close() { this.open=false; calls.push("close"); },
+    };
+    const guide=walkthrough({$refs:{welcome}, portalApi:async path=>calls.push(path),
+      show:()=>calls.push("guide")});
+    guide.welcome();
+    guide.welcome();
+    assert.deepEqual(calls,["open"]);
+    await Promise.all([guide.chooseWelcome(start),guide.chooseWelcome(!start)]);
+    assert.deepEqual(calls,["open","/auth/welcome","close",...(start?["guide"]:[])]);
+  }
+});
+
+test("Po chybě uložení zůstane uvítání otevřené a volbu lze opakovat", async () => {
+  const welcome={open:true,close(){this.open=false;}};
+  const guide=walkthrough({$refs:{welcome},portalApi:async()=>{throw new Error("Zkuste to znovu.");}});
+  await guide.chooseWelcome(true);
+  assert.equal(guide.error,"Zkuste to znovu.");
+  assert.ok(welcome.open && !guide.saving);
+  guide.portalApi=async()=>{};
+  await guide.chooseWelcome(false);
+  assert.equal(guide.error,"");
+  assert.equal(welcome.open,false);
+});
+
 test("Závěr odděluje odhlášení dema, otevření formuláře a přeskočení průvodce", async () => {
   for (const [options,action,expected] of [
     [{guest:true},"exit-demo",["close","exit-demo"]],
     [{guest:true,canCreate:true},"create",[]],
-    [{canCreate:true},"create",["/auth/welcome","close","create"]],
+    [{canCreate:true},"create",["close","create"]],
     [{canCreate:true,draftFull:true},"create",[]],
     [{canCreate:true},"exit-demo",[]],
-    [{guest:true},undefined,["/auth/welcome","close"]],
-    [{canCreate:true},undefined,["/auth/welcome","close"]],
+    [{guest:true},undefined,["close"]],
+    [{canCreate:true},undefined,["close"]],
   ]) {
     const calls=[];
     const guide=walkthrough({...options,portalApi:async path=>calls.push(path),

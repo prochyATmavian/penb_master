@@ -47,13 +47,15 @@ export const ProjectHome = {
       </div>
       <p v-if="quota?.open_limit != null" class="pick-hint quota-summary">Rozpracované projekty {{quota.open}} / {{quota.open_limit}} · Dokončené tento měsíc {{quota.completed}} / {{quota.limit}}. <span v-if="draftFull">Pro založení dalšího projektu jeden rozpracovaný dokončete nebo odstraňte.</span></p>
       <div v-if="empty" class="empty-project panel">
-        <img src="/assets/penbacek-down.png" alt="PENBík" width="290" height="290">
         <div>
           <h2>{{guest?'Vyzkoušejte si PENB master':'Pojďme vytvořit první PENB'}}</h2>
           <slot name="intro">
             <p v-if="guest">Provedu vás celým postupem na vzorových datech. Nic se neuloží.</p>
             <p v-else>Nejdřív projekt pojmenujte. Pak si vyberete, jestli chcete využít AI, nebo zadat údaje ručně.</p>
           </slot>
+        </div>
+        <div class="project-cta">
+          <img src="/assets/penbacek-side.png" alt="PENBík" width="300" height="300">
           <button type="button" class="primary" data-guide="create" :disabled="draftFull" @click="$emit('create')">
             <ui-icon name="plus"></ui-icon>Založit projekt
           </button>

@@ -2,11 +2,11 @@ import { AccountMenu } from "./account.js?v=1";
 import { requestMessage } from "./request-error.js?v=1";
 import { AnalysisPanel, DocumentPicker, elapsedText } from "./upload.js?v=5";
 import { windowFetch, windowLink, newWindowSession } from "./session.js?v=2";
-import { WelcomeGuide } from "./guide.js?v=17";
+import { WelcomeGuide } from "./guide.js?v=18";
 import { ReportIssue, ResultFeedback, FeedbackBoard, recordIssue } from "./pilot.js?v=9";
 import { createApp, markRaw } from "vue";
 import { IntakeForm, IntakePanel, VoiceInput } from "./intake.js?v=7";
-import { DemoProject, ProjectHome, ProjectModeSwitch, loadDemo } from "./demo.js?v=16";
+import { DemoProject, ProjectHome, ProjectModeSwitch, loadDemo } from "./demo.js?v=17";
 import { ResultOverview } from "./results.js?v=1";
 import { Specialist } from "./specialist.js?v=15";
 import { Catalogue, Pick, loadPresets, answerSpec } from "./catalogue.js?v=3";
@@ -362,7 +362,8 @@ createApp({
           await this.enter();
           if (session.welcome || legacyDemo) {
             await this.$nextTick();
-            this.$refs.guide?.show();
+            if (session.welcome) this.$refs.guide?.welcome();
+            else this.$refs.guide?.show();
           }
         } else this.loading = false;
       } catch (e) { this.error = e.message; }
