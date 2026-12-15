@@ -279,7 +279,11 @@ def run(doc, ex, job, call, progress):
             "Rozliš geometrické překážky od vlastností skla g, rámů a ovládání žaluzií; ty dolož jen dokumenty nebo odpovědí. "
             "Neodvozuj absenci technologií z jejich nezmínění. Neznámé položky dotazníku nejsou důkaz. "
             "complete jen při úplném pokrytí pole a shodě stavů; partial má stručnou konkrétní otázku v missing pouze "
-            "na chybějící informaci. Při rozporu polož dotaz, nevybírej svévolně variantu. "
+            "na chybějící informaci. V missing se ptej majitele domu běžnou češtinou, bez technických zkratek. "
+            "Pojmenuj konkrétní místnost, okno nebo část domu podle výkresu. Jedna věta má řešit jednu věc. "
+            "Už zjištěné údaje neopakuj v otázce. Při rozporu pojmenuj obě varianty a požádej o výběr. "
+            "Do derivation dej i konkrétní místo ve zdroji (např. označení místnosti či řádku tabulky). "
+            "V refs uveď jen strany, ze kterých údaj nebo nejasnost skutečně vychází. "
             "Použij kódy voleb, čísla v uvedené jednotce. Nevymýšlej fakta, úplně nedoložené hodnoty vynech.\n"
             + json.dumps(
                 {

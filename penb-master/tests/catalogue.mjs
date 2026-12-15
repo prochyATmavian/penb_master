@@ -11,7 +11,7 @@ import {
   answerSpec,
   nativeSpec,
   bridgeSpec,
-} from "../frontend/catalogue.js";
+} from "../frontend/catalogue.js?v=3";
 const { presets, groups, values, questions } = JSON.parse(readFileSync(0, "utf8"));
 loadPresets(presets);
 const get = (k) => groups.find((g) => g.key === k);
@@ -80,7 +80,7 @@ for (const g of groups)
   }
 assert.ok(items("part_window").length > 2);
 
-const {visibleField} = await import("../frontend/catalogue.js");
+const {visibleField} = await import("../frontend/catalogue.js?v=3");
 const show = (key,target) => get(key).fields.filter(f=>visibleField(f,target)).map(f=>f.key);
 const systemsDraft = {vent_mode:"natural",pv_mode:"no",cooling_mode:"no",source_mode:"single",carrier:"heat_pump",dhw_carrier:"same"};
 assert.deepEqual(show("ventilation",systemsDraft),["vent_mode"]);
@@ -112,3 +112,50 @@ for (const [account, expected] of [["account-b", []], ["", []], ["account-a", sa
   Catalogue.methods.show.call(panel, spec);
   assert.deepEqual(panel.own, expected);
 }
+
+// The same controls must work in the live interview and the administrator's isolated preview.
+const {QuestionRow, citedPages, questionText, questionGroup, gapText}=await import("../frontend/questions.js");
+const form={questions:Object.values(questions),known:[]};
+const doc={evidence:[{id:"pdf",filename:"Půdorysy.pdf",pages:3},{id:"doc",filename:"Zadání.docx",pages:0}]};
+const preview = (q, base="") => {
+  const events=[];
+  const row={...QuestionRow.data(),...QuestionRow.methods,q,form,doc,base,value:"",events,
+    $emit:(...args)=>events.push(args)};
+  for(const [key, fn] of Object.entries(QuestionRow.computed))
+    Object.defineProperty(row,key,{get:()=>fn.call(row)});
+  return row;
+};
+for (const q of form.questions.filter(q=>q.kind==="choice")){
+  const admin=preview(q,"/auth/admin/users/1/projects/test");
+  const owner=preview(q);
+  assert(admin.choiceCount>=2 && admin.choiceCount===owner.choiceCount);
+  for(const code of Object.keys(q.choices)){
+    admin.select(code);
+    assert.equal(admin.shown,code);
+    assert.deepEqual(admin.events,[]);
+    owner.select(code);
+    assert.deepEqual(owner.events.splice(0),[["update",code],["save"]]);
+  }
+}
+assert.match(questionText(questions["dhw.kind"]).label,/sprchování/);
+assert.equal(questionGroup(questions["dhw.kind"]),"Příprava teplé vody");
+assert.equal(gapText("2. NP, SZ straně, typy výplní"),"2. nadzemní podlaží, severozápadní straně, typy oken a dveří");
+assert(form.questions.every(q=>questionGroup(q) && questionText(q).label));
+for(const key of ["dhw.details","opaque.walls","openings.types","lighting.details","heating.equipment"]){
+  const admin=preview(questions[key],"admin");
+  const owner=preview(questions[key]);
+  assert(admin.preset.entries.length>0 && !admin.preset.accept && !admin.preset.current);
+  first(admin.preset);
+  assert(admin.shown.length>0 && admin.events.length===0);
+  first(owner.preset);
+  assert.deepEqual(owner.events,[["update",admin.shown]]);
+}
+const entry={asset_id:"pdf",filename:"jiný.pdf",page:2,value:"65 m²",locator:"Místnost 101",quality:"partial"};
+const plans={key:"geometry.plans",observations:[entry,entry,{...entry,locator:"Kóta"},{...entry,page:7},
+  {...entry,asset_id:"doc",page:1},{...entry,asset_id:"cizí"}]};
+const refs=citedPages(plans,form,doc);
+assert.deepEqual(refs.map(s=>s.label),["Půdorysy.pdf · str. 2","Zadání.docx"]);
+assert.equal(refs[0].entries.length,2);
+assert(!refs[0].related);
+assert(citedPages({key:"geometry.volume"},{questions:[plans],known:[]},doc)[0].related);
+assert.deepEqual(citedPages({key:"dhw.kind"},{questions:[plans],known:[]},doc),[]);

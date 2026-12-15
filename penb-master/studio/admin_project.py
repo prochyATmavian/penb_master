@@ -4,7 +4,7 @@ from pathlib import Path
 from fastapi import HTTPException
 
 from . import admin_activity, intake, mapping, records, server
-from .engine import native, store
+from .engine import store
 
 
 def _project(uid, pid):
@@ -144,20 +144,7 @@ def inspect(uid, pid):
 
 def page(uid, pid, asset_id, page, *, thumbnail=False):
     _project(uid, pid)
-    try:
-        asset, path = native.evidence_path(pid, asset_id)
-        if page < 1 or page > (asset.get("pages") or 1):
-            raise KeyError
-        if asset.get("preview"):
-            with server.preview_slots:
-                return native.preview_evidence(pid, asset_id, page=page, max_dimension=512 if thumbnail else 1800, region=None)
-        if path.suffix.lower() in (".txt", ".md", ".docx"):
-            # Never serve an original upload as active content in an administrator's session.
-            with server.preview_slots:
-                return dict(text=native.evidence_tools.describe(path)["text"])
-    except (KeyError, OSError, ValueError, RuntimeError):
-        pass
-    raise HTTPException(404, "Náhled této strany není dostupný.")
+    return server.source_page(pid, asset_id, page, thumbnail=thumbnail)
 
 
 def pdf(uid, pid):

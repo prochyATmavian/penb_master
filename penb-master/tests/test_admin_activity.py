@@ -258,14 +258,23 @@ def test_inspection_is_scoped_read_only_and_shows_failed_analysis(client):
     path = f"{USERS}/{uid}/projects/{pid}"
     image = path + "/files/" + doc.evidence[0]["id"]
     text = path + "/files/" + doc.evidence[1]["id"]
+    asset = f"/api/projects/{pid}/assets/"
+    drawing = asset + doc.evidence[0]["id"] + "/page"
+    note = asset + doc.evidence[1]["id"] + "/page"
+    assert c.get(drawing+"?page=2").headers["content-type"] == "image/jpeg"
+    assert c.get(drawing+"?page=3").status_code == 404
+    assert c.get(note).json() == {"text":"<b>test</b>"}
+    assert c.get(note+"?page=2").status_code == 404
     routes = (path, image, text, path + "/penb.pdf", path + "/view", path + "/view/manual",
               path + "/view/manual/prepared", image + "?thumbnail=true")
     for route in routes:
         assert c.get(route).status_code == 403
     c.post("/auth/logout", json={}).raise_for_status()
+    assert c.get(drawing).status_code == 401
     for route in routes:
         assert c.get(route).status_code == 401
     auth(c)
+    assert c.get(drawing).status_code == c.get(note).status_code == 404
     with store.connect() as db:
         admin_uid = db.execute("SELECT id FROM accounts WHERE admin=1").fetchone()[0]
     for route in routes:
@@ -381,6 +390,9 @@ def test_walkthrough_reuses_owner_interview_after_advancing_without_logging_as_o
     finish(store.new_job(pid, "studio-analysis", doc.revision))
     owner = c.get(f"{ROOT}/{pid}").json()
     assert owner["form"]["known"] and owner["form"]["questions"]
+    question = next(q for q in owner["form"]["questions"] if q["key"]=="dhw.kind")
+    assert list(question["choices"]) == ["central", "local", "mixed", "none"]
+    assert all(q["choices"] for q in owner["form"]["questions"] if q["kind"]=="choice")
     auth(c)
     uid = overview(c)[USER["login"]]["id"]
     path = f"{USERS}/{uid}/projects/{pid}/view"

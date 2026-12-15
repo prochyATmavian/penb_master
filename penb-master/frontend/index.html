@@ -11,8 +11,8 @@
     <script type="importmap">
       { "imports": { "vue": "/engine-ui/vue.js" } }
     </script>
-    <link rel="stylesheet" href="/pilot.css?v=26" />
-    <script type="module" src="/main.js?v=62"></script>
+    <link rel="stylesheet" href="/pilot.css?v=27" />
+    <script type="module" src="/main.js?v=63"></script>
   </head>
   <body>
     <div id="app" v-cloak>
@@ -334,7 +334,8 @@
                   Zastavit
                 </button>
               </div>
-              <fieldset v-if="form" class="questionnaire view-questions" :disabled="!!viewer">
+              <fieldset v-if="form" class="questionnaire view-questions">
+                <p v-if="viewer" class="trial-note">Možnosti a katalogy si můžete vyzkoušet. Odpovědi uživatele se nezmění.</p>
                 <details class="map-review" :open="!!mapContext?.message">
                   <summary>ČÚZK · {{mapContext?.address || 'Ověření adresy a okolí domu'}}</summary>
                   <p v-if="mapContext?.message" role="status">{{mapContext.message}}</p>
@@ -346,116 +347,23 @@
                     <p v-for="f in mapContext.facades" :key="f.edge">Fasáda {{f.edge}} · {{f.azimuth_deg}}° · délka {{f.length_m}} m<span v-if="f.profile.length"> · nejvyšší překážka z výšky 1,5 m: {{Math.max(...f.profile.map(r=>r.horizon_deg[0]))}}° nad obzorem</span><span v-if="f.direct_sun"> · přímé sluneční záření ve výškách 1,5 / 4,5 / 7,5 m: {{f.direct_sun.shaded_kwh_m2_year.join(' / ')}} kWh/m² za rok</span></p><small>Modelový klimatický rok MPO. Přímá složka na venkovní straně svislé fasády.</small></details>
                   </template>
                   <p v-else-if="!mapContext?.message">Společná kontrola porovná půdorysy, řez a dostupnou adresu s mapou.</p>
-                  <div class="survey-options">
+                  <div v-if="!viewer" class="survey-options">
                     <button class="secondary" :disabled="busy" @click="verifyAddress">{{checkingMap?'Ověřuji adresu…':'Ověřit adresu a mapu'}}</button>
                     <button class="link" :disabled="busy||!aiReady" @click="act('review')">Znovu ověřit všechny podklady s AI</button>
                   </div>
                 </details>
-                <div v-if="form.can_undo" class="survey-options"><button class="link" :disabled="busy" @click="undoAnswer">Vrátit poslední změnu</button></div>
+                <div v-if="!viewer && form.can_undo" class="survey-options"><button class="link" :disabled="busy" @click="undoAnswer">Vrátit poslední změnu</button></div>
                 <details v-if="form.known.length" class="known">
-                  <summary>Zkontrolovat nebo změnit uložené údaje ({{form.known.length}})</summary>
-                  <article v-for="k in form.known" :key="k.key">
-                    <strong>{{k.label}}</strong>
-                    <p>{{pretty(k,k.value)}}</p>
-                    <a v-for="o in k.sources" :href="sourceLink(o)" @click="openViewFile($event,o,o.page)" target="_blank" rel="noopener">
-                      {{o.filename}}, str. {{o.page}} · {{o.locator}}
-                    </a>
-                    <details>
-                      <summary>
-                        Upravit údaj
-                      </summary>
-                      <form class="qinput" @submit.prevent="saveAnswer(k)">
-                        <select
-                          v-if="k.choices"
-                          :aria-label="k.label"
-                          :value="value(k)"
-                          @change="drafts[k.key]=$event.target.value; saveAnswer(k)" :disabled="busy"
-                        >
-                          <option v-for="(label,code) in k.choices" :value="code">{{label}}</option>
-                        </select>
-                        <textarea
-                          v-else-if="k.kind==='text'"
-                          :aria-label="k.label"
-                          :value="value(k)"
-                          @input="drafts[k.key]=$event.target.value"
-                          required
-                        ></textarea>
-                        <input
-                          v-else
-                          :type="k.kind==='date'?'date':'number'"
-                          :aria-label="k.label"
-                          :step="k.kind==='integer'?'1':'any'"
-                          :min="k.min"
-                          :max="k.max"
-                          :value="value(k)"
-                          @input="drafts[k.key]=$event.target.value"
-                          required
-                        />
-                        <voice-input v-if="k.kind==='text'" :disabled="busy" :text="value(k)" :limit="12000" @words="drafts[k.key]=$event" @busy="dictating=$event"></voice-input>
-                      <pick :spec="answerCatalogue(k)" :disabled="busy" label="Katalog"></pick>
-                        <button class="secondary" :disabled="busy||dictating||!dirty(k)">Uložit změnu</button>
-                      </form>
-                    </details>
-                  </article>
+                  <summary>{{viewer?'Uložené údaje':'Zkontrolovat nebo změnit uložené údaje'}} ({{form.known.length}})</summary>
+                  <question-row v-for="k in form.known" :key="k.key" :q="k" known
+                    :form="form" :doc="doc" :base="viewer?.base" :heat="heatingAnswer" :busy="busy" :dictating="dictating"
+                    :value="value(k)" @update="drafts[k.key]=$event" @save="saveAnswer(k)" @dictate="dictating=$event"></question-row>
                 </details>
                 <details v-for="([name,qs],i) in groups" :key="name" class="qgroup" :open="i===0">
                   <summary><span>{{name}}</span><small>{{qs.length}} k doplnění</small><ui-icon name="chevron" class="expand-icon"></ui-icon></summary>
-                  <form v-for="q in qs" :key="q.key" @submit.prevent="saveAnswer(q)" class="qrow">
-                    <label :for="q.key">
-                      {{q.gap||q.label}}
-                      <small v-if="q.unit">({{q.unit}})</small>
-                    </label>
-                    <details v-if="q.basis" open><summary>Z podkladů již víme</summary><p>{{q.basis}}</p></details>
-                    <p v-else-if="q.hint" class="qh">{{q.hint}}</p>
-                    <details v-if="q.observations.length">
-                      <summary>Údaje k ověření · {{q.observations.length}}</summary>
-                      <article v-for="o in q.observations">
-                        <p>{{pretty(q,o.value)}}</p>
-                        <a :href="sourceLink(o)" @click="openViewFile($event,o,o.page)" target="_blank" rel="noopener">
-                          {{o.filename}}, str. {{o.page}} · {{o.locator}}
-                        </a>
-                        <button type="button" class="text" @click="drafts[q.key]=o.value">
-                          Převzít tuto hodnotu
-                        </button>
-                      </article>
-                    </details>
-                    <div class="qinput">
-                      <select
-                        v-if="q.choices"
-                        :id="q.key"
-                        :value="value(q)"
-                        @change="drafts[q.key]=$event.target.value; saveAnswer(q)"
-                        :disabled="busy"
-                        required
-                      >
-                        <option value="" disabled>Vyberte odpověď</option>
-                        <option v-for="(label,code) in q.choices" :value="code">{{label}}</option>
-                      </select>
-                      <textarea
-                        v-else-if="q.kind==='text'"
-                        :id="q.key"
-                        rows="2"
-                        maxlength="12000"
-                        :value="value(q)"
-                        @input="drafts[q.key]=$event.target.value"
-                        required
-                      ></textarea>
-                      <input
-                        v-else
-                        :id="q.key"
-                        :type="q.kind==='date'?'date':'number'"
-                        :step="q.kind==='integer'?'1':'any'"
-                        :min="q.min"
-                        :max="q.max"
-                        :value="value(q)"
-                        @input="drafts[q.key]=$event.target.value"
-                        required
-                      />
-                      <voice-input v-if="q.kind==='text'" :disabled="busy" :text="value(q)" :limit="12000" @words="drafts[q.key]=$event" @busy="dictating=$event"></voice-input>
-                      <pick :spec="answerCatalogue(q)" :disabled="busy" label="Katalog"></pick>
-                      <button class="secondary" :disabled="busy||dictating||!dirty(q)">Uložit</button>
-                    </div>
-                  </form>
+                  <question-row v-for="q in qs" :key="q.key" :q="q"
+                    :form="form" :doc="doc" :base="viewer?.base" :heat="heatingAnswer" :busy="busy" :dictating="dictating"
+                    :value="value(q)" @update="drafts[q.key]=$event" @save="saveAnswer(q)" @dictate="dictating=$event"></question-row>
                 </details>
               </fieldset>
 

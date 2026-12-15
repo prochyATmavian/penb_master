@@ -736,3 +736,58 @@ dialog.admin-inspect { width:min(840px,95vw); max-height:90dvh; padding:0; borde
   .admin-project-tools { gap:10px; }
   .admin-project-tools .secondary { padding:6px 9px; }
 }
+
+/* Questions and their supporting drawings */
+.view-questions .trial-note { padding:10px 14px; font-size:.86rem; background:#edf5ff; color:#204779; border-radius:7px; }
+.view-questions .interview-row { min-width:0; overflow-wrap:anywhere; }
+.interview-row>label,.interview-row>strong { display:block; font-size:1rem; line-height:1.45; font-weight:640; }
+.interview-row .qh,.interview-row .known-value { font-size:.9rem; line-height:1.55; margin:5px 0 0; max-width:83ch; }
+.interview-row .known-value { white-space:pre-line; }
+.interview-row .missing-source { margin-top:6px; color:var(--muted); font-size:.8rem; }
+.interview-row .known-edit { margin-top:10px; font-size:.85rem; }
+.interview-row .qinput { align-items:center; flex-wrap:wrap; gap:9px; margin-top:14px; }
+.interview-row .qinput textarea { min-height:74px; }
+.interview-row .qinput :is(select,input,textarea) { min-width:min(100%,245px); }
+.interview-row .qinput :is(input,textarea)[readonly] { background:#f6f8fb; }
+.interview-row .qinput .cat-pick { align-self:center; min-height:40px; }
+.question-evidence { margin-top:11px; padding:11px 14px; background:#f3f7fd; border-radius:7px; font-size:.86rem; line-height:1.5; }
+.known-row .question-evidence { padding:0; background:none; }
+.question-evidence :is(p,summary) { font-size:inherit; line-height:inherit; margin:0; }
+.question-evidence .question-gap strong { display:block; font-size:.79rem; font-weight:640; color:var(--deep); }
+.question-evidence .evidence-warning { color:#8b4715; font-weight:590; }
+.question-evidence>*+* { margin-top:8px; }
+.question-evidence .question-basis summary { font-weight:530; padding:4px 0; color:var(--blue); }
+.question-evidence .question-basis p { white-space:pre-line; }
+.question-evidence .source-links { display:flex; flex-wrap:wrap; align-items:center; gap:6px; font-size:.8rem; }
+.source-links>span { margin-inline-end:3px; color:var(--muted); }
+.source-links .source-link { min-width:0; display:inline-flex; align-items:center; gap:5px; background:white; padding:6px 9px;
+  color:#154fab; border:1px solid #ccdcf3; font-weight:550; border-radius:6px; line-height:1.38; text-align:left; overflow-wrap:anywhere; }
+.source-link .icon { width:15px; height:15px; flex:none; }
+.source-link:hover { border-color:var(--blue); }
+.source-dialog { width:min(1220px,96vw); max-height:92dvh; padding:0; }
+.source-dialog[open] { display:flex; flex-direction:column; }
+.source-dialog .dialog-head { margin:0; padding:14px 20px; border-bottom:1px solid var(--line); gap:12px; }
+.source-dialog .dialog-head h2 { overflow-wrap:anywhere; font-size:1rem; }
+.source-columns { display:grid; grid-template-columns:minmax(265px,33%) minmax(0,1fr); min-height:0; }
+.source-sheet,.source-reading { min-height:0; overflow:auto; overscroll-behavior:contain; padding:18px; }
+.source-sheet { background:#eef2f8; padding:12px; }
+.source-reading h3 { font-size:.91rem; }
+.source-reading article { padding:12px 0; font-size:.87rem; line-height:1.52; }
+.source-reading article+article { border-top:1px solid var(--line); }
+.source-reading small { color:var(--muted); font-size:.81rem; }
+.source-reading article p { margin:6px 0; }
+.source-sheet .source-text { background:white; font-size:.9rem; line-height:1.5; padding:16px; white-space:pre-wrap; overflow-wrap:anywhere; }
+.source-sheet .source-zoom { display:block; width:100%; cursor:zoom-in; }
+.source-zoom img { display:block; width:100%; max-height:73dvh; object-fit:contain; }
+.source-zoom.zoom { width:max-content; cursor:zoom-out; }
+.source-zoom.zoom img { width:auto; max-width:none; max-height:none; }
+@media(max-width:760px) {
+  .interview-row .qinput :is(textarea,input,select) { flex-basis:100%; }
+  .interview-row .qinput button { margin-left:0; }
+  .interview-row .qinput .secondary { margin-left:auto; }
+  .question-evidence { padding:10px; }
+  .source-columns { grid-template-columns:minmax(0,1fr); grid-template-rows:auto minmax(0,1fr); }
+  .source-reading { padding:12px; max-height:30dvh; }
+  .source-dialog .dialog-head { padding:10px 12px; }
+  .source-links .source-link { min-height:36px; }
+}

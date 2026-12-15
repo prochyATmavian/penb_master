@@ -11,7 +11,8 @@ import { IntakeForm, IntakePanel, VoiceInput } from "./intake.js?v=8";
 import { DemoProject, ProjectHome, ProjectModeSwitch, loadDemo } from "./demo.js?v=20";
 import { ResultOverview } from "./results.js?v=1";
 import { Specialist } from "./specialist.js?v=16";
-import { Catalogue, Pick, loadPresets, answerSpec } from "./catalogue.js?v=3";
+import { QuestionRow, questionGroup } from "./questions.js?v=1";
+import { Catalogue, loadPresets } from "./catalogue.js?v=3";
 
 const privacyVersion = "2026-12-14.3";
 const steps = ["Podklady", "Doplnění údajů", "Výpočet", "Výsledek"];
@@ -94,7 +95,7 @@ async function api(path, body) {
 createApp({
   provide(){return {portalApi:api, openCatalogue:spec=>this.$refs.catalogue.show(spec)};},
   components: {AccountMenu, AnalysisPanel, DocumentPicker, WelcomeGuide, ReportIssue, ResultFeedback, AdminBoard, AdminProject, IntakeForm, IntakePanel, VoiceInput,
-    Pick, Catalogue, ProjectHome, ProjectModeSwitch, DemoProject, ResultOverview,
+    QuestionRow, Catalogue, ProjectHome, ProjectModeSwitch, DemoProject, ResultOverview,
   },
   data: () => ({
     steps, privacyVersion,
@@ -298,6 +299,11 @@ createApp({
       if (this.editor) return "Ruční zadání";
       return this.stage.title || this.steps[this.stage.number - 1];
     },
+    heatingAnswer() {
+      if(!this.form)return "";
+      const heat=[...this.form.known,...this.form.questions].find(q=>q.key==="heating.kind");
+      return heat?this.value(heat):"";
+    },
     emptyQuestions() {
       return this.form?.questions.filter((q) => String(this.value(q)).trim() === "").length ?? 0;
     },
@@ -307,8 +313,9 @@ createApp({
     groups() {
       const groups = new Map();
       for (const q of this.form?.questions || []) {
-        if (!groups.has(q.group_label)) groups.set(q.group_label, []);
-        groups.get(q.group_label).push(q);
+        const title=questionGroup(q);
+        if (!groups.has(title)) groups.set(title, []);
+        groups.get(title).push(q);
       }
       return Array.from(groups);
     },
@@ -627,10 +634,6 @@ createApp({
           if(this.modal==="desktop") this.$refs.dialog.close();
         }
       } catch { if(this.doc?.id===id)this.connected=false; }
-    },
-    answerCatalogue(q){
-      const heat=[...this.form.known,...this.form.questions].find(f=>f.key==="heating.kind");
-      return answerSpec(q,{"heating.kind":heat&&this.value(heat)},this.value(q),x=>{this.drafts[q.key]=String(x);});
     },
     protectDraft(event) {
       if (this.manualDirty) { event.preventDefault(); event.returnValue = ""; }
@@ -1059,6 +1062,7 @@ createApp({
       });
     },
     async verifyAddress() {
+      if(this.viewer)return;
       await this.work(async () => {
         this.checkingMap = true;
         try {
@@ -1094,14 +1098,12 @@ createApp({
     dirty(q) {
       return String(this.value(q)) !== String(q.answer ?? "");
     },
-    pretty(q, value) {
-      return q.choices?.[value] ?? value;
-    },
     sourceLink(o) {
       if(this.viewer)return windowLink(this.viewer.base+"/files/"+encodeURIComponent(o.asset_id)+"?page="+(o.page||1));
       return this.asset({ id: o.asset_id }) + "#page=" + o.page;
     },
     async persistAnswers(only) {
+      if(this.viewer)return;
       const submitted = {};
       for (const row of [...this.form.questions, ...this.form.known]) {
         if ((!only || row.key === only.key) && this.dirty(row)) submitted[row.key] = this.value(row);
@@ -1112,7 +1114,7 @@ createApp({
         token: this.form.token,
         values: Object.fromEntries(Object.entries(submitted).map(([k,v])=>{
           const row=this.form.questions.find(q=>q.key===k);
-          return [k,k!=="identity.address" && row?.basis && v && !String(v).includes(row.basis) ? row.basis+"\nDoplnění specialisty: "+v : v];
+          return [k,row?.kind==="text" && k!=="identity.address" && row.basis && v && !String(v).includes(row.basis) ? row.basis+"\nDoplnění specialisty: "+v : v];
         })),
       });
       this.form = state.form;
@@ -1125,12 +1127,14 @@ createApp({
       }
     },
     async undoAnswer() {
+      if(this.viewer)return;
       await this.work(async () => {
         const s = await api(this.path("undo-answer"), {revision:this.doc.revision, token:this.form.token});
         this.form=s.form; this.mapContext=s.map; this.remaining=s.remaining; this.workingAvailable=!!s.working_available;
       });
     },
     async saveAnswer(q) {
+      if(this.viewer)return;
       await this.work(() => this.persistAnswers(q));
     },
   },

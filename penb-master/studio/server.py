@@ -1095,6 +1095,24 @@ def original(pid: str, asset_id: str):
     )
 
 
+@app.get("/api/projects/{pid}/assets/{asset_id}/page")
+def source_page(pid: str, asset_id: str, page: int = 1, *, thumbnail: bool = False):
+    """Render a cited page only after the owner or read-only admin route has scoped the project."""
+    try:
+        asset, path = native.evidence_path(pid, asset_id)
+        if page < 1 or page > (asset.get("pages") or 1):
+            raise KeyError
+        if asset.get("preview"):
+            with preview_slots:
+                return native.preview_evidence(pid, asset_id, page=page, max_dimension=512 if thumbnail else 1800, region=None)
+        if path.suffix.lower() in (".txt", ".md", ".docx"):
+            # Never serve an original upload as active content in an administrator's session.
+            with preview_slots:
+                return dict(text=native.evidence_tools.describe(path)["text"])
+    except (KeyError, OSError, ValueError, RuntimeError):
+        pass
+    raise HTTPException(404, "Náhled této strany není dostupný.")
+
 @app.get("/api/projects/{pid}/assets/{asset_id}/thumbnail")
 def thumbnail(pid: str, asset_id: str):
     # Decoding several full-resolution scans simultaneously can exhaust memory.
