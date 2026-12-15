@@ -366,11 +366,33 @@ def admin_project_view(uid: int, pid: str, request: Request):
     return admin_project.inspect(uid, pid)
 
 
-@router.get("/auth/admin/users/{uid}/projects/{pid}/files/{asset_id}")
-def admin_project_page(uid: int, pid: str, asset_id: str, request: Request, page: int = 1):
+@router.get("/auth/admin/users/{uid}/projects/{pid}/view")
+def admin_user_view(uid: int, pid: str, request: Request):
     admin(request)
     from . import admin_project
-    return admin_project.page(uid, pid, asset_id, page)
+    return admin_project.workflow(uid, pid)
+
+
+@router.get("/auth/admin/users/{uid}/projects/{pid}/view/manual")
+def admin_manual_view(uid: int, pid: str, request: Request, own: bool = False,
+                      detailed: bool = False, from_extraction: bool = False):
+    admin(request)
+    from . import admin_project
+    return admin_project.manual_view(uid, pid, own, detailed, from_extraction)
+
+
+@router.get("/auth/admin/users/{uid}/projects/{pid}/view/manual/prepared")
+def admin_prepared_view(uid: int, pid: str, request: Request):
+    admin(request)
+    from . import admin_project
+    return admin_project.prepared(uid, pid)
+
+
+@router.get("/auth/admin/users/{uid}/projects/{pid}/files/{asset_id}")
+def admin_project_page(uid: int, pid: str, asset_id: str, request: Request, page: int = 1, thumbnail: bool = False):
+    admin(request)
+    from . import admin_project
+    return admin_project.page(uid, pid, asset_id, page, thumbnail=thumbnail)
 
 
 @router.get("/auth/admin/users/{uid}/projects/{pid}/penb.pdf")

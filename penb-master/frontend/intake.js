@@ -314,10 +314,10 @@ export const IntakeForm = {
 };
 
 export const IntakePanel = {
-  components: {IntakeForm}, props:["doc"], emits:["saved"],
+  components: {IntakeForm}, props:["doc","snapshot"], emits:["saved"],
   data:()=>({edit:false, url:"", error:"", copied:false, pending:false}),
   computed:{received(){return this.doc.evidence?.some(a=>a.studio_intake);}},
-  mounted(){ this.timer=setInterval(()=>{if(this.doc.intake_invited && !this.edit && !this.received && !document.hidden) this.$emit("saved");},15000); },
+  mounted(){ if(this.snapshot)return; this.timer=setInterval(()=>{if(this.doc.intake_invited && !this.edit && !this.received && !document.hidden) this.$emit("saved");},15000); },
   beforeUnmount(){ clearInterval(this.timer); },
   methods:{
     canLeave() {
@@ -326,6 +326,7 @@ export const IntakePanel = {
       return !survey || survey.canDiscard();
     },
     async link(revoke=false) {
+      if(this.snapshot)return;
       this.pending=true; this.error=""; this.copied=false;
       try {
         const result=await request("/studio/projects/"+this.doc.id+"/intake/"+(revoke?"revoke":"link"),{
@@ -341,11 +342,15 @@ export const IntakePanel = {
     <p v-if="received">Odevzdané odpovědi i dokumentaci najdete mezi podklady projektu. Rozbor podkladů připraví otázky ke zbývajícím údajům.</p>
     <template v-else><p v-if="doc.intake_saved_at">Dotazník je rozpracovaný. Před spuštěním rozboru ho můžete společně dokončit a odevzdat.</p><p v-else>Dotazník vyplňte sami, nebo pošlete odkaz zákazníkovi. Může vám předem dodat dokumentaci a fotky.</p>
       <div v-if="!edit" class="survey-options"><button class="secondary" @click="edit=true">{{doc.intake_saved_at?'Pokračovat ve vyplňování':'Vyplnit zde'}}</button>
-        <button class="link" :disabled="pending" @click="link()">{{doc.intake_invited?'Nahradit odkaz':'Připravit odkaz pro zákazníka'}}</button></div>
-      <div v-if="doc.intake_invited && !url" class="survey-options"><small>Zákaznický odkaz je aktivní.</small><button class="link" :disabled="pending" @click="link(true)">Zrušit odkaz</button></div>
+        <button class="link" :disabled="pending||!!snapshot" @click="link()">{{doc.intake_invited?'Nahradit odkaz':'Připravit odkaz pro zákazníka'}}</button></div>
+      <div v-if="doc.intake_invited && !url" class="survey-options"><small>Zákaznický odkaz je aktivní.</small><button class="link" :disabled="pending||!!snapshot" @click="link(true)">Zrušit odkaz</button></div>
       <div v-if="url" class="survey-share"><label>Odkaz ke společnému vyplnění · platí 14 dní<input readonly ref="url" :value="url" @focus="$event.target.select()"></label>
         <div class="survey-options"><button class="secondary" @click="copy">{{copied?'Zkopírováno':'Kopírovat odkaz'}}</button>
-        <button class="link" :disabled="pending" @click="link(true)">Zrušit odkaz</button></div></div>
-      <intake-form v-if="edit" ref="survey" :pid="doc.id" @saved="$emit('saved')" @close="edit=false" @done="edit=false; $emit('saved')"></intake-form>
+        <button class="link" :disabled="pending||!!snapshot" @click="link(true)">Zrušit odkaz</button></div></div>
+      <template v-if="edit && snapshot">
+        <button type="button" class="link" @click="edit=false">Zavřít dotazník</button>
+        <fieldset class="view-fields" disabled><intake-form :preview="snapshot"></intake-form></fieldset>
+      </template>
+      <intake-form v-else-if="edit" ref="survey" :pid="doc.id" @saved="$emit('saved')" @close="edit=false" @done="edit=false; $emit('saved')"></intake-form>
       <p v-if="error" class="notice" role="alert">{{error}}</p></template></section>`,
 };

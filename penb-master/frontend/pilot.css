@@ -695,3 +695,31 @@ dialog.admin-inspect { width:min(840px,95vw); max-height:90dvh; padding:0; borde
   .inspect-pages button:first-child { width:100%; text-align:left; }
   .inspect-body dt { font-size:.82rem; }
 }
+
+/* Same project screens, with navigation available and writes disabled. */
+.admin-project-tools,.user-view-top,.user-view-bar,.user-view-bar>span,.user-view-bar button {
+  display:flex; align-items:center; gap:10px;
+}
+.admin-project-tools { flex-wrap:wrap; gap:16px; }
+.admin-project-tools .secondary { padding:7px 12px; font-size:.84rem; }
+.user-view-top { margin-left:auto; font-size:.88rem; gap:20px; min-width:0; }
+.user-view-top>span { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.user-view-top button { flex-shrink:0; }
+.user-view-bar { justify-content:space-between; color:var(--deep); margin:0 0 16px; font-size:.9rem; font-weight:580; }
+.user-view-bar .icon { width:17px; height:17px; }
+.view-fields { display:contents; }
+.view-questions { border:none; margin:0; min-width:0; padding:0; }
+.view-fields:disabled :is(input,textarea,select),.view-questions:disabled :is(input,textarea,select) {
+  color:var(--ink); -webkit-text-fill-color:var(--ink); opacity:1;
+}
+.step-list li:has(.view-step) { position:relative; }
+.step-list .view-step { position:absolute; inset:-5px 0; z-index:1; border-radius:6px; }
+.step-list .view-step:enabled:hover~.step-label { text-decoration:underline; text-underline-offset:4px; color:var(--blue); }
+.step-list .view-step:disabled { cursor:not-allowed; }
+@media (max-width:740px) {
+  .user-view-top { flex-wrap:wrap; justify-content:flex-end; gap:2px; font-size:.76rem; }
+  .user-view-top button { min-height:28px; font-size:.78rem; padding:3px 8px; }
+  .user-view-bar { flex-wrap:wrap; font-size:.82rem; }
+  .admin-project-tools { gap:10px; }
+  .admin-project-tools .secondary { padding:6px 9px; }
+}

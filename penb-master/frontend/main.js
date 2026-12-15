@@ -4,12 +4,13 @@ import { AnalysisPanel, DocumentPicker, elapsedText } from "./upload.js?v=5";
 import { windowFetch, windowLink, newWindowSession } from "./session.js?v=2";
 import { WelcomeGuide } from "./guide.js?v=22";
 import { ReportIssue, ResultFeedback, recordIssue } from "./pilot.js?v=11";
-import { AdminBoard } from "./admin.js?v=5";
+import { AdminBoard, projectPhase } from "./admin.js?v=6";
+import { AdminProject, adminProjectPath } from "./admin-project.js?v=3";
 import { createApp, markRaw } from "vue";
-import { IntakeForm, IntakePanel, VoiceInput } from "./intake.js?v=7";
+import { IntakeForm, IntakePanel, VoiceInput } from "./intake.js?v=8";
 import { DemoProject, ProjectHome, ProjectModeSwitch, loadDemo } from "./demo.js?v=20";
 import { ResultOverview } from "./results.js?v=1";
-import { Specialist } from "./specialist.js?v=15";
+import { Specialist } from "./specialist.js?v=16";
 import { Catalogue, Pick, loadPresets, answerSpec } from "./catalogue.js?v=3";
 
 const privacyVersion = "2026-12-14.3";
@@ -92,7 +93,7 @@ async function api(path, body) {
 }
 createApp({
   provide(){return {portalApi:api, openCatalogue:spec=>this.$refs.catalogue.show(spec)};},
-  components: {AccountMenu, AnalysisPanel, DocumentPicker, WelcomeGuide, ReportIssue, ResultFeedback, AdminBoard, IntakeForm, IntakePanel, VoiceInput,
+  components: {AccountMenu, AnalysisPanel, DocumentPicker, WelcomeGuide, ReportIssue, ResultFeedback, AdminBoard, AdminProject, IntakeForm, IntakePanel, VoiceInput,
     Pick, Catalogue, ProjectHome, ProjectModeSwitch, DemoProject, ResultOverview,
   },
   data: () => ({
@@ -106,7 +107,7 @@ createApp({
     analyzedPages: {},
     now: Date.now(),
     clock: null,
-    guest:false, dashboard:false, reportCount:0,
+    guest:false, dashboard:false, viewer:null, viewerFile:null, reportCount:0,
     doc: null, demo: null, demoStart: 1, demoStep: 1,
     phase: "upload",
     remaining: null,
@@ -153,6 +154,9 @@ createApp({
     },
   }),
   computed: {
+    viewLastStep(){
+      return this.viewer?.data ? stages[this.viewer.data.phase][0] : 0;
+    },
     activeProjects() { return this.projectList.filter(p => !p.archived_at); },
     archivedProjects() { return this.projectList.filter(p => p.archived_at)
       .sort((a,b) => b.archived_at.localeCompare(a.archived_at)); },
@@ -164,7 +168,7 @@ createApp({
       return this.editor ? (this.manualResult ? this.editor.output : null) : this.aiOutput;
     },
     manualDirty() {
-      return !!this.editor && JSON.stringify(this.editor.draft) !== this.manualSnapshot;
+      return !this.viewer && !!this.editor && JSON.stringify(this.editor.draft) !== this.manualSnapshot;
     },
     manualRunning() {
       return ["running","queued"].includes(this.editor?.job?.status);
@@ -283,7 +287,7 @@ createApp({
       return this.layout === "grid" && !this.collection && !this.fileSearch.trim() && this.fileCollections.length > 1;
     },
     uploadEnabled() {
-      return !(this.aiQuota && this.aiQuota.remaining===0 && !this.aiQuota.included) && this.aiReady && !this.busy && !this.dictating && (!!this.originals.length || !!this.description.trim());
+      return !this.viewer && !(this.aiQuota && this.aiQuota.remaining===0 && !this.aiQuota.included) && this.aiReady && !this.busy && !this.dictating && (!!this.originals.length || !!this.description.trim());
     },
     draftFull() { return this.accountQuota?.open_limit != null && this.accountQuota.open >= this.accountQuota.open_limit; },
     reportPage() {
@@ -470,7 +474,91 @@ createApp({
       finally { await this.checkInbox(); this.busy=false; }
     },
     formatDate(v) { return projectDate.format(new Date(v)); },
-    goHome() { return this.openOverview("projects"); },
+    projectPhase,
+    async openView({user,project}){
+      if(!this.user?.admin || this.viewer || !this.dashboard)return;
+      this.viewer={user,project,scroll:window.scrollY,base:adminProjectPath(user,project),data:null};
+      this.layout="grid";
+      this.showCollection("");
+      this.failedPreviews={};
+      this.drafts={};
+      this.description="";
+      this.noteOpen=false;
+      this.aiQuota=null;
+      window.scrollTo(0,0);
+      await this.readView();
+    },
+    async readView(poll=false){
+      const viewer=this.viewer;
+      if(!viewer || this.busy || this.loading)return;
+      const seq=++this.sequence;
+      clearTimeout(this.timer);
+      this.error="";
+      if(!poll){
+        this.loading=true;
+        this.setEditor(null);
+        this.doc=null;
+      }
+      try{
+        const data=await api(viewer.base+"/view");
+        if(seq!==this.sequence || this.viewer!==viewer)return;
+        viewer.data=data;
+        this.doc=data.doc;
+        this.analyzedPages=data.analyzed_pages || {};
+        this.manualSaved=!!data.manual_saved;
+        this.setEditor(null);
+        this.viewStep(this.viewLastStep);
+        this.picking=data.phase==="upload" && !data.manual && !this.originals.length;
+        if(data.manual?.current && !this.running){
+          const m=data.manual;
+          await this.loadEditor(m.own,true,m.detailed,m.from_extraction);
+        }
+        if(!poll)this.$nextTick(()=>document.getElementById("project-title")?.focus({preventScroll:true}));
+      }catch(e){
+        if(seq===this.sequence){
+          this.error=e.message;
+          if(poll && this.running)this.timer=setTimeout(()=>this.readView(true),6000);
+        }
+      }finally{if(seq===this.sequence)this.loading=false;}
+    },
+    reached(n){
+      return n<=this.viewLastStep && (n!==2 || !!this.viewer?.data?.form);
+    },
+    viewStep(n){
+      if(!this.reached(n))return;
+      clearTimeout(this.timer);
+      const data=this.viewer.data;
+      const current=n===this.viewLastStep;
+      this.phase=current?data.phase:n===1?"upload":n===2?"questions":
+        data.output?.working_comparison?"working_ready":"ready";
+      this.job=current?data.job:null;
+      this.form=n===2?data.form:null;
+      this.remaining=this.form?data.remaining:null;
+      this.mapContext=this.form?data.map:null;
+      this.workingAvailable=!!this.form && data.working_available;
+      this.aiOutput=n===4?data.output:null;
+      if(this.running)this.timer=setTimeout(()=>this.readView(true),3200);
+    },
+    async leaveView(){
+      if(this.busy)return;
+      const {scroll,project}=this.viewer;
+      this.sequence++;
+      clearTimeout(this.timer);
+      this.setEditor(null);
+      this.viewerFile=this.viewer=this.doc=this.form=this.job=this.aiOutput=this.mapContext=null;
+      this.drafts={}; this.analyzedPages={}; this.phase="upload";
+      this.picking=this.loading=this.manualSaved=this.workingAvailable=false;
+      this.error="";
+      await this.$nextTick();
+      window.scrollTo(0,scroll);
+      document.querySelector('[data-view-id="'+CSS.escape(project.id)+'"]')?.focus({preventScroll:true});
+    },
+    openViewFile(event,file,page=1){
+      if(!this.viewer)return;
+      event.preventDefault();
+      this.viewerFile={id:file.id||file.asset_id,page:page||1};
+    },
+    goHome() { return this.viewer ? this.leaveView() : this.openOverview("projects"); },
     async openOverview(destination) {
       const admin = destination==="admin";
       if (admin && !this.user?.admin) return;
@@ -498,7 +586,7 @@ createApp({
       }
       await this.$nextTick();
       window.scrollTo(0,0);
-      document.getElementById("project-title")?.focus({preventScroll:true});
+      document.getElementById(admin?"admin-title":"project-title")?.focus({preventScroll:true});
     },
     async pickMode(mode) {
       if(mode==="manual"){
@@ -523,6 +611,7 @@ createApp({
       catch {this.panelError="Označte a zkopírujte kód ručně.";}
     },
     async checkDesktop() {
+      if(this.viewer)return;
       if(!this.hosted||this.serverProcessing||this.codexPlugin||!this.doc||this.editor||this.picking)return;
       const id=this.doc.id;
       try {
@@ -564,17 +653,21 @@ createApp({
       }
     },
     async loadEditor(own = false, result = false, detailed = false, fromExtraction = false, preferDetailed = false) {
+      const viewer=this.viewer;
       const read = () => api(this.path("manual?" + manualQuery(own, detailed, fromExtraction)));
       let model = await read();
+      if(viewer!==this.viewer)return;
       if (preferDetailed && !detailed && model.requires_detailed) {
         detailed = true;
         model = await read();
       }
       if(detailed && !detailedSchema) detailedSchema=markRaw(await api("/studio/manual-schema"));
+      if(viewer!==this.viewer)return;
       this.setEditor(model, result);
       this.remember();
     },
     async saveEditor(calculate = false) {
+      if(this.viewer)return;
       const m = this.editor;
       if (!m || this.manualRunning) return;
       const query = manualQuery(m.own, m.detailed, m.from_extraction);
@@ -589,6 +682,7 @@ createApp({
       this.remember();
     },
     async inspectInputs(original=false){
+      if(this.viewer && !original)return;
       await this.manualWork(async()=>{
         const m=this.editor;
         this.inspecting=true;
@@ -630,6 +724,12 @@ createApp({
     },
     async switchMode(manual) {
       if (manual === !!this.editor || this.running || this.manualRunning) return;
+      if(this.viewer){
+        if(!manual){this.setEditor(null);return;}
+        const saved=this.viewer.data.manual;
+        return this.work(()=>this.loadEditor(!!saved?.own,false,!!saved?.detailed,
+          saved ? saved.from_extraction : this.viewLastStep===2,!saved));
+      }
       if (!this.doc) {
         this.showDialog("new");
         this.picking=true;
@@ -720,6 +820,7 @@ createApp({
       }
     },
     async retryLoad() {
+      if(this.viewer)return this.readView();
       this.error = "";
       if (this.guest) return this.loadWorkspace();
       if (this.manualRunning) return this.loadEditor(this.editor.own, true, this.editor.detailed, this.editor.from_extraction);
@@ -733,12 +834,15 @@ createApp({
       return n > 1048576 ? this.fmt(n / 1048576) + " MB" : Math.ceil(n / 1024) + " kB";
     },
     path(action = "") {
+      if(this.viewer)return this.viewer.base+"/view"+(action?"/"+action:"");
       return "/studio/projects/" + this.doc.id + (action ? "/" + action : "");
     },
     asset(f, suffix = "") {
+      if(this.viewer)return windowLink(this.viewer.base+"/files/"+encodeURIComponent(f.id)+(suffix?"?thumbnail=true":""));
       return windowLink("/api/projects/" + this.doc.id + "/assets/" + f.id + suffix);
     },
     download(name) {
+      if(this.viewer)return windowLink(this.viewer.base+"/penb.pdf");
       if (this.editor) {
         const m = this.editor;
         return windowLink(this.path("manual/download/"+name+"?"+manualQuery(m.own, m.detailed, m.from_extraction)+"&run="+m.job.id));
@@ -746,6 +850,7 @@ createApp({
       return windowLink(this.path("download/" + name));
     },
     async refresh(opened = false) {
+      if(this.viewer)return;
       if (!this.doc) return;
       clearTimeout(this.timer);
       const id = this.doc.id;
@@ -799,6 +904,7 @@ createApp({
       }
     },
     remember() {
+      if(this.viewer)return;
       const m = this.editor;
       const mode = m ? (m.detailed?"detail-":"")+(m.own ? "vlastni" : m.from_extraction ? "podklady" : "rucni") : "ai";
       if(this.editor)localStorage.setItem("penb-manual-layout-"+this.doc.id, this.editor.detailed?"detailed":"summary");
@@ -923,6 +1029,7 @@ createApp({
       });
     },
     async upload(files) {
+      if(this.viewer)return;
       if (!files.length || !this.editable) return;
       await this.work(async () => {
         await this.ensure();
@@ -962,6 +1069,7 @@ createApp({
       });
     },
     async act(action) {
+      if(this.viewer)return;
       if (action === "analyze" && this.doc.intake_saved_at && !window.confirm(
         "Dotazník je rozpracovaný. Spuštěním rozboru se vyplňování uzavře a neodevzdané odpovědi se nepoužijí. Spustit rozbor?"
       )) return;
@@ -986,6 +1094,7 @@ createApp({
       return q.choices?.[value] ?? value;
     },
     sourceLink(o) {
+      if(this.viewer)return windowLink(this.viewer.base+"/files/"+encodeURIComponent(o.asset_id)+"?page="+(o.page||1));
       return this.asset({ id: o.asset_id }) + "#page=" + o.page;
     },
     async persistAnswers(only) {

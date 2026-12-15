@@ -600,7 +600,7 @@ const area = (room) =>
 export const DetailedEditor = {
   inject:["askRemove"],
   components: { FieldTree, WallPlan },
-  props: ["model", "busy", "prefix"],
+  props: ["model", "busy", "prefix", "readonly"],
   data: () => ({
     order, sections, flags, addressFields, identityKeys,
     current: "identity",
@@ -795,6 +795,7 @@ export const DetailedEditor = {
         <optgroup v-for="group in sections" :label="group.title" :key="group.title"><option v-for="k in group.items" :value="k">{{label(k)}}</option></optgroup>
       </select>
       <section ref="section" class="edit-section" :key="current">
+        <fieldset class="view-fields" :disabled="readonly">
         <div class="section-header">
           <h3 tabindex="-1">{{label(current)}}</h3>
           <span class="section-position" :aria-label="'Oddíl '+(order.indexOf(current)+1)+' z '+order.length">{{order.indexOf(current)+1}} / {{order.length}}</span>
@@ -882,6 +883,7 @@ export const DetailedEditor = {
         <field-tree v-if="current==='pipeline'" :obj="tree.pipeline" :spec="section" path="pipeline"></field-tree>
         <field-tree v-else-if="current!=='identity'||!documentInfo" :obj="inputs[current]" :spec="section" :path="current" :omit="current==='zones'?['zones']:[]"></field-tree>
         <field-tree v-if="extra" :obj="tree.pipeline" :spec="schema.pipeline" :omit="hidden(schema.pipeline.properties,extra)" path="pipeline"></field-tree>
+        </fieldset>
         <div class="edit-next"><button class="link" v-if="current!==order[0]" @click="goto(order[order.indexOf(current)-1])">← Předchozí</button><button class="secondary" v-if="current!==order.at(-1)" @click="goto(order[order.indexOf(current)+1])">{{label(order[order.indexOf(current)+1])}} →</button></div>
       </section>
     </fieldset>`,

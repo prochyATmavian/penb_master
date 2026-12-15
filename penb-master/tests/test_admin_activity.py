@@ -207,7 +207,8 @@ def test_inspection_is_scoped_read_only_and_shows_failed_analysis(client):
     path = f"{USERS}/{uid}/projects/{pid}"
     image = path + "/files/" + doc.evidence[0]["id"]
     text = path + "/files/" + doc.evidence[1]["id"]
-    routes = (path, image, text, path + "/penb.pdf")
+    routes = (path, image, text, path + "/penb.pdf", path + "/view", path + "/view/manual",
+              path + "/view/manual/prepared", image + "?thumbnail=true")
     for route in routes:
         assert c.get(route).status_code == 403
     c.post("/auth/logout", json={}).raise_for_status()
@@ -228,6 +229,14 @@ def test_inspection_is_scoped_read_only_and_shows_failed_analysis(client):
     assert data["groups"][0]["rows"][0]["value"] == "Plynový kotel"
     assert data["jobs"][0]["reason"] == "monthly_limit"
     assert (data["jobs"][0]["done"], data["jobs"][0]["total"]) == (56, 59)
+    view = c.get(path + "/view")
+    view.raise_for_status()
+    assert view.headers["cache-control"] == "no-store"
+    assert all(value not in view.text for value in (token, "internal-secret", "/var/private", "codex_url"))
+    assert view.json()["job"]["analysis"]["done"] == 56
+    assert view.json()["job"]["error"] == job["error"]
+    assert view.json()["intake"]["draft"]["answers"]["heat"]["text"] == "Plynový kotel"
+    assert c.get(path + "/view/manual/prepared").status_code == 409
     page = c.get(image + "?page=2")
     assert page.headers["content-type"] == "image/jpeg" and page.headers["cache-control"] == "no-store"
     assert c.get(image + "?page=3").status_code == 404
@@ -256,6 +265,12 @@ def test_inspection_shows_saved_manual_values_without_edit_token(client):
     uid = overview(c)[USER["login"]]["id"]
     response = c.get(f"{USERS}/{uid}/projects/{pid}")
     response.raise_for_status()
+    view = f"{USERS}/{uid}/projects/{pid}/view"
+    assert c.get(view).json()["manual"]["current"]
+    manual_view = c.get(view + "/manual?own=true")
+    assert manual_view.json()["draft"] == saved["draft"] and "token" not in manual_view.json()
+    assert c.post(view + "/manual?calculate=true", json=body).status_code == 405
+    assert not store.jobs(pid)
     assert saved["token"] not in response.text and '"token"' not in response.text
     data = response.json()
     assert data["phase"] == "manual_draft" and not data["warnings"]
@@ -289,6 +304,9 @@ def test_inspection_of_calculated_archive_checks_pdf_and_revision(client):
     uid = overview(c)[USER["login"]]["id"]
     path = f"{USERS}/{uid}/projects/{pid}"
     data = c.get(path).json()
+    assert c.get(path + "/view").json()["archived"]
+    result = c.get(path + "/view/manual?own=true").json()["output"]
+    assert result["rows"] == owner["output"]["rows"] and result["files"] == ["penb.pdf"]
     assert data["archived"] and data["result"]["grade"] == owner["output"]["energy_class"]
     assert data["result"]["pdf"] and c.get(path + "/penb.pdf").content == original.content
     assert not data["warnings"]
@@ -296,3 +314,38 @@ def test_inspection_of_calculated_archive_checks_pdf_and_revision(client):
     (records.directory(pid)/"facades"/owner["job"]["id"]/"penb.pdf").write_bytes(b"changed")
     assert c.get(path + "/penb.pdf").status_code == 404
     assert c.get(path).json()["result"] is None
+
+
+def test_walkthrough_reuses_owner_interview_after_advancing_without_logging_as_owner(client):
+    from studio import contract
+
+    c = client
+    login_tester(c)
+    pid = c.post(ROOT, json={"name":"Testovací projekt"}).json()["id"]
+    folder = records.directory(pid)
+    doc = store.get(pid)
+    records.write(folder / "extraction.json", dict(
+        source_sha=records.source_hash(doc), contract=contract.VERSION, facts={}, pages=[]))
+    records.write(folder / "answers.json", {"identity.address":"Zahradní 17, Brno"})
+    finish(store.new_job(pid, "studio-analysis", doc.revision))
+    owner = c.get(f"{ROOT}/{pid}").json()
+    assert owner["form"]["known"] and owner["form"]["questions"]
+    auth(c)
+    uid = overview(c)[USER["login"]]["id"]
+    path = f"{USERS}/{uid}/projects/{pid}/view"
+    before = admin_activity.history(uid)
+    for phase in ("questions", "ready"):
+        if phase == "ready":
+            finish(store.new_job(pid, "studio-prepare", doc.revision))
+        view = c.get(path)
+        view.raise_for_status()
+        assert owner["form"]["token"] not in view.text
+        data = view.json()
+        assert data["phase"] == phase
+        for key in ("known", "questions"):
+            assert data["form"][key] == owner["form"][key]
+        for action in ("answers", "analyze", "prepare", "calculate", "intake/link", "manage"):
+            assert c.post(path + "/" + action, json={}).status_code in (404,405)
+    assert admin_activity.history(uid) == before
+    assert store.get(pid).revision == doc.revision
+    assert records.read(folder / "answers.json") == {"identity.address":"Zahradní 17, Brno"}

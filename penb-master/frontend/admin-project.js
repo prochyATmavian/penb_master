@@ -14,18 +14,30 @@ const reasons = {
   failed:"Zpracování se nepodařilo dokončit. Podrobnosti ověřte v záznamech serveru podle času běhu.",
 };
 
+export function adminProjectPath(user,project) {
+  return "/auth/admin/users/"+user.id+"/projects/"+encodeURIComponent(project.id);
+}
+
 export const AdminProject = {
   inject:["portalApi"],
-  props:{user:Object,project:Object,phaseLabel:Function},
-  emits:["close","updated"],
+  props:{user:Object,project:Object,phaseLabel:Function,initialFile:Object},
+  emits:["close","updated","view"],
   data:()=>({detail:null,busy:false,error:"",tab:"Průběh",file:null,page:1,text:"",loading:false,
     fileError:"",request:0}),
   computed:{
-    base(){return "/auth/admin/users/"+this.user.id+"/projects/"+encodeURIComponent(this.project.id);},
+    base(){return adminProjectPath(this.user,this.project);},
     tabs(){return ["Průběh","Podklady","Zadání",...(this.detail?.result?["Výsledek"]:[])];},
     fileUrl(){return this.base+"/files/"+encodeURIComponent(this.file.id)+"?page="+this.page;},
   },
-  mounted(){this.$refs.modal.showModal();this.reload();},
+  async mounted(){
+    this.$refs.modal.showModal();
+    await this.reload();
+    if(this.initialFile && this.detail){
+      this.select("Podklady");
+      const file=this.detail.files.find(f=>f.id===this.initialFile.id);
+      if(file?.mode)await this.show(file,this.initialFile.page);
+    }
+  },
   beforeUnmount(){this.request++;},
   methods:{
     windowLink,
@@ -90,6 +102,7 @@ export const AdminProject = {
           <h2 id="inspected-title">{{project.name}}</h2>
           <p>{{phaseLabel(project)}}<span v-if="project.archived"> · Archiv</span></p>
         </div>
+        <button v-if="!initialFile" class="secondary" @click="$emit('view')"><ui-icon name="eye"></ui-icon>Pohled uživatele</button>
         <button class="link" :disabled="busy" @click="reload">Obnovit</button>
         <button class="secondary" autofocus @click="$refs.modal.close()">Zavřít</button>
       </header>

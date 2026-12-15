@@ -476,6 +476,29 @@ def create(body: NewProject, request: Request):
     return project_view(doc)
 
 
+def add_interview(out, doc, extraction):
+    """Read the saved interview for the owner and for earlier steps of an admin preview."""
+    stage = out["phase"]
+    _, saved_answers, form = mapping.project_form(doc)
+    out["map"] = extraction.get("map", {})
+    if out["map"].get("address"):
+        current_query = review.find_address(doc, extraction.get("raw_facts", extraction["facts"]), saved_answers)
+        if current_query.text != out["map"].get("query"):
+            out["map"] = dict(message="Adresa se změnila. Ověřte novou adresu a okolí domu.", status="changed")
+    for q in form["questions"]:
+        q["gap"] = extraction.get("gaps", {}).get(q["key"]) if q["kind"]=="text" else None
+        q["basis"] = extraction.get("supplements", {}).get(q["key"])
+        if q["key"] == addressing.KEY:
+            # Never prepend prose about a failed search to the actual address.
+            q["gap"] = q["basis"] = None
+            q["observations"] = extraction.get("raw_facts", extraction["facts"]).get(addressing.KEY, [])
+    out["remaining"] = form["remaining"]
+    out["working_available"] = (
+        stage == "prepare_failed" and not form["remaining"] and comparison.supported(form["resolved"])
+    )
+    out["form"] = {k: form[k] for k in ("known", "questions", "version")}
+
+
 @app.get("/studio/projects/{pid}")
 def state(pid: str, request: Request = None):
     doc = store.get(pid)
@@ -521,24 +544,7 @@ def state(pid: str, request: Request = None):
             if owner:
                 out["analyzed_pages"][owner] = out["analyzed_pages"].get(owner, 0) + 1
     if stage in ("questions", "prepare_failed"):
-        _, saved_answers, form = mapping.project_form(doc)
-        out["map"] = extraction.get("map", {})
-        if out["map"].get("address"):
-            current_query = review.find_address(doc, extraction.get("raw_facts", extraction["facts"]), saved_answers)
-            if current_query.text != out["map"].get("query"):
-                out["map"] = dict(message="Adresa se změnila. Ověřte novou adresu a okolí domu.", status="changed")
-        for q in form["questions"]:
-            q["gap"] = extraction.get("gaps", {}).get(q["key"]) if q["kind"]=="text" else None
-            q["basis"] = extraction.get("supplements", {}).get(q["key"])
-            if q["key"] == addressing.KEY:
-                # Never prepend prose about a failed search to the actual address.
-                q["gap"] = q["basis"] = None
-                q["observations"] = extraction.get("raw_facts", extraction["facts"]).get(addressing.KEY, [])
-        out["remaining"] = form["remaining"]
-        out["working_available"] = (
-            stage == "prepare_failed" and not form["remaining"] and comparison.supported(form["resolved"])
-        )
-        out["form"] = {k: form[k] for k in ("known", "questions", "version")}
+        add_interview(out, doc, extraction)
         out["form"]["token"] = form_token(doc)
         undo = records.read(records.directory(pid) / "answers-undo.json", {})
         out["form"]["can_undo"] = undo.get("after") == out["form"]["token"]

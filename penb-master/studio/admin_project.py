@@ -142,7 +142,7 @@ def inspect(uid, pid):
                 jobs=[_job(job) for job in jobs], result=result)
 
 
-def page(uid, pid, asset_id, page):
+def page(uid, pid, asset_id, page, *, thumbnail=False):
     _project(uid, pid)
     try:
         asset, path = native.evidence_path(pid, asset_id)
@@ -150,7 +150,7 @@ def page(uid, pid, asset_id, page):
             raise KeyError
         if asset.get("preview"):
             with server.preview_slots:
-                return native.preview_evidence(pid, asset_id, page=page, max_dimension=1800, region=None)
+                return native.preview_evidence(pid, asset_id, page=page, max_dimension=512 if thumbnail else 1800, region=None)
         if path.suffix.lower() in (".txt", ".md", ".docx"):
             # Never serve an original upload as active content in an administrator's session.
             with server.preview_slots:
@@ -169,3 +169,85 @@ def pdf(uid, pid):
     except (OSError, KeyError, TypeError, ValueError):
         pass
     raise HTTPException(404, "Ověřený průkaz není dostupný.")
+
+
+def _display_job(job):
+    if not job:
+        return None
+    # Keep counters for the real progress panel. Never forward runner URLs, paths or exceptions.
+    info = {k: job.get(k) for k in ("status", "created", "started", "finished")}
+    if job.get("analysis"):
+        data = job["analysis"]
+        info["analysis"] = {k: data.get(k) for k in ("total", "done", "eta_at")}
+        info["analysis"]["files"] = {
+            asset: {k: counts.get(k, 0) for k in ("total", "done", "active", "failed")}
+            for asset, counts in data.get("files", {}).items()
+        }
+    if job.get("status") in server.ACTIVE:
+        info["progress"] = "Čeká na zpracování." if job["status"] == "queued" else "Probíhá zpracování."
+    if job.get("status") == "failed":
+        error = job.get("error")
+        info["error"] = error if error in ("Kapacita pilotu pro tento měsíc je vyčerpaná.",
+                                             "Vypršel čas na zpracování podkladů.") else (
+            "Zpracování se nepodařilo dokončit.")
+    return info
+
+
+def _display_output(output, current):
+    if output:
+        # Only the existing verified report has a read-only admin download route.
+        output["files"] = ["penb.pdf"] if current and "penb.pdf" in output["files"] else []
+        output["reference_available"] = False
+
+
+def workflow(uid, pid):
+    """Project screens use the same persisted state as the owner's UI, without changing identity."""
+    project = _project(uid, pid)
+    folder = records.directory(pid)
+    try:
+        data = server.state(pid)
+        if data["phase"] not in ("upload", "analysis_failed", "analyzing") and not data.get("form"):
+            extraction = records.read(folder / "extraction.json")
+            if extraction:
+                try:
+                    server.add_interview(data, store.get(pid), extraction)
+                except (KeyError, ValueError):
+                    # An older interview may no longer fit the current contract.
+                    data.pop("form", None)
+        if data.get("form"):
+            data["form"].pop("token", None)
+        data["job"] = _display_job(data.get("job"))
+        _display_output(data.get("output"), project["phase"] == "result")
+        data["archived"] = project["archived"]
+        saved = records.read(folder / "specialist-index.json")
+        if saved:
+            data["manual"] = {key: bool(saved.get(key)) for key in ("own", "detailed", "from_extraction")}
+            data["manual"]["current"] = project["phase"].startswith("manual_")
+        with store.connect() as db:
+            data["intake"] = intake.form_data(intake.current_draft(db, pid), 0)
+        return data
+    except (OSError, KeyError, ValueError, TypeError):
+        raise HTTPException(409, "Uloženou verzi projektu nelze zobrazit. Otevřete přehled zpracování.")
+
+
+def manual_view(uid, pid, own, detailed, from_extraction):
+    project = _project(uid, pid)
+    try:
+        data = server.read_manual(pid, own, detailed, from_extraction)
+        data.pop("token", None)
+        if data.get("output"):
+            saved = records.read(records.directory(pid) / "specialist-index.json", {})
+            current = project["phase"] == "manual_result" and saved.get("job") == data["job"]["id"]
+            _display_output(data["output"], current)
+        data["job"] = _display_job(data.get("job"))
+        return data
+    except (OSError, KeyError, ValueError, TypeError):
+        raise HTTPException(409, "Tato varianta zadání není v aktuálním projektu dostupná.")
+
+
+def prepared(uid, pid):
+    _project(uid, pid)
+    try:
+        return server.read_prepared(pid)
+    except (OSError, KeyError, ValueError, TypeError):
+        raise HTTPException(409, "Pro tento projekt není k dispozici ověřené zadání výpočtu.")

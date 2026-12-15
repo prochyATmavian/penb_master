@@ -11,8 +11,8 @@
     <script type="importmap">
       { "imports": { "vue": "/engine-ui/vue.js" } }
     </script>
-    <link rel="stylesheet" href="/pilot.css?v=24" />
-    <script type="module" src="/main.js?v=60"></script>
+    <link rel="stylesheet" href="/pilot.css?v=25" />
+    <script type="module" src="/main.js?v=61"></script>
   </head>
   <body>
     <div id="app" v-cloak>
@@ -76,11 +76,15 @@
         </div>
       </main>
       <template v-else>
-      <a class="skip-main" href="#project-title">Přejít k projektu</a>
+      <a class="skip-main" :href="dashboard&&!viewer?'#admin-title':'#project-title'">Přejít k projektu</a>
       <header class="topbar">
         <div class="topbar-inner">
           <button class="brand" @click="goHome" :disabled="returnLocked" aria-label="PENB master – domů"><span>PENB <b>master</b></span></button>
-          <nav class="project-tools" aria-label="Nástroje a účet">
+          <div v-if="viewer" class="user-view-top">
+            <span><strong>{{viewer.user.name}}</strong> · Pouze pro čtení</span>
+            <button type="button" class="secondary" :disabled="busy" @click="leaveView">Zpět do administrace</button>
+          </div>
+          <nav v-else class="project-tools" aria-label="Nástroje a účet">
             <button v-if="user.admin" type="button" class="board-link" :aria-current="dashboard?'page':null"
               :disabled="returnLocked" @click="openOverview('admin')">
               <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -112,17 +116,21 @@
           {{error}}
           <button class="link" @click="retryLoad">Zkusit znovu</button>
         </div>
-        <button v-if="doc && !loading" type="button" class="link return-projects project-back" :class="{picking}"
+          <admin-board v-if="user.admin && dashboard" v-show="!viewer" ref="board" @view="openView" :section="dashboard" :unread="reportCount"
+            @section="showDashboard" @home="goHome" @changed="checkInbox">
+            <report-issue :page="reportPage" @submitted="reportSubmitted"></report-issue>
+          </admin-board>
+        <div v-if="viewer" class="user-view-bar">
+          <span><ui-icon name="eye"></ui-icon>Pohled uživatele<span v-if="viewer.data?.archived"> · Archiv</span><small v-if="viewLastStep>1 && !editor">Na liště můžete projít dostupné kroky.</small></span>
+          <button type="button" class="link" :disabled="loading||busy" @click="readView()"><ui-icon name="repeat"></ui-icon>Načíst aktuální stav</button>
+        </div>
+        <button v-else-if="doc && !loading" type="button" class="link return-projects project-back" :class="{picking}"
           :disabled="returnLocked" @click="goHome"><ui-icon name="back"></ui-icon>Zpět na projekty</button>
         <div v-if="loading" class="loading-shell" role="status">
           <span class="sr">Načítání projektu…</span><div></div><div></div>
         </div>
-        <template v-else-if="!doc || doc.name">
-          <admin-board v-if="user.admin && dashboard" ref="board" :section="dashboard" :unread="reportCount"
-            @section="showDashboard" @home="goHome" @changed="checkInbox">
-            <report-issue :page="reportPage" @submitted="reportSubmitted"></report-issue>
-          </admin-board>
-          <demo-project v-else-if="demo" :hosted="hosted" @submitted="reportSubmitted" :sample="demo" :steps="steps" :start="demoStart" @step="demoStep=$event" @home="goHome"></demo-project>
+        <template v-else-if="viewer ? doc?.name : !dashboard && (!doc || doc.name)">
+          <demo-project v-if="demo" :hosted="hosted" @submitted="reportSubmitted" :sample="demo" :steps="steps" :start="demoStart" @step="demoStep=$event" @home="goHome"></demo-project>
           <project-home v-else-if="!doc" :quota="accountQuota" :draft-full="draftFull" :empty="!projectList.length" :guest="guest"
             @create="guest ? $refs.guide.show(true) : showDialog('new')">
             <nav class="library-tabs" aria-label="Seznam projektů" v-if="projectList.length">
@@ -155,7 +163,7 @@
           </project-home>
           <section v-else-if="picking" class="project-home project-start">
             <h1 id="project-title">{{doc.name}}</h1>
-            <intake-panel ref="intake" v-if="editable" :key="doc.id" :doc="doc" @saved="refresh"></intake-panel>
+            <intake-panel ref="intake" :snapshot="viewer?.data?.intake" v-if="editable" :key="doc.id" :doc="doc" @saved="refresh"></intake-panel>
             <p class="pick-intro">Jak chcete zadat budovu?</p>
             <div class="pick-grid">
               <button class="panel choose-mode" :disabled="busy" @click="pickMode('ai')">
@@ -186,6 +194,8 @@
             <ol v-if="!editor" class="step-list" aria-label="Postup zpracování">
               <li v-for="(step,i) in steps" :key="step" :aria-current="i+1===stage.number?'step':null"
                 :class="{done:i+1<=completedSteps, current:i+1===stage.number}">
+                <button v-if="viewer" type="button" class="view-step" :disabled="busy||!reached(i+1)"
+                  :aria-label="step" :title="reached(i+1)?step:'Tento krok zatím není k dispozici'" @click="viewStep(i+1)"></button>
                 <span class="step-marker" aria-hidden="true">
                   <ui-icon v-if="i+1<=completedSteps" name="check"></ui-icon><template v-else>{{i+1}}</template>
                 </span>
@@ -194,9 +204,9 @@
               </li>
             </ol>
           </section>
-          <intake-panel ref="intake" v-if="editable" :key="doc.id" :doc="doc" @saved="refresh"></intake-panel>
+          <intake-panel ref="intake" :snapshot="viewer?.data?.intake" v-if="editable" :key="doc.id" :doc="doc" @saved="refresh"></intake-panel>
           <div class="workspace">
-            <specialist v-if="editor&&!manualResult" :key="doc.id+editor.own+editor.detailed" :model="editor" :busy="busy" :dirty="manualDirty" :error="manualError"
+            <specialist v-if="editor&&!manualResult" :readonly="!!viewer" :key="doc.id+editor.own+editor.detailed" :model="editor" :busy="busy" :dirty="manualDirty" :error="manualError"
               :inspection="inspection" :inspecting="inspecting" :source-link="sourceLink" @inspect="inspectInputs" @back="closeInspection"
               @persist="manualWork(()=>saveEditor($event))" @variant="switchVariant" @detail="switchVariant(getManualVariant(),$event)" @result="manualResult=true" @clear-error="manualError=''"></specialist>
             <section v-else class="work-card panel" aria-labelledby="stage-title">
@@ -211,7 +221,7 @@
                 <button v-if="!editor && editable && originals.length" class="primary" :disabled="!uploadEnabled" @click="act('analyze')">
                   <ui-icon v-if="failed" name="repeat"></ui-icon>{{codexPlugin?'Zpracovat v Codexu':failed?'Zopakovat rozbor':'Zpracovat podklady'}}<ui-icon v-if="!failed" name="arrow"></ui-icon>
                 </button>
-                <a v-if="output" class="primary" :href="download('penb.pdf')">
+                <a v-if="output && (!viewer||output.files.includes('penb.pdf'))" class="primary" :href="download('penb.pdf')">
                   <ui-icon name="download"></ui-icon>{{output.classified_draft?'Stáhnout návrh PENB':output.complete?'Stáhnout nepodepsaný PENB':'Stáhnout pracovní PDF'}}
                 </a>
               </div>
@@ -221,17 +231,17 @@
                 <strong v-if="phase==='analysis_failed' && job?.error==='Kapacita pilotu pro tento měsíc je vyčerpaná.'">Předchozí pokus přerušil limit pilotu. Zvolte „Zopakovat rozbor“. U stejných podkladů využijeme uložené výsledky.</strong>
                 <strong v-else>{{job?.error||'Zpracování bylo zastaveno.'}}</strong>
                 <ul v-if="job?.issues?.length"><li v-for="issue in job.issues">{{issue}}</li></ul>
-                <button v-if="['calculate_failed','working_calculate_failed'].includes(phase)" class="secondary" @click="act('calculate')" :disabled="busy">Opakovat výpočet</button>
+                <button v-if="['calculate_failed','working_calculate_failed'].includes(phase)" class="secondary" @click="act('calculate')" :disabled="busy||!!viewer">Opakovat výpočet</button>
               </div>
-              <div v-if="hosted && !serverProcessing && !codexPlugin && !editor && (editable || phase==='questions' || phase==='prepare_failed')" class="connect-panel">
+              <div v-if="!viewer && hosted && !serverProcessing && !codexPlugin && !editor && (editable || phase==='questions' || phase==='prepare_failed')" class="connect-panel">
                 <div><strong>{{connected?'Codex je připojený':'Codex na vašem počítači'}}</strong>
                   <small>{{connected?'Během zpracování ponechte konektor spuštěný.':'Pro rozbor připojte svůj přihlášený Codex. Podklady můžete nahrát už teď.'}}</small>
                 </div>
                 <button class="secondary" :disabled="busy" @click="connected?desktopAction('disconnect'):showDialog('desktop')">{{connected?'Odpojit':'Připojit Codex'}}</button>
               </div>
               <p v-else-if="!hosted && catalog?.codex===false && (editable || phase==='questions')" class="notice">Pro rozbor podkladů se přihlaste v Codex CLI a obnovte stránku.</p>
-              <template v-if="editable">
-                <document-picker :has-files="originals.length" :busy="busy" :description="description" :note-open="noteOpen"
+              <fieldset v-if="editable" class="view-fields" :disabled="!!viewer">
+                <document-picker :has-files="originals.length" :busy="busy||!!viewer" :description="description" :note-open="noteOpen"
                   note-id="note-body" @toggle="noteOpen=!noteOpen" @files="upload">
                   <button v-if="catalog?.sample && phase==='upload' && !originals.length" class="sample-button"
                     @click="useSample" :disabled="busy||dictating" aria-label="Načíst místní vzorek">
@@ -244,9 +254,9 @@
                   <div class="row"><voice-input :disabled="busy" @busy="dictating=$event" :text="description" @words="description=$event"></voice-input>
                     <button class="secondary" @click="saveNote" :disabled="busy||!description.trim()||dictating">Uložit popis</button></div>
                 </div>
-              </template>
+              </fieldset>
               <analysis-panel v-if="showAnalysis" :elapsed="elapsed" :eta="eta" :analysis="analysis"
-                :running="phase==='analyzing'" :message="job?.progress" :busy="busy" @stop="act('stop')"></analysis-panel>
+                :running="phase==='analyzing'" :message="job?.progress" :busy="busy||!!viewer" @stop="act('stop')"></analysis-panel>
               <details v-if="originals.length" class="inventory" :class="{expanded:stage.number===1}"
                 :key="doc.id + '-' + stage.number" :open="stage.number===1">
                 <summary v-if="stage.number!==1"><ui-icon name="folder"></ui-icon>Podklady projektu ({{originals.length}})<ui-icon name="chevron" class="expand-icon"></ui-icon></summary>
@@ -283,7 +293,7 @@
                   </button>
                 </div>
                 <div v-else-if="visibleFiles.length" :class="layout==='grid'?'tiles':'files-list'">
-                  <a v-for="row in visibleFiles" :key="row.file.id" class="tile file" :href="asset(row.file)" target="_blank" rel="noopener"
+                  <a v-for="row in visibleFiles" :key="row.file.id" class="tile file" :href="asset(row.file)" @click="openViewFile($event,row.file)" target="_blank" rel="noopener"
                     :title="[row.file.filename, row.file.note].filter(Boolean).join(' · ')">
                     <span class="preview" :class="row.category">
                       <img v-if="row.thumbnail" loading="lazy" :src="row.thumbnail" alt="" @error="failedPreviews[row.file.id]=true" />
@@ -320,11 +330,11 @@
               <div v-if="running && !showAnalysis" role="status" class="job">
                 <p>{{job?.progress || heading}}</p>
                 <progress aria-label="Probíhá zpracování"></progress>
-                <button v-if="phase!=='calculating'" class="link" @click="act('stop')" :disabled="busy">
+                <button v-if="phase!=='calculating'" class="link" @click="act('stop')" :disabled="busy||!!viewer">
                   Zastavit
                 </button>
               </div>
-              <div v-if="form" class="questionnaire">
+              <fieldset v-if="form" class="questionnaire view-questions" :disabled="!!viewer">
                 <details class="map-review" :open="!!mapContext?.message">
                   <summary>ČÚZK · {{mapContext?.address || 'Ověření adresy a okolí domu'}}</summary>
                   <p v-if="mapContext?.message" role="status">{{mapContext.message}}</p>
@@ -347,7 +357,7 @@
                   <article v-for="k in form.known" :key="k.key">
                     <strong>{{k.label}}</strong>
                     <p>{{pretty(k,k.value)}}</p>
-                    <a v-for="o in k.sources" :href="sourceLink(o)" target="_blank" rel="noopener">
+                    <a v-for="o in k.sources" :href="sourceLink(o)" @click="openViewFile($event,o,o.page)" target="_blank" rel="noopener">
                       {{o.filename}}, str. {{o.page}} · {{o.locator}}
                     </a>
                     <details>
@@ -401,7 +411,7 @@
                       <summary>Údaje k ověření · {{q.observations.length}}</summary>
                       <article v-for="o in q.observations">
                         <p>{{pretty(q,o.value)}}</p>
-                        <a :href="sourceLink(o)" target="_blank" rel="noopener">
+                        <a :href="sourceLink(o)" @click="openViewFile($event,o,o.page)" target="_blank" rel="noopener">
                           {{o.filename}}, str. {{o.page}} · {{o.locator}}
                         </a>
                         <button type="button" class="text" @click="drafts[q.key]=o.value">
@@ -447,12 +457,12 @@
                     </div>
                   </form>
                 </details>
-              </div>
+              </fieldset>
 
               <div v-if="form" class="actions form-actions">
                 <button v-if="emptyQuestions" class="link" @click="nextQuestion">Další otázka · zbývá {{emptyQuestions}}</button>
                 <small v-else>Všechny otázky jsou vyplněné.</small>
-                <button class="primary" :disabled="busy||dictating||emptyQuestions>0||!aiReady" @click="act('prepare')">
+                <button class="primary" :disabled="!!viewer||busy||dictating||emptyQuestions>0||!aiReady" @click="act('prepare')">
                   {{codexPlugin?'Pokračovat v Codexu':'Pokračovat ve zpracování'}}
                 </button>
               </div>
@@ -463,30 +473,30 @@
                   účinnosti. Nedoložené parametry zasklení, stínění, infiltrace, zeminy a soustav budou uvedeny jako
                   technické předpoklady.
                 </p>
-                <button class="secondary" :disabled="busy||pending||!aiReady" @click="act('working-prepare')">
+                <button class="secondary" :disabled="!!viewer||busy||pending||!aiReady" @click="act('working-prepare')">
                   Připravit srovnání
                 </button>
               </details>
               <div v-if="stage.number===3&&!running" class="takeover-actions">
               <button class="link" @click="openInputs" :disabled="busy">Vstupy do výpočtu</button>
-              <button class="secondary" @click="switchMode(true)" :disabled="busy">{{manualSaved?'Otevřít ruční zadání':'Zkontrolovat a upravit ručně'}}</button>
-              <button v-if="phase==='working_ready'" class="primary" @click="act('calculate')" :disabled="busy">
+              <button class="secondary" @click="switchMode(true)" :disabled="busy">{{manualSaved||viewer?'Otevřít ruční zadání':'Zkontrolovat a upravit ručně'}}</button>
+              <button v-if="phase==='working_ready'" class="primary" @click="act('calculate')" :disabled="busy||!!viewer">
                 Vypočítat pracovní variantu
               </button>
-              <button v-if="phase==='ready'" class="primary" @click="act('calculate')" :disabled="busy">
+              <button v-if="phase==='ready'" class="primary" @click="act('calculate')" :disabled="busy||!!viewer">
                 {{manualSaved?'Vypočítat původní zadání AI':'Vypracovat PENB'}}
               </button>
               </div>
               </template>
               <template v-if="output">
                 <button v-if="!editor" class="link" @click="openInputs" :disabled="busy">Vstupy do výpočtu</button>
-                <button v-if="editor" class="secondary" @click="manualResult=false">Upravit vstupy</button>
-                <button v-else-if="output.update_available" class="secondary" @click="act('calculate')" :disabled="busy">Přepočítat aktuální verzí</button>
-                <button v-if="output.working_comparison" class="primary" @click="act('facade-prepare')" :disabled="busy">Připravit PENB s energetickou třídou</button>
+                <button v-if="editor" class="secondary" @click="manualResult=false">{{viewer?'Zobrazit vstupy':'Upravit vstupy'}}</button>
+                <button v-else-if="output.update_available" class="secondary" @click="act('calculate')" :disabled="busy||!!viewer">Přepočítat aktuální verzí</button>
+                <button v-if="output.working_comparison" class="primary" @click="act('facade-prepare')" :disabled="busy||!!viewer">Připravit PENB s energetickou třídou</button>
                 <result-overview :output="output"></result-overview>
-                <result-feedback v-if="hosted && !output.working_comparison" :key="doc.id" :manual="!!editor" @submitted="reportSubmitted"></result-feedback>
-                <a v-if="output.reference_available" class="reference-link" :href="download('reference.pdf')"><ui-icon name="download"></ui-icon>Průkaz specialisty (PDF)</a>
-                <details>
+                <result-feedback v-if="hosted && !viewer && !output.working_comparison" :key="doc.id" :manual="!!editor" @submitted="reportSubmitted"></result-feedback>
+                <a v-if="!viewer && output.reference_available" class="reference-link" :href="download('reference.pdf')"><ui-icon name="download"></ui-icon>Průkaz specialisty (PDF)</a>
+                <details v-if="!viewer">
                   <summary>Výpočtové podklady</summary>
                   <ul class="plain">
                     <li v-for="n in output.files.filter(x=>x!=='penb.pdf')">
@@ -506,7 +516,9 @@
           </template>
         </template>
       </main>
-      <welcome-guide v-if="hosted" ref="guide" :guest="guest" :steps="steps" :first-project="!doc && !projectList.length"
+      <admin-project v-if="viewer && viewerFile" :user="viewer.user" :project="viewer.project" :initial-file="viewerFile"
+        :phase-label="projectPhase" @close="viewerFile=null"></admin-project>
+      <welcome-guide v-if="hosted && !viewer" ref="guide" :guest="guest" :steps="steps" :first-project="!doc && !projectList.length"
         :can-create="!guest && !loading && !dashboard && !projectLocked" :draft-full="draftFull"
         @create="showDialog('new')" @exit-demo="guest && signOut()" @submitted="reportSubmitted"></welcome-guide>
       <report-issue v-if="hosted && !dashboard" :page="reportPage" @submitted="reportSubmitted"></report-issue>

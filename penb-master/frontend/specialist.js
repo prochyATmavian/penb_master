@@ -1,4 +1,4 @@
-import { DetailedEditor } from "./detailed.js?v=5";
+import { DetailedEditor } from "./detailed.js?v=6";
 import {Pick,visibleField,fieldSpec,groupSpec,surfaceSpec,nativeSpec,answerSpec} from "./catalogue.js?v=3";
 import { SurfaceEditor, ServiceRows, localized, numeric, kinds, directions, invalidElement, transmittance } from "./objects.js?v=6";
 import { Inspection } from "./inspection.js?v=6";
@@ -72,14 +72,14 @@ const OperandFields = {
 };
 
 export const Specialist = {
-  props:["model", "busy", "dirty", "error","inspection","inspecting","sourceLink","practice"],
+  props:["model", "busy", "dirty", "error","inspection","inspecting","sourceLink","practice","readonly"],
   emits:["detail","persist","variant","result","clear-error","inspect","back"],
   components:{DetailedEditor,Pick,OperandFields, SurfaceEditor, ServiceRows, Inspection},
   provide(){return {askRemove:this.askRemove};},
   data:()=>({removal:null, index:0, focusRow:-1, attempted:false, kinds, directions, feedback:""}),
   computed:{
     prefix(){return this.practice ? this.practice+"-" : "";},
-    showStatus(){return !!this.practice || this.attempted;},
+    showStatus(){return this.readonly || !!this.practice || this.attempted;},
     d(){return this.model.draft;},
     v(){return this.d.values;},
     groups(){
@@ -242,11 +242,11 @@ export const Specialist = {
         <div class="edit-buttons sample-tools" v-if="practice"><slot name="practice-tools"></slot></div>
         <div class="edit-buttons" v-else>
           <button v-if="model.output&&!dirty" class="link" @click="$emit('result')">Výsledek</button>
-          <button class="secondary save-draft" :disabled="busy || (model.saved&&!dirty)" @click="$emit('persist',false)">
+          <button class="secondary save-draft" :disabled="readonly||busy || (model.saved&&!dirty)" @click="$emit('persist',false)">
             <ui-icon name="save"></ui-icon>Uložit</button>
-          <button class="secondary" :disabled="busy||requiresDetailed" @click="calculate(true)" aria-label="Vstupy do výpočtu">
+          <button class="secondary" :disabled="readonly||busy||requiresDetailed" @click="calculate(true)" aria-label="Vstupy do výpočtu">
             <ui-icon name="eye"></ui-icon><span>Vstupy<span class="action-long"> do výpočtu</span></span></button>
-          <button class="primary" :disabled="busy||requiresDetailed" @click="calculate">{{model.output?'Přepočítat PENB':'Vypracovat PENB'}}</button>
+          <button class="primary" :disabled="readonly||busy||requiresDetailed" @click="calculate">{{model.output?'Přepočítat PENB':'Vypracovat PENB'}}</button>
         </div>
       </div>
       <dialog ref="confirmRemoval" role="alertdialog" :aria-labelledby="prefix+'remove-title'" :aria-describedby="prefix+'remove-info'" @close="removal=null">
@@ -282,7 +282,7 @@ export const Specialist = {
             <p>{{page.notes}}</p>
           </article>
         </details>
-        <detailed-editor v-if="model.detailed" :prefix="prefix" :model="model" :busy="busy" @input="$emit('clear-error')"></detailed-editor>
+        <detailed-editor v-if="model.detailed" :readonly="readonly" :prefix="prefix" :model="model" :busy="busy" @input="$emit('clear-error')"></detailed-editor>
         <fieldset v-else class="edit-grid" :disabled="busy" @input="$emit('clear-error')">
           <nav class="section-list" aria-label="Oddíly ručního zadání">
             <div class="nav-caption">{{model.native?'Převzaté údaje':'Budova a obálka'}}</div>
@@ -298,6 +298,7 @@ export const Specialist = {
             <option v-for="(g,i) in groups" :key="g.key" :value="i">{{g.title}}{{showStatus?(problems[i].length?' · zbývá '+problems[i].length:' ✓'):''}}</option>
           </select>
           <div class="edit-section" :key="group.key">
+            <fieldset class="view-fields" :disabled="readonly">
             <div class="cat-heading"><h3 tabindex="-1">{{group.title}}</h3>
               <pick v-if="(!model.native||group.addition)&&!group.part" :spec="groupSpec(group,v)" label="Katalog"></pick>
             </div>
@@ -376,10 +377,11 @@ export const Specialist = {
               <h3>Podrobné vstupy jádra</h3>
               <operand-fields :inputs="d.tree.inputs" :obj="group.tree" path="inputs"></operand-fields>
             </div>
+            </fieldset>
             <footer class="edit-next">
               <button v-if="index>0" class="link" @click="go(index-1)">← Zpět</button>
               <button v-if="index+1<groups.length" class="secondary" @click="go(index+1)">{{groups[index+1].title}} →</button>
-              <button v-else-if="!practice" class="primary" :disabled="requiresDetailed" @click="calculate">Vypracovat PENB</button>
+              <button v-else-if="!practice" class="primary" :disabled="readonly||requiresDetailed" @click="calculate">Vypracovat PENB</button>
             </footer>
           </div>
         </fieldset>
