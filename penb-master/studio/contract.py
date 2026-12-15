@@ -3,6 +3,7 @@
 from datetime import date
 import math
 from .engine import penb
+from . import branches
 
 YES = {"yes": "Ano", "no": "Ne"}
 PURPOSE = dict(
@@ -333,7 +334,7 @@ FIELDS = [
     field(
         "renewables.pv_details",
         "Jak jsou zapojené solární panely na výrobu elektřiny?",
-        when=("renewables.pv", ["yes"]),
+        when=("renewables.layout", ["complex"]),
         multiple=True,
         hint="Výkon, orientace, sklon, baterie, využití v budově, dodávka přebytků do sítě a její limit.",
     ),
@@ -360,12 +361,20 @@ FIELDS = [
         multiple=True,
     ),
 ]
+# Keep questions topologically sorted, immediately before the description of their system.
+extra = branches.followups(field)
+FOLLOWUPS = {f["key"] for f in extra}
+for child in extra:
+    pos = next((i for i,f in enumerate(FIELDS) if f["group"] == child["group"]
+                and f["key"].endswith((".equipment", ".details", ".pv_details"))), len(FIELDS))
+    FIELDS.insert(pos, child)
 INDEX = {f["key"]: f for f in FIELDS}
 LABELS = {r[0]: r[1] for r in penb.INPUTS}
 VERSION = penb.digest(FIELDS)
-# Wording changed, but old field types, units, branches and saved answers are compatible.
+# Old extractions keep their evidence. Additional follow-ups are evaluated when the interview opens.
 COMPATIBLE = {
     VERSION,
+    "873dda7b4a4d46693d7c4a4a6e0d030dd097a1da20b8ba8183fdc82040bbcbab",
     "68e8de639d3a9fa280ad8f1e48547f362ca24f6f8f6bb1c705cb278af401833b",
     "5e99756317d7806a780f6c34cb329c2502604b28b0eaffcb84c0b83175a93bb0",
 }
@@ -404,23 +413,38 @@ def normalize(f, raw):
     return value
 
 
-def form(extraction, answers):
-    resolved, questions, known = {}, [], []
+ESTIMATES = "_system_estimates"
+
+
+def documented_value(observations):
+    candidates = list(dict.fromkeys(o["value"] for o in observations))
+    if (len(candidates) == 1 and any(o["quality"] == "complete" for o in observations)
+            and not any(o["quality"] == "conflict" for o in observations)):
+        return candidates[0]
+    return None
+
+
+def form(extraction, answers, *, legacy_editor=False):
+    resolved, questions, known, estimate_keys = {}, [], [], []
+    requested = set(answers.get(ESTIMATES, ()))
     for f in FIELDS:
+        if legacy_editor and f["key"] in FOLLOWUPS and f["key"] not in answers:
+            continue
         key = f["key"]
         cond = f["when"]
+        if legacy_editor and key == "renewables.pv_details" and "renewables.layout" not in answers:
+            cond = branches.PV
         if cond and resolved.get(cond[0]) not in cond[1]:
             continue
         observations = extraction.get(key, [])
-        candidates = list(dict.fromkeys(o["value"] for o in observations))
-        documented = (
-            len(candidates) == 1
-            and any(o["quality"] == "complete" for o in observations)
-            and not any(o["quality"] == "conflict" for o in observations)
-        )
+        original = documented_value(observations)
+        documented = original is not None
         answered = key in answers
-        if documented or answered:
-            original = candidates[0] if documented else None
+        if key in requested and not documented and not answered:
+            estimate_keys.append(key)
+            questions.append(dict(**f, group_label=LABELS[f["group"]], observations=observations,
+                                  answer=None, estimate=True))
+        elif documented or answered:
             value = normalize(f, answers[key]) if answered else original
             resolved[key] = value
             known.append(
@@ -441,6 +465,7 @@ def form(extraction, answers):
         resolved=resolved,
         questions=questions,
         known=known,
-        remaining=len(questions),
+        remaining=len(questions)-len(estimate_keys),
+        estimate_keys=estimate_keys,
         version=VERSION,
     )

@@ -139,7 +139,7 @@ def test_http_flow_produces_native_pdf(tmp_path, monkeypatch):
         observations = [
             dict(field=k, value=str(answers[k]), quality="complete", locator="Syntetický vstup")
             for k in answers
-            if k != "purpose.date"
+            if k not in ("purpose.date","heating.efficiency")
         ]
 
         def substitute(job, prompt, schema, images, sources):
@@ -149,6 +149,8 @@ def test_http_flow_produces_native_pdf(tmp_path, monkeypatch):
                     technical_notes="Řízené integrační předání syntetických hodnot.",
                     legible=True,
                 )
+            if "estimates" in schema.get("properties", {}):
+                return {"estimates":[dict(key="heating.efficiency", value="91", reason="Zkušební předpoklad pro plynový kotel.")]}
             snap = records.read(records.directory(doc.id) / "submission.json")
             bindings = []
             for key in snap["resolved"]:
@@ -176,7 +178,7 @@ def test_http_flow_produces_native_pdf(tmp_path, monkeypatch):
         r = c.post(base + "/analyze", json={"revision": doc.revision})
         r.raise_for_status()
         s = wait(c, base, "questions")
-        assert s["remaining"] == 1
+        assert s["remaining"] == 2
         early_url = base + "/manual?from_extraction=true"
         early = c.get(early_url).json()
         assert early["from_extraction"] and early["draft"]["values"]["reference_area.area"] == 90
@@ -195,22 +197,35 @@ def test_http_flow_produces_native_pdf(tmp_path, monkeypatch):
             },
         )
         assert bad.status_code == 422
-        assert c.get(base).json()["remaining"] == 1
+        assert c.get(base).json()["remaining"] == 2
         original = c.get(f"/api/projects/{doc.id}/assets/{ref['id']}")
         assert original.is_success and original.headers["content-disposition"].startswith("inline")
+        # A specialist can reconsider an earlier answer, but never delegate a documented value.
+        bad_estimate = c.post(base + "/answers", json={"revision":doc.revision, "token":token,
+            "values":{}, "estimates":{"reference_area.area":True}})
+        assert bad_estimate.status_code == 422
+        entered = c.post(base + "/answers", json={"revision":doc.revision, "token":token,
+            "values":{"heating.efficiency":87}})
+        entered.raise_for_status()
+        token = entered.json()["form"]["token"]
+        assert entered.json()["remaining"] == 1
         r = c.post(
             base + "/answers",
-            json={"revision": doc.revision, "token": token, "values": {"purpose.date": "2026-10-28"}},
+            json={"revision": doc.revision, "token": token, "values": {"purpose.date": "2026-10-28"}, "estimates":{"heating.efficiency":True}},
         )
         r.raise_for_status()
         s = r.json()
         assert s["remaining"] == 0
-        assert not s["form"]["questions"]
+        assert s["form"]["estimate_keys"] == ["heating.efficiency"]
         assert any(k["key"] == "purpose.date" and k["value"] == "2026-10-28" for k in s["form"]["known"])
         assert c.post(base + "/prepare", json={"revision": doc.revision, "token": token}).status_code == 409
         r = c.post(base + "/prepare", json={"revision": doc.revision, "token": s["form"]["token"]})
         r.raise_for_status()
         s = wait(c, base, "ready")
+        assert s["estimates"]["heating.efficiency"]["value"] == 91
+        sealed = records.read(records.directory(doc.id) / "sealed.json")
+        assert "heating.efficiency" not in sealed["answers"]
+        assert sealed["resolved"]["heating.efficiency"] == 91
         # A specialist can take over the detailed pipeline without another mapping call.
         editor = c.get(base + "/manual").json()
         assert not editor["from_extraction"]

@@ -166,6 +166,11 @@ def worker(job):
                 raise ValueError("Uzavřené vstupy nejsou aktuální.")
             from . import facades
 
+            if job["kind"] == "studio-prepare" and snap.get("estimate_keys") and not snap.get("estimates"):
+                from . import estimates
+                progress(job, "Dopočítávám označené údaje z podkladů a kontroluji navazující otázky.")
+                snap = estimates.complete(doc, snap, job, transform)
+                records.write(folder / "submission.json", snap)
             if job["kind"] == "studio-facades-calc":
                 result = facades.run_job(doc, snap, job, progress)
             elif job["kind"] == "studio-prepare" and facades.supported(snap["resolved"]):

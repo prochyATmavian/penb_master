@@ -23,7 +23,7 @@ from backend.penb_assessment_models import Photovoltaic
 from pydantic import Field
 
 from . import comparison as cp
-from . import records, room_areas, parts
+from . import branches, records, room_areas, parts
 
 METHOD = "PENB master 2.0"
 # Capture the version actually loaded by this server process.
@@ -70,6 +70,8 @@ def calculation_options(schedule, assumptions, supplied):
         pv_azimuth_deg=180.0,
         pv_performance_ratio=0.82,
     )
+    if "pipe_loss_operation" in supplied:
+        options["pipe_loss_operation"] = supplied["pipe_loss_operation"]
     options["pv_kwp"] = supplied.get("proposed_pv_kwp", 0.0)
     options["recovery"] = 0.75 if supplied.get("proposed_recovery") else 0.0
     for key in ("net_floor_area_m2", "air_volume_m3", "illuminance_basis", "daylight_percent"):
@@ -351,6 +353,8 @@ def prepare_case(values, schedule, perimeter, *, assumptions=None, options=None,
         raise ValueError("Souhrnný režim vyžaduje dokončený obytný dům v rozsahu posouzení.")
     a = assumptions or cp.ASSUMPTIONS
     opts = dict(options or calculation_options(schedule, a, {}))
+    if not manual:
+        opts.update(branches.installed_pv(values))
     opts.setdefault("illuminance_basis", cp.legacy_illuminance_basis(values))
     opts.setdefault("air_volume_basis", "documented" if "air_volume_m3" in opts else "area_times_height")
     opts.setdefault("floor_area_basis", "documented" if "net_floor_area_m2" in opts else "lit_area")
@@ -531,6 +535,16 @@ def prepare(snapshot, job, call, revision):
         "Uveď pouze navrženou FVE v kWp. Součty oken dle světových stran tvoří plnohodnotné výměry. "
         "Stěny musí být čisté po odečtu otvorů; při nejasnosti, více zónách, nejednotných optických vlastnostech nebo odlišném profilu než Obyt1 uveď problém v issues."
     )
+    signature = penb.digest(snapshot)
+    typed = branches.manual_values(values)
+    # The schedule validator also checks that numbers were present in the submitted text.
+    if typed:
+        values = dict(values)
+        for key, name, unit in (("heating_generation_pct", "heating.equipment", "%"),
+                                 ("storage_l", "dhw.details", "l"), ("hot_water_c", "dhw.details", "°C")):
+            if key in typed:
+                values[name] = str(values.get(name, "")) + f"\n{key} = {typed[key]} {unit}"
+        snapshot = dict(snapshot, resolved=values)
     extra_keys = sorted({k for keys in EXTRA_FIELDS.values() for k in keys})
     mapped = cp.prepare(
         snapshot,
@@ -543,7 +557,10 @@ def prepare(snapshot, job, call, revision):
     )
     schedule = cp.Schedule.model_validate(mapped.model_dump(exclude={"supplement"}))
     assumptions = dict(cp.ASSUMPTIONS)
+    if "heating_generation_pct" in typed and schedule.heating_generation_pct != typed["heating_generation_pct"]:
+        raise ValueError("Účinnost kotle neodpovídá odpovědi v dotazníku.")
     supplied = mapped.supplement.model_dump(exclude_none=True)
+    supplied.update({k: typed[k] for k in ("storage_l", "hot_water_c", "pipe_loss_operation") if k in typed})
     for k, value in supplied.items():
         if k not in EXTRA_FIELDS:
             continue
@@ -557,10 +574,11 @@ def prepare(snapshot, job, call, revision):
     if assumptions["hot_water_c"] <= assumptions["cold_water_c"]:
         raise ValueError("Špatné pořadí teplot teplé a studené vody.")
     options = calculation_options(schedule, assumptions, supplied)
+    options.update(branches.installed_pv(values))
     apply_room_schedules(snapshot, supplied, assumptions, options)
     return dict(
         method=METHOD,
-        snapshot_sha256=penb.digest(snapshot),
+        snapshot_sha256=signature,
         revision=revision,
         schedule=schedule.model_dump(),
         perimeter_m=supplied.get("perimeter_m") or cp.perimeter_from_answers(values),
@@ -604,6 +622,7 @@ def run_job(doc, snapshot, job, progress):
         supplied = params["explicit_supplement"]
         params["assumptions"] = dict(params["assumptions"], clear_height_m=supplied.get("clear_height_m", cp.ASSUMPTIONS["clear_height_m"]))
         params["options"] = calculation_options(cp.Schedule.model_validate(params["schedule"]), params["assumptions"], supplied)
+        params["options"].update(branches.installed_pv(snapshot["resolved"]))
         apply_room_schedules(reviewed, dict(supplied, heated_storeys=reviewed["heated_storeys"]),
                              params["assumptions"], params["options"])
     return render_job(doc, snapshot, params, job, progress)
@@ -634,6 +653,7 @@ def render_job(doc, snapshot, params, job, progress, *, manual=False):
         dict(
             params,
             resolved=snapshot["resolved"],
+            estimates=snapshot.get("estimates", {}),
             source_inventory_sha256=snapshot["source_sha"],
             documents=[
                 {"filename": item["filename"], "sha256": item["sha256"]}

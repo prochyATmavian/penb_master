@@ -11,7 +11,7 @@ import { IntakeForm, IntakePanel, VoiceInput } from "./intake.js?v=8";
 import { DemoProject, ProjectHome, ProjectModeSwitch, loadDemo } from "./demo.js?v=20";
 import { ResultOverview } from "./results.js?v=1";
 import { Specialist } from "./specialist.js?v=16";
-import { QuestionRow, questionGroup } from "./questions.js?v=1";
+import { QuestionRow, questionGroup, questionText } from "./questions.js?v=2";
 import { Catalogue, loadPresets } from "./catalogue.js?v=3";
 
 const privacyVersion = "2026-12-14.3";
@@ -111,7 +111,7 @@ createApp({
     guest:false, dashboard:false, viewer:null, viewerFile:null, reportCount:0,
     doc: null, demo: null, demoStart: 1, demoStep: 1,
     phase: "upload",
-    remaining: null,
+    remaining: null, estimates: {},
     workingAvailable: false,
     job: null,
     aiOutput: null,
@@ -304,8 +304,12 @@ createApp({
       const heat=[...this.form.known,...this.form.questions].find(q=>q.key==="heating.kind");
       return heat?this.value(heat):"";
     },
+    estimateRows() {
+      if(!this.doc || this.editor || ![3,4].includes(this.stage.number) || this.running)return [];
+      return Object.entries(this.estimates||{}).map(([key,row])=>({...row, key,label:questionText({key,label:row.label}).label}));
+    },
     emptyQuestions() {
-      return this.form?.questions.filter((q) => String(this.value(q)).trim() === "").length ?? 0;
+      return this.form?.questions.filter((q) => !q.estimate && String(this.value(q)).trim() === "").length ?? 0;
     },
     pending() {
       return (this.form && [...this.form.questions, ...this.form.known].some((q) => this.dirty(q))) || false;
@@ -545,6 +549,7 @@ createApp({
       this.job=current?data.job:null;
       this.form=n===2?data.form:null;
       this.remaining=this.form?data.remaining:null;
+      this.estimates=data.estimates||{};
       this.mapContext=this.form?data.map:null;
       this.workingAvailable=!!this.form && data.working_available;
       this.aiOutput=n===4?data.output:null;
@@ -773,7 +778,7 @@ createApp({
       return n + (n === 1 ? " soubor" : n >= 2 && n <= 4 ? " soubory" : " souborů");
     },
     nextQuestion() {
-      const missing = this.form.questions.find(q => !String(this.value(q)).trim());
+      const missing = this.form.questions.find(q => !q.estimate && !String(this.value(q)).trim());
       const field = missing && document.getElementById(missing.key);
       if (!field) return;
       field.closest(".qgroup").open = true;
@@ -877,6 +882,7 @@ createApp({
         this.aiOutput = d.output;
         this.manualSaved = !!d.manual_saved;
         this.remaining = d.remaining;
+        this.estimates = d.estimates || {};
         this.form = d.form || null;
         this.mapContext = d.map || null;
         this.workingAvailable = !!d.working_available;
@@ -1096,11 +1102,29 @@ createApp({
       return this.drafts[q.key] ?? q.answer ?? "";
     },
     dirty(q) {
-      return String(this.value(q)) !== String(q.answer ?? "");
+      return !q.estimate && String(this.value(q)) !== String(q.answer ?? "");
     },
     sourceLink(o) {
       if(this.viewer)return windowLink(this.viewer.base+"/files/"+encodeURIComponent(o.asset_id)+"?page="+(o.page||1));
       return this.asset({ id: o.asset_id }) + "#page=" + o.page;
+    },
+    async setEstimate(q, enabled) {
+      if(this.viewer||this.busy)return;
+      await this.work(async()=>{
+        const s=await api(this.path("answers"),{revision:this.doc.revision,token:this.form.token,
+          values:{},estimates:{[q.key]:enabled}});
+        this.applyAnswers(s);
+      });
+    },
+    applyAnswers(state,submitted={}) {
+      this.form = state.form;
+      this.mapContext = state.map;
+      this.remaining = state.remaining;
+      this.workingAvailable = !!state.working_available;
+      const active = new Set([...state.form.questions,...state.form.known].map(q=>q.key));
+      for(const key of Object.keys(this.drafts)){
+        if(!active.has(key) || this.drafts[key]===submitted[key])delete this.drafts[key];
+      }
     },
     async persistAnswers(only) {
       if(this.viewer)return;
@@ -1114,23 +1138,16 @@ createApp({
         token: this.form.token,
         values: Object.fromEntries(Object.entries(submitted).map(([k,v])=>{
           const row=this.form.questions.find(q=>q.key===k);
-          return [k,row?.kind==="text" && k!=="identity.address" && row.basis && v && !String(v).includes(row.basis) ? row.basis+"\nDoplnění specialisty: "+v : v];
+          return [k,row?.kind==="text" && !row.variants?.length && k!=="identity.address" && row.basis && v && !String(v).includes(row.basis) ? row.basis+"\nDoplnění specialisty: "+v : v];
         })),
       });
-      this.form = state.form;
-      this.mapContext = state.map;
-      this.remaining = state.remaining;
-      this.workingAvailable = !!state.working_available;
-      const active = new Set([...state.form.questions, ...state.form.known].map((row) => row.key));
-      for (const key of Object.keys(this.drafts)) {
-        if (!active.has(key) || this.drafts[key] === submitted[key]) delete this.drafts[key];
-      }
+      this.applyAnswers(state,submitted);
     },
     async undoAnswer() {
       if(this.viewer)return;
       await this.work(async () => {
         const s = await api(this.path("undo-answer"), {revision:this.doc.revision, token:this.form.token});
-        this.form=s.form; this.mapContext=s.map; this.remaining=s.remaining; this.workingAvailable=!!s.working_available;
+        this.applyAnswers(s);
       });
     },
     async saveAnswer(q) {

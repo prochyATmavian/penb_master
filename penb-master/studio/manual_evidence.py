@@ -3,7 +3,7 @@
 import re
 import unicodedata
 
-from . import comparison, contract, facades, room_areas
+from . import branches, comparison, contract, facades, room_areas
 from .engine import penb
 
 
@@ -146,4 +146,5 @@ def seed(extraction, resolved):
         rows = unanimous(schedules)
         if rows:
             elements[kind] = [dict(kind=kind, **row) for row in rows]
+    values.update(branches.manual_values(resolved))
     return values, elements

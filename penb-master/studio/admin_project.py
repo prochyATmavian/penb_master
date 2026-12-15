@@ -203,6 +203,8 @@ def workflow(uid, pid):
                     data.pop("form", None)
         if data.get("form"):
             data["form"].pop("token", None)
+            # Hypothetical branches contain only public questions, never previously hidden answers.
+            data["form"]["branches"] = [f for f in server.contract.FIELDS if f["when"]]
         data["job"] = _display_job(data.get("job"))
         _display_output(data.get("output"), project["phase"] == "result")
         data["archived"] = project["archived"]

@@ -477,13 +477,15 @@ def new_form(resolved, params=None, *, extraction=None):
                 for el in elements + [dict(kind="door")]
                 for row in surfaces.get(el["kind"], [el] if el["kind"] != "door" else [])
             ]
+    from . import branches
+    values.update(branches.manual_values(resolved))
     notes = [
         field(k, contract.INDEX[k]["label"], optional=True)
         for k in resolved
         if k in contract.INDEX
         and k
         not in keys
-        | FIXED.keys()
+        | FIXED.keys() | branches.TARGETS.keys()
         | {"heating.kind", "cooling.present", "ventilation.kind", "renewables.pv"}
     ]
     if notes:
@@ -851,7 +853,7 @@ def compile_native(doc, ctx, draft, *, inspect=False):
     }
     data = normalize(ctx["groups"], dict(values=raw))
     values = add_native_systems(ctx, data, tree, cached)
-    form = contract.form({}, values)
+    form = contract.form({}, values, legacy_editor=True)
     if form["remaining"] or set(values) != set(form["resolved"]):
         raise ValueError(
             "Změna rozsahu vyžaduje jiné vstupy. Zkontrolujte účel a technické systémy v dotazníku."
@@ -869,6 +871,9 @@ def compile_native(doc, ctx, draft, *, inspect=False):
     if tree["pipeline"] != ctx["initial"]["tree"]["pipeline"]:
         changed_groups.add("purpose")
     snap["answers"].update(changes)
+    for key in changes:
+        snap.get("estimates", {}).pop(key, None)
+        snap.get("answer_sources", {}).pop(key, None)
     if changed_groups:
         snap["answers"].update(
             {k: v for k, v in values.items() if k.split(".")[0] in changed_groups}

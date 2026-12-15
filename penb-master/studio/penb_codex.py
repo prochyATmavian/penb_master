@@ -135,7 +135,7 @@ def run_task(exe, task, cancelled, *, loopback_port=None):
                   "features.multi_agent_v2": False, "features.js_repl": False, "features.apps": False,
                   "shell_environment_policy.inherit": "none", "model_reasoning_effort": REASONING_EFFORT}
         prefix = "mcp_servers.penb_reader."
-        if task["kind"] == "studio-analysis" or "inputs_json" in task["schema"].get("properties", {}):
+        if task["kind"] == "studio-analysis" or {"inputs_json", "estimates"}.intersection(task["schema"].get("properties", {})):
             config.update({prefix + "command": sys.executable, prefix + "args": [str(Path(__file__).resolve()), "--read", *([str(loopback_port)] if loopback_port else [])],
                            prefix + "env_vars": ["PENB_TASK", "PENB_READ"], prefix + "required": True,
                            prefix + "enabled_tools": list(TOOLS)})

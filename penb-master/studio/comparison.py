@@ -118,6 +118,10 @@ def supported(values, *, heat_sources=("district",), manual=False):
         "renewables.other": "no",
         "purpose.scope": "whole_building",
     }
+    if not manual and heat_sources == SIMPLE_HEAT:
+        from .branches import installed_pv
+        if installed_pv(values):
+            expected["renewables.pv"] = "yes"
     if manual:
         heat_sources={tzb.heating_kind(k) for k in tzb.SOURCES}
         for key,allowed in (("cooling.present",("yes","no")),("renewables.pv",("yes","no")),("ventilation.kind",tzb.VENT)):
@@ -335,6 +339,9 @@ def build_case(values, schedule, perimeter, *, assumptions=None, group_facades=F
     options = options or {}
     validate(values, schedule, heat_sources=SIMPLE_HEAT if group_facades else ("district",),
              actual_dhw_losses=options.get("actual_dhw_losses"), manual=manual)
+    if group_facades and not manual:
+        from .branches import installed_pv
+        options = dict(options, **installed_pv(values))
     a = assumptions or ASSUMPTIONS
     source_hash = hashlib.sha256(
         json.dumps(

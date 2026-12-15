@@ -18,7 +18,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from . import ai_quota, owner_codex, intake, agent, comparison, contract, evidence, facades, manual, manual_evidence, mapping, records, room_areas, parts
 from .engine import DATA, ENGINE, ROOT, native, penb, penb_pipeline, source_data, store
 from .catalogue import catalogue
-from . import addressing, admin_activity, detailed as expert, penb_codex, project_lifecycle, review
+from . import addressing, admin_activity, detailed as expert, penb_codex, project_lifecycle, review, variants
 
 ACTIVE = {"running", "queued"}
 ANALYSIS = "studio-analysis"
@@ -485,7 +485,11 @@ def add_interview(out, doc, extraction):
         current_query = review.find_address(doc, extraction.get("raw_facts", extraction["facts"]), saved_answers)
         if current_query.text != out["map"].get("query"):
             out["map"] = dict(message="Adresa se změnila. Ověřte novou adresu a okolí domu.", status="changed")
+    for q in form["known"]:
+        if q["original"] is None:
+            variants.add_choices(q, extraction)
     for q in form["questions"]:
+        variants.add_choices(q, extraction)
         q["gap"] = extraction.get("gaps", {}).get(q["key"]) if q["kind"]=="text" else None
         q["basis"] = extraction.get("supplements", {}).get(q["key"])
         if q["key"] == addressing.KEY:
@@ -494,9 +498,9 @@ def add_interview(out, doc, extraction):
             q["observations"] = extraction.get("raw_facts", extraction["facts"]).get(addressing.KEY, [])
     out["remaining"] = form["remaining"]
     out["working_available"] = (
-        stage == "prepare_failed" and not form["remaining"] and comparison.supported(form["resolved"])
+        stage == "prepare_failed" and not form["remaining"] and not form["estimate_keys"] and comparison.supported(form["resolved"])
     )
-    out["form"] = {k: form[k] for k in ("known", "questions", "version")}
+    out["form"] = {k: form[k] for k in ("known", "questions", "version", "estimate_keys")}
 
 
 @app.get("/studio/projects/{pid}")
@@ -548,6 +552,9 @@ def state(pid: str, request: Request = None):
         out["form"]["token"] = form_token(doc)
         undo = records.read(records.directory(pid) / "answers-undo.json", {})
         out["form"]["can_undo"] = undo.get("after") == out["form"]["token"]
+    if stage in ("ready", "working_ready", "calculate_failed", "working_calculate_failed", "result"):
+        submission = records.read(records.directory(pid) / "submission.json", {})
+        out["estimates"] = submission.get("estimates", {})
     if stage == "result":
         out["output"] = results(doc, job)
     if stage in ("ready", "working_ready", "calculate_failed", "working_calculate_failed", "result"):
@@ -887,7 +894,7 @@ def prepare_input(pid, body, kind, request=None):
     ex, answers, form = mapping.project_form(doc)
     if form["remaining"]:
         raise ValueError(f"K odevzdání zbývá vyplnit {form['remaining']} odpovědí.")
-    if kind == WORK_MAP and not comparison.supported(form["resolved"]):
+    if kind == WORK_MAP and (form["estimate_keys"] or not comparison.supported(form["resolved"])):
         raise ValueError("Tento způsob srovnání vyžaduje obytný dům vytápěný ze SZTE.")
     active = set(form["resolved"])
     operands = {k:v for k,v in ex.items() if k != "raw_facts"}
@@ -895,6 +902,11 @@ def prepare_input(pid, body, kind, request=None):
     snapshot = dict(
         **operands, resolved=form["resolved"], answers={k: v for k, v in answers.items() if k in active}
     )
+    chosen = variants.selected_sources(ex, snapshot["answers"])
+    if chosen:
+        snapshot["answer_sources"] = chosen
+    if form["estimate_keys"]:
+        snapshot["estimate_keys"] = form["estimate_keys"]
     records.write(records.directory(pid) / "submission.json", snapshot)
     return start_agent(doc, kind, request)
 
@@ -1030,10 +1042,11 @@ class Answer(Revision):
 
 class Answers(Revision):
     values: dict[str, str | float | int]
+    estimates: dict[str, bool] = Field(default_factory=dict)
     token: str
 
 
-def save_answers(pid, revision, token, values):
+def save_answers(pid, revision, token, values, estimates=None):
     require_phase(pid, "questions", "prepare_failed")
     doc = current(pid, revision)
     if form_token(doc) != token:
@@ -1041,6 +1054,11 @@ def save_answers(pid, revision, token, values):
     _, answers, form = mapping.project_form(doc)
     previous = answers.copy()
     active = {q["key"] for q in form["questions"] + form["known"]}
+    estimates = estimates or {}
+    pending = {q["key"] for q in form["questions"]}
+    pending.update(q["key"] for q in form["known"] if q["original"] is None)
+    if not estimates.keys() <= pending or estimates.keys() & values.keys():
+        raise ValueError("Odhad lze vybrat jen u aktivní otázky bez jednoznačně doložené hodnoty.")
     if not values.keys() <= active:
         raise ValueError("Pole není součástí aktuální větve dotazníku.")
     # Evaluate gates in catalogue order. Disabled child answers cannot enter the submitted snapshot.
@@ -1052,6 +1070,17 @@ def save_answers(pid, revision, token, values):
             answers.pop(key, None)
         else:
             answers[key] = contract.normalize(field, values[key])
+    requested = set(answers.get(contract.ESTIMATES, ())) - values.keys()
+    for key, enabled in estimates.items():
+        if enabled:
+            answers.pop(key, None)
+            requested.add(key)
+        else:
+            requested.discard(key)
+    if requested:
+        answers[contract.ESTIMATES] = sorted(requested)
+    else:
+        answers.pop(contract.ESTIMATES, None)
     if answers != previous:
         folder = records.directory(pid)
         after = form_token(doc, answers)
@@ -1080,7 +1109,7 @@ def answer(pid: str, body: Answer):
 
 @app.post("/studio/projects/{pid}/answers")
 def answers(pid: str, body: Answers):
-    return save_answers(pid, body.revision, body.token, body.values)
+    return save_answers(pid, body.revision, body.token, body.values, body.estimates)
 
 
 @app.get("/api/projects/{pid}/assets/{asset_id}")

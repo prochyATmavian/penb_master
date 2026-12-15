@@ -159,3 +159,36 @@ assert.equal(refs[0].entries.length,2);
 assert(!refs[0].related);
 assert(citedPages({key:"geometry.volume"},{questions:[plans],known:[]},doc)[0].related);
 assert.deepEqual(citedPages({key:"dhw.kind"},{questions:[plans],known:[]},doc),[]);
+
+// No generated prose can replace the stable primary question, including new branches.
+for(const q of form.questions){
+  const copy=questionText({...q,gap:"Odborný rozbor nesmí nahradit otázku."});
+  assert(copy.label.endsWith("?") && !copy.label.includes("rozbor nesmí"),q.key);
+  if(q.when)assert(copy.hint,q.key);
+}
+const previewPv=preview(questions["renewables.pv"],"admin");
+previewPv.form={branches:form.questions.filter(q=>q.when),questions:[questions["renewables.pv"]],known:[]};
+previewPv.select("yes");
+assert(previewPv.previewChildren.some(q=>q.key==="renewables.battery"));
+assert(!previewPv.previewChildren.some(q=>q.key==="renewables.battery_kwh"));
+previewPv.toggleEstimate({target:{checked:true}});
+assert.equal(previewPv.previewChildren.length,0);
+assert.deepEqual(previewPv.events,[]);
+const {answerVariants}=await import("../frontend/questions.js");
+const aq={...questions["heating.kind"],variants:[
+  {value:"gas",refs:[{asset_id:"pdf",page:1,value:"gas"},{asset_id:"doc",page:1,value:"gas"}]},
+  {value:"solid",refs:[{asset_id:"pdf",page:2,value:"solid"}]},
+]};
+const av=answerVariants(aq,doc);
+assert.equal(av[0].label,"Plynový kotel");
+assert.deepEqual(av[0].pages.map(p=>p.page),[1,1]);
+assert.equal(av[1].pages[0].page,2);
+assert.equal(av[1].pages[0].entries[0].raw,"solid");
+const arow=preview(aq,"admin");
+arow.takeVariant(av[0]);
+assert.equal(arow.shown,"gas");
+assert.deepEqual(arow.events,[]);
+arow.known=true;
+assert.equal(arow.variants.length,0);
+arow.editing=true;
+assert.equal(arow.variants.length,2);

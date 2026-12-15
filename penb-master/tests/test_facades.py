@@ -220,3 +220,21 @@ def test_published_sample_files_agree_with_the_live_run():
         assert len(pdf) == 12
         assert f"Výsledná třída {updated['energy_class']}" in pdf[0].get_text()
         assert "D neznámé" in pdf[10].get_text()
+
+
+def test_interview_installed_pv_charges_battery_without_manual_mode(sample):
+    values, schedule, params, previous = sample
+    with_pv = dict(values, **{
+        "renewables.pv":"yes", "renewables.layout":"single",
+        "renewables.pv_kwp":20, "renewables.inverter_kw":17,
+        "renewables.tilt":30, "renewables.azimuth":180, "renewables.performance_pct":82,
+        "renewables.battery":"yes","renewables.battery_kw":6, "renewables.battery_kwh":12,
+        "renewables.charge_pct":95, "renewables.discharge_pct":94})
+    assert not facades.supported({**with_pv, "renewables.layout":"complex"})
+    result=facades.calculate(with_pv, schedule, params["perimeter_m"], assumptions=params["assumptions"])
+    assert result["energy_class"] in "ABCDEFG"
+    energy=result["electricity_balance_kwh"]
+    assert energy["pv_kwh"] > energy["battery_charge_kwh"] > energy["battery_discharge_kwh"] > 0
+    assert result["options"]["installed_pv_kwp"]==20
+    assert result["options"]["pv_kwp"]==0
+    print("PV scenario",result["energy_class"],{k:round(v,1) for k,v in energy.items()})

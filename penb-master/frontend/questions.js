@@ -41,20 +41,20 @@ const wording = {
   "shading.details": ["Co brání slunci svítit do oken?", "Popište, která okna zakrývá přesah střechy, balkon nebo žaluzie. Připište rozměry a způsob ovládání. Pokud nic nestíní, napište to."],
   "profiles.operation": ["Kdy a kolik lidí budovu obvykle využívá?", "Například čtyři lidé bydlí v domě celý rok a kancelář v přízemí se používá jen ve všední dny."],
   "heating.kind": ["Čím se v domě topí?", "Pokud se běžně používá více zdrojů, vyberte společnou možnost pro více zdrojů."],
-  "heating.equipment": ["Jaké zařízení vytápí které místnosti?", "Opište typ, výkon a účinnost ze štítku. Doplňte, kde jsou radiátory nebo podlahové topení a jak se nastavuje teplota."],
+  "heating.equipment": ["Jaké zařízení vytápí které místnosti?", "Uveďte typ zařízení a výkon ze štítku. Doplňte, kde jsou radiátory nebo podlahové topení a jak se nastavuje teplota."],
   "heating.network": ["Kdo dodává teplo z teplárny?", "Opište dodavatele a dostupné údaje o výrobě tepla. Pokud dům není připojený, napište „bez připojení“."],
   "cooling.present": ["Je v domě napevno instalovaná klimatizace nebo jiné chlazení?", "Počítá se i zařízení jen v jedné místnosti."],
-  "cooling.details": ["Které místnosti se chladí a jakým zařízením?", "Ze štítku opište typ, výkon a účinnost. Připište, jak se chlazení ovládá."],
+  "cooling.details": ["Které místnosti se chladí a jakým zařízením?", "Ze štítku opište typ a chladicí výkon. Připište, jak se chlazení ovládá a na kolik stupňů je nastavené."],
   "ventilation.kind": ["Jak se do místností dostává čerstvý vzduch?", "Vyberte větrání okny, odtah ventilátorem, větrací jednotku s přívodem i odtahem, nebo kombinaci."],
-  "ventilation.details": ["Kde jsou ventilátory nebo větrací jednotky a kdy běží?", "U každého zařízení uveďte místnosti, průtok vzduchu a příkon. Připište, zda jednotka získává teplo z odváděného vzduchu."],
+  "ventilation.details": ["Kde jsou ventilátory nebo větrací jednotky a kdy běží?", "U každého zařízení uveďte obsluhované místnosti, průtok vzduchu v m³/h a dobu provozu."],
   "humidity.present": ["Je v domě zařízení pro zvlhčování nebo odvlhčování vzduchu?"],
   "humidity.details": ["Kde a kdy se upravuje vlhkost vzduchu?", "Uveďte typ zařízení, výkon, místnosti a dobu provozu."],
   "dhw.kind": ["Kde se ohřívá voda pro sprchování a mytí?", "Jeden společný bojler nebo kotel pro celý dům znamená centrální ohřev. Vlastní ohřívače v bytech nebo u umyvadel znamenají místní ohřev."],
-  "dhw.details": ["Čím se voda ohřívá a jak se dostává ke kohoutkům?", "Uveďte typ ohřívače, objem zásobníku, teplotu studené i teplé vody a zda voda potrubím stále obíhá. Připište známé délky potrubí a tepelné ztráty."],
+  "dhw.details": ["Čím se voda ohřívá a jak se dostává ke kohoutkům?", "Uveďte zdroj ohřevu a kudy vedou rozvody. Připište známé délky potrubí, teplotu studené vody a tepelné ztráty."],
   "lighting.details": ["Čím se v jednotlivých místnostech svítí?", "Popište typ světel, vypínače nebo čidla a přístup denního světla. Pokud máte výpočet osvětlení, připište hodnoty a místnosti, ke kterým patří."],
   "renewables.pv": ["Vyrábí dům elektřinu pomocí fotovoltaických panelů?", "Panely, které pouze ohřívají vodu, patří do otázky o dalších zdrojích."],
   "renewables.pv_kwp": ["Jaký je celkový výkon fotovoltaických panelů?", "Sečtěte výkony všech panelů ve wattech a vydělte tisícem."],
-  "renewables.pv_details": ["Kam panely směřují a jak se vyrobená elektřina využívá?", "Uveďte sklon, orientaci, baterii, vlastní spotřebu a případné omezení dodávky do sítě."],
+  "renewables.pv_details": ["Co se děje s přebytky elektřiny?", "Například ohřev vody, přetok do sítě nebo omezení výroby. Při více skupinách panelů doplňte jejich výkony, směry a sklony."],
   "renewables.other": ["Má dům ještě jiný vlastní zdroj energie?", "Například solární ohřev vody nebo zařízení, které současně vyrábí elektřinu a teplo."],
   "renewables.other_details": ["Co tento zdroj vyrábí a kde se energie využívá?", "Připište typ, výkon a parametry ze štítku zařízení."],
   "alternatives.options": ["Zvažoval se pro dům i jiný způsob vytápění nebo výroby energie?", "Uveďte, co se posuzovalo, jak to dopadlo a proč. Například zda je možné instalovat tepelné čerpadlo nebo dům připojit k teplárně."],
@@ -125,6 +125,14 @@ export function citedPages(question, form, doc) {
   return [...sources.values()];
 }
 
+// Group by asserted value, keeping page-specific quotations in the preview.
+export function answerVariants(q,doc){
+  return (q.variants||[]).map(item=>({
+    ...item, label:readable(q,item.value),
+    pages:citedPages({...q,observations:item.refs},{known:[],questions:[]},doc),
+  })).filter(item=>item.pages.length);
+}
+
 const SourceDialog = {
   inject:["portalApi"],
   props:{source:Object,question:Object,base:String,doc:Object,canUse:Boolean},
@@ -193,17 +201,33 @@ const SourceDialog = {
 };
 
 export const QuestionRow = {
+  name:"QuestionRow",
   components:{Pick,VoiceInput,SourceDialog},
   props:{q:Object,form:Object,doc:Object,base:String,known:Boolean,busy:Boolean,dictating:Boolean,
     value:[String,Number],heat:[String,Number]},
-  emits:["update","save","dictate"],
-  data:()=>({source:null,trial:null,expanded:false,editing:false}),
+  emits:["update","save","dictate","estimate"],
+  data:()=>({source:null,trial:null,expanded:false,editing:false,trialEstimate:null}),
   computed:{
     copy(){return questionText(this.q);},
+    automatic(){return this.base ? this.trialEstimate ?? !!this.q.estimate : !!this.q.estimate;},
+    previewChildren(){
+      if(!this.base || this.trial==null || this.automatic)return [];
+      return (this.form.branches||[]).filter(f=>f.when[0]===this.q.key && f.when[1].includes(this.trial)
+        && ![...this.form.questions,...this.form.known].some(q=>q.key===f.key));
+    },
+    parent(){
+      const control=this.q.when?.[0];
+      if(!control)return "";
+      const parent=this.form.known.find(f=>f.key===control);
+      return parent && parent.choices ? parent.choices[parent.value] : "";
+    },
     gap(){return gapText(this.q.gap);},
     pages(){return citedPages(this.q,this.form,this.doc);},
     visiblePages(){return this.expanded?this.pages:this.pages.slice(0,5);},
-    disputed(){return conflict(observations(this.q));},
+    variants(){return this.known && !this.editing ? [] : answerVariants(this.q,this.doc);},
+    mentions(){return answerVariants({...this.q,variants:this.q.mentions},this.doc);},
+    visibleVariants(){return this.expanded ? this.variants : this.variants.slice(0,3);},
+    disputed(){return this.q.disputed ?? conflict(observations(this.q));},
     shown(){return this.base ? this.trial ?? this.value : this.value;},
     entered(){return readable(this.q,this.q.value);},
     changed(){return String(this.shown)!==String(this.q.answer??"");},
@@ -222,6 +246,21 @@ export const QuestionRow = {
     },
   },
   methods:{
+    takeVariant(option){
+      if(this.automatic||this.busy||this.dictating)return;
+      this.edit(option.value);
+      if(!this.base)this.$nextTick(()=>this.$refs.input?.focus({preventScroll:true}));
+    },
+    ownAnswer(){
+      if(this.variants.some(o=>String(o.value)===String(this.shown)))this.edit("");
+      this.$nextTick(()=>this.$refs.input?.focus());
+    },
+    toggleEstimate(event){
+      const on=event.target.checked;
+      if(this.base){this.trialEstimate=on;this.trial=null;return;}
+      event.target.checked=!!this.q.estimate;
+      if(!this.busy && !this.dictating)this.$emit("estimate",on);
+    },
     edit(value){
       if(this.base)this.trial=value;
       else this.$emit("update",value);
@@ -235,6 +274,7 @@ export const QuestionRow = {
     },
     use(value){
       if(this.base)return;
+      if(this.variants.length){this.takeVariant({value});return;}
       const current=this.shown;
       this.edit(this.q.kind==="text" && this.q.key!=="identity.address" && current && current!==value
         ? current+"\n"+value : value);
@@ -243,16 +283,56 @@ export const QuestionRow = {
   },
   template:`
     <section class="qrow interview-row" :class="{'known-row':known}">
-      <label v-if="!known" :for="q.key">{{copy.label}} <small v-if="q.unit">({{q.unit}})</small></label>
+      <small v-if="!known && parent && !['Ano','Ne'].includes(parent)" class="branch-parent">{{parent}}</small>
+      <label v-if="!known" :for="automatic?null:q.key">{{copy.label}} <small v-if="q.unit">({{q.unit}})</small></label>
       <template v-else>
         <strong>{{copy.label}}</strong>
         <p class="known-value">{{entered}} {{q.unit||''}}</p>
       </template>
-      <p v-if="copy.hint && !known" class="qh" :id="q.key+'-hint'">{{copy.hint}}</p>
-      <div v-if="pages.length || q.gap || q.basis" class="question-evidence">
-        <p v-if="disputed && !known" class="evidence-warning">Podklady se neshodují. Ověřte, která varianta platí.</p>
+      <p v-if="copy.hint && !known && !automatic" class="qh" :id="q.key+'-hint'">{{copy.hint}}</p>
+      <div v-if="variants.length || pages.length || q.gap || q.basis" class="question-evidence">
+        <template v-if="variants.length">
+          <p v-if="disputed" class="evidence-warning">Podklady se liší. Který údaj platí pro tento dům?</p>
+          <p v-else class="evidence-title">Co uvádějí podklady</p>
+          <div class="variant-list">
+            <article v-for="option in visibleVariants" :key="String(option.value)" class="answer-variant"
+              :class="{chosen:!automatic && String(shown)===String(option.value)}">
+              <small v-if="option.quality==='partial'">Dílčí údaj</small>
+              <p>{{option.label}} {{q.unit||''}}</p>
+              <div class="source-links">
+                <button v-for="s in option.pages.slice(0,2)" :key="s.key" type="button" class="source-link"
+                  :title="'Otevřít '+s.label" aria-haspopup="dialog" @click="source=s">
+                  <ui-icon name="file"></ui-icon>{{s.label}}
+                </button>
+              </div>
+              <details v-if="option.pages.length>2" class="variant-extra">
+                <summary>Další výskyty ({{option.pages.length-2}})</summary>
+                <div class="source-links"><button v-for="s in option.pages.slice(2)" :key="s.key" type="button"
+                  class="source-link" aria-haspopup="dialog" @click="source=s">{{s.label}}</button></div>
+              </details>
+              <button v-if="!automatic" type="button" class="secondary use-variant"
+                :aria-pressed="String(shown)===String(option.value)" :disabled="busy||dictating"
+                @click="takeVariant(option)">{{String(shown)===String(option.value)?'Vybráno':'Převzít údaj'}}</button>
+            </article>
+          </div>
+          <button v-if="variants.length>3" type="button" class="link" @click="expanded=!expanded">
+            {{expanded?'Skrýt další údaje':'Další údaje z podkladů ('+(variants.length-3)+')'}}
+          </button>
+          <details v-if="mentions.length" class="variant-extra">
+            <summary>Další zmínky o pozemcích ({{mentions.length}})</summary>
+            <p>Mohou se týkat okolních pozemků nebo v nich chybí název katastrálního území.</p>
+            <article v-for="item in mentions" :key="item.value" class="plot-mention">
+              <p>{{item.label}}</p>
+              <div class="source-links">
+                <button v-for="s in item.pages" :key="s.key" type="button" class="source-link"
+                  aria-haspopup="dialog" @click="source=s">{{s.label}}</button>
+              </div>
+            </article>
+          </details>
+        </template>
+        <p v-else-if="disputed && !known" class="evidence-warning">Údaj se nepodařilo jednoznačně ověřit.</p>
         <p v-if="gap && gap!==copy.label" class="question-gap"><strong>Co u tohoto domu ještě chybí</strong> {{gap}}</p>
-        <div v-if="pages.length" class="source-links">
+        <div v-if="!variants.length && pages.length" class="source-links">
           <span>{{pages[0].related?'Související podklady':'Z podkladů'}}</span>
           <button type="button" v-for="s in visiblePages" :key="s.key" class="source-link" aria-haspopup="dialog"
             :title="'Otevřít '+s.label" @click="source=s">
@@ -261,14 +341,18 @@ export const QuestionRow = {
           <button v-if="pages.length>5" type="button" class="link" @click="expanded=!expanded">{{expanded?'Méně':'+ další ('+(pages.length-5)+')'}}</button>
         </div>
         <details v-if="q.basis" class="question-basis">
-          <summary>{{q.kind==='text'?'Co už víme a připojíme k odpovědi':'Co už víme z podkladů'}}</summary><p>{{q.basis}}</p>
+          <summary>{{q.kind==='text'&&!variants.length?'Co už víme a připojíme k odpovědi':'Co už víme z podkladů'}}</summary><p>{{q.basis}}</p>
         </details>
       </div>
       <p v-else-if="!known && q.group!=='purpose' && choiceCount" class="missing-source">V podkladech jsme odpověď nenašli.</p>
-      <button v-if="known && (!base || choiceCount || preset)" type="button" class="link known-edit" :aria-expanded="editing"
+      <button v-if="known && (!base || choiceCount || preset || q.variants?.length)" type="button" class="link known-edit" :aria-expanded="editing"
         @click="editing=!editing">{{editing?'Skrýt možnosti':base?'Prohlédnout možnosti':'Upravit údaj'}}</button>
       <p v-if="known && editing && copy.hint" class="qh" :id="q.key+'-hint'">{{copy.hint}}</p>
-      <form v-if="!known || editing" class="qinput" @submit.prevent="save">
+      <div v-if="variants.length && !automatic" class="own-variant">
+        <button type="button" class="link" :disabled="busy||dictating" @click="ownAnswer">{{choiceCount?'Vybrat jinou odpověď':'Zadat vlastní odpověď'}}</button>
+        <small v-if="!base">Převzatý údaj můžete před uložením upravit.</small>
+      </div>
+      <form v-if="(!known || editing) && !automatic" class="qinput" @submit.prevent="save">
         <select v-if="choiceCount" ref="input" :id="q.key" :aria-label="copy.label" :value="shown"
           :aria-describedby="copy.hint?q.key+'-hint':null" :disabled="busy" @change="select($event.target.value)" required>
           <option value="" disabled>{{choicePrompt}}</option>
@@ -276,17 +360,28 @@ export const QuestionRow = {
         </select>
         <textarea v-else-if="q.kind==='text'" :id="q.key" :aria-label="copy.label" ref="input"
           :aria-describedby="copy.hint?q.key+'-hint':null" :value="shown" rows="2" maxlength="12000"
-          :readonly="!!base" @input="edit($event.target.value)" required></textarea>
+          :readonly="!!base && !variants.length" @input="edit($event.target.value)" required></textarea>
         <input v-else :type="q.kind==='date'?'date':'number'" :id="q.key" ref="input" :aria-label="copy.label"
           :aria-describedby="copy.hint?q.key+'-hint':null" :value="shown" @input="edit($event.target.value)"
-          :readonly="!!base" :step="q.kind==='integer'?'1':'any'" :min="q.min" :max="q.max" required>
+          :readonly="!!base && !variants.length" :step="q.kind==='integer'?'1':'any'" :min="q.min" :max="q.max" required>
         <voice-input v-if="!base && q.kind==='text'" :disabled="busy" :text="shown" :limit="12000"
           @words="edit($event)" @busy="$emit('dictate',$event)"></voice-input>
         <pick v-if="preset" :spec="preset" :disabled="busy" label="Katalog"></pick>
         <button v-if="!base" type="submit" class="secondary" :disabled="busy||dictating||!changed">{{known?'Uložit změnu':'Uložit'}}</button>
         <button v-else-if="trial!=null" type="button" class="link" @click="trial=null">Zrušit ukázku</button>
       </form>
+      <div v-if="!known || (editing && q.original===null)" class="estimate-choice" :class="{automatic}">
+        <label><input type="checkbox" :checked="automatic" :disabled="busy||dictating"
+          :aria-label="'Odhadnout systémem · '+copy.label" @change="toggleEstimate">Odhadnout systémem</label>
+        <span v-if="automatic">{{base && trialEstimate!=null?'Ukázka se neukládá.':'Po pokračování systém doplní i navazující údaje. Výsledek uvidíte ve výpočtu.'}}</span>
+        <span v-else-if="known && !base">Nahradí uloženou odpověď. Změnu můžete vrátit.</span>
+      </div>
+      <div v-if="previewChildren.length" class="branch-trial">
+        <strong>Navazující otázky · ukázka</strong>
+        <question-row v-for="child in previewChildren" :key="child.key" :q="child" :form="form" :doc="doc"
+          :base="base" :heat="heat" value=""></question-row>
+      </div>
       <source-dialog v-if="source" :source="source" :doc="doc" :base="base" :question="q"
-        :can-use="!known && !base" @close="source=null" @use="use"></source-dialog>
+        :can-use="!known && !base && !automatic" @close="source=null" @use="use"></source-dialog>
     </section>`,
 };
