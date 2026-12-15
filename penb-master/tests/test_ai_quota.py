@@ -129,3 +129,24 @@ def test_worker_budget_is_atomic_and_persistent(tmp_path):
         owner_runner.reserve_call(tmp_path, 3)
     with pytest.raises(RuntimeError):
         owner_runner.reserve_call(tmp_path, 0)
+
+
+def test_worker_counts_beyond_100_without_enforcing_a_shared_budget(tmp_path, monkeypatch):
+    from pathlib import Path
+    from threading import Event
+
+    unit = Path(__file__).resolve().parents[1] / "deploy" / "penb-codex@.service"
+    assert "PENB_OWNER_MONTHLY_CALLS=unlimited" in unit.read_text().replace("Environment=", "").split()
+    monkeypatch.setenv("STATE_DIRECTORY", str(tmp_path))
+    monkeypatch.setenv("PENB_OWNER_MONTHLY_CALLS", "unlimited")
+    monkeypatch.setattr(owner_runner.penb_codex, "run_task", lambda exe, task, cancelled, **kw: task)
+    owner_runner.reserve_call(tmp_path, 100)
+    with sqlite3.connect(tmp_path / "usage.sqlite3") as db:
+        db.execute("UPDATE usage SET calls=100")
+    assert owner_runner.execute("test", "page-57", Event()) == "page-57"
+    assert owner_runner.execute("test", "page-58", Event()) == "page-58"
+    with sqlite3.connect(tmp_path / "usage.sqlite3") as db:
+        assert db.execute("SELECT sum(calls) FROM usage").fetchone()[0] == 102
+    monkeypatch.setenv("PENB_OWNER_MONTHLY_CALLS", "0")
+    with pytest.raises(owner_runner.penb_codex.MonthlyLimitReached):
+        owner_runner.execute("test", "blocked", Event())

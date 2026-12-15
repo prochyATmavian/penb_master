@@ -9,7 +9,7 @@ StateDirectoryMode=0700
 WorkingDirectory=/opt/penb/current
 Environment=HOME=/var/lib/penb-codex
 Environment=PATH=/opt/penb/codex-0.177.4:/usr/bin:/bin
-Environment=PENB_OWNER_MONTHLY_CALLS=100 PYTHONDONTWRITEBYTECODE=1
+Environment=PENB_OWNER_MONTHLY_CALLS=unlimited PYTHONDONTWRITEBYTECODE=1
 ExecStart=/usr/bin/python3 -m studio.owner_runner
 StandardInput=socket
 StandardOutput=socket

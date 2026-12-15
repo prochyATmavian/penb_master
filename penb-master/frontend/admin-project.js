@@ -9,7 +9,7 @@ const steps = {
 };
 const statuses = {queued:"Čeká",running:"Probíhá",complete:"Dokončeno",cancelled:"Zastaveno",failed:"Nezdařilo se"};
 const reasons = {
-  monthly_limit:"Společný měsíční limit pro zpracování podkladů je vyčerpaný. Po obnovení kapacity může vlastník rozbor zopakovat se stejnými soubory. Tento pokus se do jeho limitu dokončených PENB nepočítá.",
+  monthly_limit:"Tento pokus přerušil tehdejší společný limit pro zpracování podkladů. Vlastník může zpracování zopakovat se stejnými soubory. Přerušený pokus se do limitu dokončených PENB nepočítá.",
   timeout:"Zpracování překročilo časový limit.",
   failed:"Zpracování se nepodařilo dokončit. Podrobnosti ověřte v záznamech serveru podle času běhu.",
 };

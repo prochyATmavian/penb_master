@@ -12,19 +12,21 @@ from . import penb_codex
 
 
 def reserve_call(state, limit):
+    """Count every attempt, including when there is no shared ceiling."""
     with sqlite3.connect(state / "usage.sqlite3", timeout=15) as db:
         db.execute("""CREATE TABLE IF NOT EXISTS usage(month TEXT PRIMARY KEY, calls INTEGER NOT NULL)""")
         db.execute("BEGIN IMMEDIATE")
         db.execute("INSERT OR IGNORE INTO usage VALUES(strftime('%Y-%m','now'), 0)")
         taken = db.execute("""UPDATE usage SET calls=calls+1
-            WHERE month=strftime('%Y-%m','now') AND calls<?""", (limit,)).rowcount
+            WHERE month=strftime('%Y-%m','now') AND (? IS NULL OR calls<?)""", (limit, limit)).rowcount
         if not taken:
             raise penb_codex.MonthlyLimitReached("Serverový Codex dosáhl měsíčního limitu spuštění.")
 
 
 def execute(exe, task, cancelled, *, port=8788):
     state = Path(os.environ["STATE_DIRECTORY"])
-    limit = int(os.environ["PENB_OWNER_MONTHLY_CALLS"])
+    setting = os.environ["PENB_OWNER_MONTHLY_CALLS"]
+    limit = None if setting == "unlimited" else int(setting)
     with (state / "execution.lock").open("a") as lock:
         while not cancelled.is_set():
             try:

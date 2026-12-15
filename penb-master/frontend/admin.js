@@ -1,4 +1,4 @@
-import { AdminProject } from "./admin-project.js?v=1";
+import { AdminProject } from "./admin-project.js?v=2";
 import { FeedbackBoard } from "./pilot.js?v=11";
 
 const date = new Intl.DateTimeFormat("cs-CZ",{dateStyle:"medium",timeStyle:"short",timeZone:"Europe/Prague"});

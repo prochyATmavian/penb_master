@@ -12,7 +12,7 @@
       { "imports": { "vue": "/engine-ui/vue.js" } }
     </script>
     <link rel="stylesheet" href="/pilot.css?v=24" />
-    <script type="module" src="/main.js?v=59"></script>
+    <script type="module" src="/main.js?v=60"></script>
   </head>
   <body>
     <div id="app" v-cloak>
@@ -218,7 +218,8 @@
               <template v-if="!editor">
               <p v-if="aiQuota && aiQuota.remaining===0 && !aiQuota.included" class="pick-hint" role="status">Tento měsíc jste dokončili tři projekty. Další průkaz můžete dokončit od {{new Date(aiQuota.resets_at).toLocaleDateString('cs-CZ')}}.</p>
               <div v-if="failed && (!cancelled || job?.error || job?.issues?.length || !editable)" class="notice" role="alert">
-                <strong>{{job?.error||'Zpracování bylo zastaveno.'}}</strong>
+                <strong v-if="phase==='analysis_failed' && job?.error==='Kapacita pilotu pro tento měsíc je vyčerpaná.'">Předchozí pokus přerušil limit pilotu. Zvolte „Zopakovat rozbor“. U stejných podkladů využijeme uložené výsledky.</strong>
+                <strong v-else>{{job?.error||'Zpracování bylo zastaveno.'}}</strong>
                 <ul v-if="job?.issues?.length"><li v-for="issue in job.issues">{{issue}}</li></ul>
                 <button v-if="['calculate_failed','working_calculate_failed'].includes(phase)" class="secondary" @click="act('calculate')" :disabled="busy">Opakovat výpočet</button>
               </div>
