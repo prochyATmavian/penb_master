@@ -359,6 +359,27 @@ def admin_projects(uid: int, request: Request):
     return admin_activity.projects(uid)
 
 
+@router.get("/auth/admin/users/{uid}/projects/{pid}")
+def admin_project_view(uid: int, pid: str, request: Request):
+    admin(request)
+    from . import admin_project
+    return admin_project.inspect(uid, pid)
+
+
+@router.get("/auth/admin/users/{uid}/projects/{pid}/files/{asset_id}")
+def admin_project_page(uid: int, pid: str, asset_id: str, request: Request, page: int = 1):
+    admin(request)
+    from . import admin_project
+    return admin_project.page(uid, pid, asset_id, page)
+
+
+@router.get("/auth/admin/users/{uid}/projects/{pid}/penb.pdf")
+def admin_project_result(uid: int, pid: str, request: Request):
+    admin(request)
+    from . import admin_project
+    return admin_project.pdf(uid, pid)
+
+
 @router.get("/auth/admin/users/{uid}/activity")
 def admin_history(uid: int, request: Request, before: int | None = None, logins: bool = False):
     admin(request)

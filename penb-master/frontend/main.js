@@ -4,7 +4,7 @@ import { AnalysisPanel, DocumentPicker, elapsedText } from "./upload.js?v=5";
 import { windowFetch, windowLink, newWindowSession } from "./session.js?v=2";
 import { WelcomeGuide } from "./guide.js?v=22";
 import { ReportIssue, ResultFeedback, recordIssue } from "./pilot.js?v=11";
-import { AdminBoard } from "./admin.js?v=3";
+import { AdminBoard } from "./admin.js?v=4";
 import { createApp, markRaw } from "vue";
 import { IntakeForm, IntakePanel, VoiceInput } from "./intake.js?v=7";
 import { DemoProject, ProjectHome, ProjectModeSwitch, loadDemo } from "./demo.js?v=20";

@@ -648,3 +648,50 @@ dialog.user-settings { width:min(600px,95vw); max-height:90dvh; padding:24px; bo
 @media(max-width:385px) {
   .user-options { position:fixed; top:auto; right:12px; margin-top:6px; }
 }
+
+/* Read-only project inspection in the administration area. */
+.activity-detail li.admin-project-row { grid-template-columns: minmax(0,1.3fr) minmax(0,1fr) auto; }
+.admin-project-row button { padding:6px 0; justify-self:start; }
+dialog.admin-inspect { width:min(840px,95vw); max-height:90dvh; padding:0; border-radius:14px; font-size:.91rem; }
+.admin-inspect[open] { display:flex; flex-direction:column; height:min(660px,90dvh); }
+.admin-inspect .dialog-head { padding:22px 26px 8px; flex-wrap:wrap; gap:12px 20px; }
+.admin-inspect .dialog-head>div { flex:1 1 270px; min-width:0; overflow-wrap:anywhere; }
+.admin-inspect .dialog-head h2 { margin:4px 0; }
+.admin-inspect .dialog-head p { color:var(--text); font-size:.88rem; }
+.admin-inspect .library-tabs { flex-shrink:0; margin:0; padding:0 26px; border-bottom:1px solid var(--line); overflow-x:auto; }
+.admin-inspect .library-tabs button { white-space:nowrap; }
+.inspect-body { overflow:auto; overscroll-behavior:contain; padding:20px 26px 28px; overflow-wrap:anywhere; }
+.inspect-job+article,.inspect-file+.inspect-file,.inspect-body details+details { border-top:1px solid var(--line); }
+.inspect-job { padding:18px 0; }
+.inspect-job:first-child { padding-top:2px; }
+.inspect-job>div,.inspect-file,.inspect-pages { display:flex; gap:10px 24px; align-items:center; justify-content:space-between; flex-wrap:wrap; }
+.inspect-job>div { margin-bottom:4px; }
+.inspect-job strong { font-weight:580; color:var(--deep); }
+.inspect-job .failed { color:#a13b17; }
+.inspect-progress { margin:14px 0; color:var(--text); font-variant-numeric:tabular-nums; }
+.inspect-progress progress { accent-color:var(--blue); flex:1; min-width:80px; height:12px; }
+.inspect-warning { background:#fff5e7; color:#783610; padding:12px 16px; border-radius:7px; margin:12px 0 0; }
+.inspect-file { padding:12px 0; }
+.inspect-file .link { margin-left:auto; }
+.inspect-pages { position:sticky; top:-20px; padding:12px 0; margin:-8px 0 8px; background:white; gap:12px; }
+.inspect-pages button:first-child { margin-right:auto; }
+.inspect-pages input { width:68px; min-height:34px; padding:4px 6px; }
+.inspect-body img { display:block; width:100%; margin-top:12px; border:1px solid var(--line); }
+.inspect-body summary { padding:14px 0; font-weight:600; color:var(--deep); }
+.inspect-body dl { margin:0 0 20px; }
+.inspect-body dl>div { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr); gap:18px; padding:9px 10px; }
+.inspect-body dl>div:nth-child(odd) { background:#f4f7fc; }
+.inspect-body dt { color:var(--text); }
+.inspect-body dd,.inspect-text { margin:0; white-space:pre-wrap; }
+.inspect-text { margin-top:12px; }
+@media (max-width:640px) {
+  .activity-detail li.admin-project-row,.inspect-body dl>div { grid-template-columns:minmax(0,1fr); gap:3px; }
+  .admin-inspect .dialog-head { padding:15px 16px 8px; gap:8px; justify-content:space-between; }
+  .admin-inspect .dialog-head>div { flex-basis:100%; max-height:19dvh; overflow:auto; }
+  .admin-inspect .library-tabs { padding-inline:16px; gap:14px; }
+  .admin-inspect .library-tabs button { font-size:.83rem; }
+  .inspect-body { padding:16px; }
+  .inspect-pages { top:-16px; }
+  .inspect-pages button:first-child { width:100%; text-align:left; }
+  .inspect-body dt { font-size:.82rem; }
+}

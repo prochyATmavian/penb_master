@@ -1,3 +1,4 @@
+import { AdminProject } from "./admin-project.js?v=1";
 import { FeedbackBoard } from "./pilot.js?v=11";
 
 const date = new Intl.DateTimeFormat("cs-CZ",{dateStyle:"medium",timeStyle:"short",timeZone:"Europe/Prague"});
@@ -105,11 +106,11 @@ export const UserHistory = {
 };
 
 export const AdminBoard = {
-  components:{FeedbackBoard,UserHistory},
+  components:{FeedbackBoard,UserHistory,AdminProject},
   inject:["portalApi"],
   props:{section:String, unread:Number},
   emits:["home","changed","section"],
-  data:()=>({users:[], since:"", search:"", filter:"", selected:null, projects:[], author:null,
+  data:()=>({users:[], since:"", search:"", filter:"", selected:null, preview:null, projects:[], author:null,
     loading:false, loadingDetail:false, error:"", detailError:"", request:0, reportBusy:false}),
   computed:{
     visible(){
@@ -190,6 +191,8 @@ export const AdminBoard = {
         <button :aria-pressed="section==='uzivatele'" @click="accounts()">Uživatelé</button>
         <button :aria-pressed="section==='hlaseni'" @click="reports()">Zpětná vazba <span v-if="unread" title="Nová hlášení">{{unread}}</span></button>
       </nav>
+      <admin-project v-if="preview" v-bind="preview" :phase-label="projectPhase"
+        @close="preview=null" @updated="Object.assign(preview.project,$event)"></admin-project>
       <template v-if="section==='uzivatele'">
         <p v-if="since" class="activity-caption">Úspěšná přihlášení počítáme od {{when(since)}}. Projekty zahrnují i archiv.</p>
         <div class="account-filters">
@@ -226,9 +229,11 @@ export const AdminBoard = {
               <p v-else-if="loadingDetail" role="status">Načítám projekty…</p>
               <p v-else-if="!projects.length">Uživatel zatím nemá žádné projekty.</p>
               <ul v-else>
-                <li v-for="(project,i) in projects" :key="i">
+                <li class="admin-project-row" v-for="project in projects" :key="project.id">
                   <strong>{{project.name}} <small v-if="project.archived">Archiv</small></strong>
                   <span>{{projectPhase(project)}}</span>
+                  <button class="link" aria-haspopup="dialog" :aria-label="'Otevřít projekt ' + project.name"
+                    @click="preview={user:u,project}">Otevřít projekt →</button>
                 </li>
               </ul>
               <user-history :key="u.id" :uid="u.id" :revision="request"></user-history>

@@ -162,7 +162,7 @@ def _stage(row):
     return "upload" if row["files"] else "created"
 
 
-def projects(uid):
+def projects(uid, pid=None):
     from . import server
 
     kinds = (*server.JOB_KINDS, server.manual.KIND)
@@ -186,8 +186,7 @@ def projects(uid):
             LEFT JOIN jobs j ON j.rowid=(
                 SELECT max(rowid) FROM jobs WHERE project_id=p.id
                 AND json_extract(document,'$.kind') IN ({','.join('?' for _ in kinds)}))
-            WHERE o.uid=? ORDER BY ar.archived_at IS NOT NULL, p.rowid DESC
-        """, (time.time(), *kinds, uid))
-        # No document, form content, project identifiers or edit tokens leave this endpoint.
-        return [dict(name=row["name"], phase=_stage(row), archived=bool(row["archived_at"]),
+            WHERE o.uid=? AND (? IS NULL OR p.id=?) ORDER BY ar.archived_at IS NOT NULL, p.rowid DESC
+        """, (time.time(), *kinds, uid, pid, pid))
+        return [dict(id=row["id"], name=row["name"], phase=_stage(row), archived=bool(row["archived_at"]),
                      cancelled=row["status"]=="cancelled") for row in rows]

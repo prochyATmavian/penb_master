@@ -162,8 +162,8 @@ def test_project_drilldown_is_scoped_read_only_and_honours_removals(client):
     assert person["projects"] == 2 and person["archived"] == 1
     path = f"{USERS}/{person['id']}/projects"
     assert c.get(path).json() == [
-        dict(name="První", archived=False, cancelled=False, phase="intake_link"),
-        dict(name="Druhý", archived=True, cancelled=False, phase="manual_result"),
+        dict(id=first, name="První", archived=False, cancelled=False, phase="intake_link"),
+        dict(id=second, name="Druhý", archived=True, cancelled=False, phase="manual_result"),
     ]
     assert c.get(f"{ROOT}/{first}").status_code == 404
     assert c.post(path,json={}).status_code == 405
@@ -179,3 +179,120 @@ def test_project_drilldown_is_scoped_read_only_and_honours_removals(client):
     assert c.get(path).json()[0]["phase"] == "calculating"
     finish(job)
     assert c.get(path).json()[0]["phase"] == "result"
+
+
+def test_inspection_is_scoped_read_only_and_shows_failed_analysis(client):
+    import io
+    import fitz
+    from studio import evidence
+
+    c = client
+    login_tester(c)
+    pid = c.post(ROOT, json={"name":"Testovací dům"}).json()["id"]
+    project = f"{ROOT}/{pid}"
+    token = c.post(project + "/intake/link", json={}).json()["token"]
+    c.post(project + "/intake", files={"answers":(None,'{"heat":"Plynový kotel"}'),
+                                       "action":(None,"save")}).raise_for_status()
+    with fitz.open() as pdf:
+        pdf.new_page()
+        pdf.new_page()
+        doc = evidence.ingest(pid, [("Půdorysy.pdf", io.BytesIO(pdf.tobytes()), "document"),
+                                    ("Zadání.txt", io.BytesIO(b"<b>test</b>"), "document")])
+    job = store.new_job(pid, "studio-analysis", doc.revision)
+    job.update(status="failed", finished=store.now(), error="Kapacita pilotu pro tento měsíc je vyčerpaná.",
+               analysis=dict(done=56, total=59, files={}), token="internal-secret", progress="/var/private")
+    store.put_job(job)
+    with store.connect() as db:
+        uid = db.execute("SELECT uid FROM owners WHERE pid=?", (pid,)).fetchone()[0]
+    path = f"{USERS}/{uid}/projects/{pid}"
+    image = path + "/files/" + doc.evidence[0]["id"]
+    text = path + "/files/" + doc.evidence[1]["id"]
+    routes = (path, image, text, path + "/penb.pdf")
+    for route in routes:
+        assert c.get(route).status_code == 403
+    c.post("/auth/logout", json={}).raise_for_status()
+    for route in routes:
+        assert c.get(route).status_code == 401
+    auth(c)
+    with store.connect() as db:
+        admin_uid = db.execute("SELECT id FROM accounts WHERE admin=1").fetchone()[0]
+    for route in routes:
+        assert c.get(route.replace(f"/{uid}/projects/", f"/{admin_uid}/projects/")).status_code == 404
+        assert c.post(route, json={}).status_code == 405
+    res = c.get(path)
+    res.raise_for_status()
+    assert res.headers["cache-control"] == "no-store"
+    assert all(value not in res.text for value in (token, "internal-secret", "/var/private"))
+    data = res.json()
+    assert data["phase"] == "analysis_failed"
+    assert data["groups"][0]["rows"][0]["value"] == "Plynový kotel"
+    assert data["jobs"][0]["reason"] == "monthly_limit"
+    assert (data["jobs"][0]["done"], data["jobs"][0]["total"]) == (56, 59)
+    page = c.get(image + "?page=2")
+    assert page.headers["content-type"] == "image/jpeg" and page.headers["cache-control"] == "no-store"
+    assert c.get(image + "?page=3").status_code == 404
+    assert c.get(path + "/files/missing").status_code == 404
+    assert c.get(text).json() == {"text":"<b>test</b>"}
+    assert c.get(path + "/penb.pdf").status_code == 404
+    assert c.get(project).status_code == 404
+    assert c.post(project + "/analyze", json={"revision":doc.revision}).status_code == 404
+    assert store.get(pid).revision == doc.revision and len(store.jobs(pid)) == 1
+    auth(c, USER)
+    manage(c, pid, "discard").raise_for_status()
+    auth(c)
+    for route in routes:
+        assert c.get(route).status_code == 404
+
+
+def test_inspection_shows_saved_manual_values_without_edit_token(client):
+    c = client
+    login_tester(c)
+    pid = c.post(ROOT, json={"name":"Ručně"}).json()["id"]
+    manual = f"{ROOT}/{pid}/manual"
+    body = payload(c.get(manual).json())
+    body["values"]["identity.address"] = "Dlouhá 10"
+    saved = c.post(manual, json=body).json()
+    auth(c)
+    uid = overview(c)[USER["login"]]["id"]
+    response = c.get(f"{USERS}/{uid}/projects/{pid}")
+    response.raise_for_status()
+    assert saved["token"] not in response.text and '"token"' not in response.text
+    data = response.json()
+    assert data["phase"] == "manual_draft" and not data["warnings"]
+    assert any(r["value"] == "Dlouhá 10" for g in data["groups"] for r in g["rows"])
+
+
+def test_inspection_of_calculated_archive_checks_pdf_and_revision(client):
+    from test_workflow import wait_manual
+
+    c = client
+    login_tester(c)
+    pid = c.post(ROOT, json={"name":"Návrh průkazu"}).json()["id"]
+    url = f"{ROOT}/{pid}/manual"
+    body = payload(c.get(url).json())
+    body["values"].update({
+        "identity.address":"Dům 1, Brno", "identity.parcel":"Brno, 100", "identity.period":"2004",
+        "identity.heritage":"none", "zones.flats":2, "reference_area.area":180.5, "geometry.volume":530,
+        "perimeter_m":40, "bridge_delta_u":0.04, "carrier":"gas", "heating_generation_pct":90,
+        "heating_distribution_pct":94, "heating_emission_pct":89, "water_m3_year":36,
+        "dhw_generation_pct":91, "dhw_distribution_pct":86, "lit_area":160, "illuminance_lx":50,
+        "light_type_factor":1.4, "light_control_factor":1, "light_maintenance_factor":1, "light_daylight_factor":1,
+    })
+    for el, area, u in zip(body["elements"], [180,20,100,100], [0.26,1.1,0.2,0.3], strict=True):
+        el.update(area=area, u=u)
+    c.post(url + "?calculate=true", json=body).raise_for_status()
+    owner = wait_manual(c, url)
+    original = c.get(url + "/download/penb.pdf?run=" + owner["job"]["id"])
+    assert original.content.startswith(b"%PDF")
+    manage(c, pid, "archive").raise_for_status()
+    auth(c)
+    uid = overview(c)[USER["login"]]["id"]
+    path = f"{USERS}/{uid}/projects/{pid}"
+    data = c.get(path).json()
+    assert data["archived"] and data["result"]["grade"] == owner["output"]["energy_class"]
+    assert data["result"]["pdf"] and c.get(path + "/penb.pdf").content == original.content
+    assert not data["warnings"]
+    # A missing or replaced output must not become downloadable via the administrator route.
+    (records.directory(pid)/"facades"/owner["job"]["id"]/"penb.pdf").write_bytes(b"changed")
+    assert c.get(path + "/penb.pdf").status_code == 404
+    assert c.get(path).json()["result"] is None
