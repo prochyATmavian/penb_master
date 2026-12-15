@@ -422,6 +422,8 @@ def compile_mapping(doc, snapshot, response):
 def prepare(doc, snapshot, job, call, progress):
     folder = records.directory(doc.id)
     signature = penb.digest(snapshot)
+    # Keep the snapshot path readable by the manual editor even across model upgrades.
+    settings = records.inference_settings(job)
     cached = folder / ("mapping-" + signature + ".json")
     manifest = {
         f"{p['asset_id']}:{p['page']}": str(DATA / "evidence" / doc.id / p["asset_id"] / p["filename"])
@@ -459,6 +461,8 @@ def prepare(doc, snapshot, job, call, progress):
             else "Opravuji formát předání podle validátoru jádra.",
         )
         result = records.read(cached) if not attempt else None
+        if result is not None and result.pop("_inference", None) != settings:
+            result = None
         if result is None:
             result = call(job, prompt + error, MAP_SCHEMA, [], manifest)
         try:
@@ -485,7 +489,7 @@ def prepare(doc, snapshot, job, call, progress):
                 + "\nPředchozí výstup: "
                 + json.dumps(result, ensure_ascii=False)
             )
-    records.write(cached, result)
+    records.write(cached, dict(result, _inference=settings))
     saved = store.save(
         draft,
         expected=doc.revision,

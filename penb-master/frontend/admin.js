@@ -30,6 +30,23 @@ export function loginState(row) {
   return row.prior==="unknown" ? "unknown" : "no";
 }
 
+const approvalStates = {
+  sent: {label:"Odesláno", group:"sent"},
+  queued: {label:"Ve frontě", group:"pending"},
+  sending: {label:"Odesílá se", group:"pending"},
+  retry: {label:"Čeká na další pokus", group:"pending"},
+  failed: {label:"Odeslání selhalo", group:"problem"},
+  unconfigured: {label:"Chybí nastavení", group:"problem"},
+  missing: {label:"Bez záznamu", group:"missing"},
+  admin: {label:"Nevztahuje se", group:"admin"},
+};
+
+export function approvalState(user) {
+  if(user.admin) return approvalStates.admin;
+  if(user.mail_state==="queued" && user.mail_attempts>0) return approvalStates.retry;
+  return approvalStates[user.mail_state] || approvalStates.missing;
+}
+
 const activityLabels={
   login:"Přihlášení", logout:"Odhlášení", guide:"Zavření uvítacího okna",
   profile:"Úprava profilu", privacy:"Uložení nastavení soukromí",
@@ -110,18 +127,37 @@ export const AdminBoard = {
   inject:["portalApi"],
   props:{section:String, unread:Number},
   emits:["home","changed","section","view"],
-  data:()=>({users:[], since:"", search:"", filter:"", selected:null, preview:null, projects:[], author:null,
+  data:()=>({users:[], since:"", search:"", filter:"", mailFilter:"", selected:null, preview:null, projects:[], author:null,
     loading:false, loadingDetail:false, error:"", detailError:"", request:0, reportBusy:false}),
   computed:{
+    mailCounts(){
+      const counts={sent:0, pending:0, problem:0, missing:0};
+      for (const user of this.users) if(!user.admin) counts[approvalState(user).group]++;
+      return counts;
+    },
     visible(){
       const q=normalize(this.search);
       return this.users.filter(u=>(!this.filter || loginState(u)===this.filter) &&
+        (!this.mailFilter || approvalState(u).group===this.mailFilter) &&
         (!q || normalize(u.name+" "+u.login).includes(q)));
     },
   },
   mounted(){ if (this.section==="uzivatele") this.refresh(); },
   methods:{
     projectPhase,
+    approvalState,
+    syncMail(notices){
+      const byId=new Map(notices.filter(n=>n.status==="active").map(n=>[n.id,n]));
+      for (const u of this.users) {
+        const n=byId.get(u.id);
+        if(n) Object.assign(u,{mail_state:n.mail_state,mail_sent_at:n.mail_sent_at,mail_attempts:n.mail_attempts});
+      }
+    },
+    showProblems(){
+      this.filter="";
+      this.search="";
+      this.mailFilter="problem";
+    },
     showView(user,project){
       this.preview=null;
       this.$emit("view",{user,project});
@@ -170,6 +206,7 @@ export const AdminBoard = {
       this.author=null;
       if(login){
         this.filter="";
+        this.mailFilter="";
         this.search=login;
         this.details(null);
       }
@@ -207,24 +244,46 @@ export const AdminBoard = {
             <option value="no">Zatím se nepřihlásili</option>
             <option value="unknown">Neznámá historie</option>
           </select>
+          <select v-model="mailFilter" aria-label="E-mail po schválení registrace">
+            <option value="">E-mail po schválení</option>
+            <option value="sent">Odesláno ({{mailCounts.sent}})</option>
+            <option value="pending">Probíhá odesílání ({{mailCounts.pending}})</option>
+            <option value="problem">Problém s odesláním ({{mailCounts.problem}})</option>
+            <option value="missing">Bez záznamu ({{mailCounts.missing}})</option>
+          </select>
           <small role="status" v-if="since">Zobrazeno {{visible.length}} z {{users.length}}</small>
         </div>
+        <p v-if="mailCounts.problem" class="approval-warning" role="status">
+          <button class="link" @click="showProblems">Problém s odesláním ({{mailCounts.problem}})</button>
+          V notifikačním centru můžete ve vyřízených žádostech odeslání zopakovat.
+        </p>
         <p v-if="error" class="entry-error" role="alert">{{error}}</p>
         <p v-if="!visible.length && !error" class="demo-first" role="status">{{loading?'Načítám účty…':'Žádný účet neodpovídá výběru.'}}</p>
         <div v-if="visible.length" class="panel activity-list" :aria-busy="loading">
           <div class="activity-grid activity-head" aria-hidden="true">
-            <span>Uživatel</span><span>Přihlášení</span><span>Naposledy</span><span>Projekty</span>
+            <span>Uživatel</span><span>E-mail po schválení</span><span>Přihlášení</span><span>Naposledy</span><span>Projekty</span>
           </div>
           <article v-for="u in visible" :key="u.id" :class="{expanded:selected===u.id}">
             <button type="button" class="activity-grid activity-toggle" :aria-expanded="selected===u.id"
               @click="details(selected===u.id?null:u)">
               <span class="activity-name"><strong>{{u.name}}</strong> <small v-if="u.admin">Správce</small><span>{{u.login}}</span></span>
+              <span class="approval-mail" :data-state="approvalState(u).group">
+                <span>E-mail po schválení</span>
+                <strong>{{approvalState(u).label}}</strong>
+                <time v-if="u.mail_state==='sent' && u.mail_sent_at" :datetime="u.mail_sent_at">{{when(u.mail_sent_at)}}</time>
+              </span>
               <span class="activity-number"><span>Přihlášení</span> {{u.logins}}</span>
               <span class="activity-date" :class="{muted:!u.last_login}"><span>Naposledy</span> {{lastLogin(u)}}</span>
               <span class="activity-number"><span>Projekty</span> {{u.projects}}</span>
               <ui-icon name="chevron"></ui-icon>
             </button>
             <div class="activity-detail" v-if="selected===u.id">
+              <p v-if="!u.admin" class="approval-note">
+                <template v-if="u.mail_state==='sent'">Poštovní server zprávu přijal. Doručení do schránky nelze ověřit.</template>
+                <template v-else-if="approvalState(u).group==='missing'">U tohoto účtu nelze zpětně ověřit, zda e-mail po schválení odešel.</template>
+                <template v-else>E-mail po schválení · {{approvalState(u).label}}</template>
+                <span v-if="u.mail_attempts">Počet pokusů {{u.mail_attempts}}</span>
+              </p>
               <div class="activity-subhead">
                 <h2>Projekty <span>{{u.projects}}<template v-if="u.archived"> · v archivu {{u.archived}}</template></span></h2>
                 <button class="link" v-if="u.feedback" @click="reports(u)">Zpětná vazba ({{u.feedback}}) →</button>

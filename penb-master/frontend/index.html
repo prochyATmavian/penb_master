@@ -11,8 +11,8 @@
     <script type="importmap">
       { "imports": { "vue": "/engine-ui/vue.js" } }
     </script>
-    <link rel="stylesheet" href="/pilot.css?v=25" />
-    <script type="module" src="/main.js?v=61"></script>
+    <link rel="stylesheet" href="/pilot.css?v=26" />
+    <script type="module" src="/main.js?v=62"></script>
   </head>
   <body>
     <div id="app" v-cloak>
@@ -557,7 +557,8 @@
           <p class="mail-warning" v-if="decided.some(n=>n.mail_state==='unconfigured' || n.mail_state==='failed')">Některé schvalovací e-maily čekají na odeslání. Podrobnosti najdete ve vyřízených žádostech.</p>
           <details v-if="decided.length"><summary>Vyřízené žádosti</summary>
             <div v-for="n in decided" :key="n.id" class="request-row"><strong>{{n.name}}</strong><span>{{n.email}}</span><span v-if="n.organization">{{n.organization}}</span><span v-if="n.phone">{{n.phone}}</span><small>{{n.status==='active'?'Schváleno':'Zamítnuto'}} · {{formatDate(n.decided)}}</small>
-              <small v-if="n.mail_state">{{mailLabel(n.mail_state)}}</small>
+              <small v-if="n.mail_state">{{mailLabel(n.mail_state)}}<template v-if="n.mail_sent_at"> · {{formatDate(n.mail_sent_at)}}</template></small>
+              <small v-else-if="n.status==='active'">E-mail po schválení · bez záznamu</small>
               <button v-if="['unconfigured','failed'].includes(n.mail_state)" class="link" :disabled="busy" @click="decideAccount(n,'retry')">Zkusit odeslat znovu</button>
             </div>
           </details>

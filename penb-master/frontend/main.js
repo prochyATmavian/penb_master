@@ -4,7 +4,7 @@ import { AnalysisPanel, DocumentPicker, elapsedText } from "./upload.js?v=5";
 import { windowFetch, windowLink, newWindowSession } from "./session.js?v=2";
 import { WelcomeGuide } from "./guide.js?v=22";
 import { ReportIssue, ResultFeedback, recordIssue } from "./pilot.js?v=11";
-import { AdminBoard, projectPhase } from "./admin.js?v=6";
+import { AdminBoard, projectPhase } from "./admin.js?v=7";
 import { AdminProject, adminProjectPath } from "./admin-project.js?v=3";
 import { createApp, markRaw } from "vue";
 import { IntakeForm, IntakePanel, VoiceInput } from "./intake.js?v=8";
@@ -443,6 +443,7 @@ createApp({
       try {
         const [notices,count] = await Promise.all([api("/auth/notifications"),api("/auth/feedback/count")]);
         this.notices = notices;
+        this.$refs.board?.syncMail(notices);
         this.reportCount = count.new;
       }
       catch(e) { this.panelError=e.message; }
@@ -469,7 +470,10 @@ createApp({
     },
     async decideAccount(n,action) {
       this.busy=true; this.panelError="";
-      try { await api("/auth/notifications/"+n.id+"/"+action,{}); }
+      try {
+        await api("/auth/notifications/"+n.id+"/"+action,{});
+        if(action==="approve" && this.dashboard==="uzivatele") await this.$refs.board?.refresh();
+      }
       catch(e){ this.panelError=e.message; }
       finally { await this.checkInbox(); this.busy=false; }
     },

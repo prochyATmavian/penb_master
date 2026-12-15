@@ -13,6 +13,7 @@ def test_registration_privacy_and_self_service(client, monkeypatch):
     from studio import agent, owner_codex
     c = client
     monkeypatch.setenv("PENB_OWNER_CODEX_SOCKET", "/test/runner.sock")
+    monkeypatch.setenv("PENB_CODEX_MODEL", "local-override")
     monkeypatch.setenv("PENB_SERVER_CODEX_ACCESS", "approved")
     dispatched = []
     monkeypatch.setattr(owner_codex, "attach", lambda pid, request: dispatched.append(pid))
@@ -40,6 +41,8 @@ def test_registration_privacy_and_self_service(client, monkeypatch):
     c.post(p + "/note", json={"text":"Test syntetické budovy","revision":1}).raise_for_status()
     reply = c.post(p + "/analyze", json={"revision":2})
     assert reply.status_code == 202 and "codex_url" not in reply.json() and dispatched == [pid]
+    job = store.get_job(reply.json()["id"])
+    assert (job["model"],job["reasoning_effort"]) == ("gpt-6.3-astra","high")
     assert c.get("/auth/quota").json()["remaining"] == 3
 
 

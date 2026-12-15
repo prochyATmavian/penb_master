@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 globalThis.window={addEventListener(){}};
-const {AdminBoard,UserHistory,loginState,projectPhase}=await import("../frontend/admin.js");
+const {AdminBoard,UserHistory,loginState,projectPhase,approvalState}=await import("../frontend/admin.js");
 const {FeedbackBoard}=await import("../frontend/pilot.js?v=11");
 
 test("Odkaz z upozornění otevře i starší hlášení až po načtení všech stránek",async t=>{
@@ -55,6 +55,27 @@ test("Přihlášení rozlišuje dřívější přístup, neznámou historii a no
   const users=[{name:"Jiří Nový",login:"a@example.invalid",logins:1},{name:"Jiří",login:"b@example.invalid"}];
   assert.deepEqual(AdminBoard.computed.visible.call({users,filter:"yes",search:"jiri"}),[users[0]]);
   assert.deepEqual(AdminBoard.computed.visible.call({users,filter:"",search:" B@EXAMPLE "}),[users[1]]);
+});
+
+test("Stav schvalovacího e-mailu se filtruje a obnoví bez zavření detailu",()=>{
+  const users=[{id:1,admin:true},{id:2},{id:3,mail_state:"sent"},{id:4,mail_state:"queued",mail_attempts:1},
+    {id:5,mail_state:"failed",name:"Jana",login:"j",logins:2},{id:6,mail_state:"unconfigured"},{id:7,mail_state:"sending"}];
+  const board={...AdminBoard.data(),...AdminBoard.methods,users,selected:5};
+  assert.equal(approvalState(users[0]).label,"Nevztahuje se");
+  assert.equal(approvalState(users[1]).label,"Bez záznamu");
+  assert.match(approvalState(users[3]).label,/další pokus/);
+  assert.deepEqual(AdminBoard.computed.mailCounts.call(board),{sent:1,pending:2,problem:2,missing:1});
+  board.showProblems();
+  assert.deepEqual(AdminBoard.computed.visible.call(board),[users[4],users[5]]);
+  board.search="Jana";
+  board.filter="yes";
+  assert.deepEqual(AdminBoard.computed.visible.call(board),[users[4]]);
+  board.syncMail([{id:5,status:"active",mail_state:"sent",mail_attempts:1,mail_sent_at:"2026-07-14T13:40:05Z"}]);
+  assert.equal(board.selected,5);
+  assert.deepEqual(AdminBoard.computed.visible.call(board),[]);
+  board.mailFilter="sent";
+  assert.deepEqual(AdminBoard.computed.visible.call(board),[users[4]]);
+  assert.match(board.when(users[4].mail_sent_at),/15:40/);
 });
 
 test("Při rychlém přepnutí účtu starší odpověď nepřepíše seznam projektů",async()=>{

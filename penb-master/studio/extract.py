@@ -168,7 +168,8 @@ def run(doc, job, call, progress):
         legible = False
         for index, (text, images) in enumerate(batches):
             signature = penb.digest(
-                ["extract-v5-calculation", contract.VERSION, p["sha256"], p["page"], index, job.get("model"), *topics[p["asset_id"]]]
+                ["extract-v5-calculation", contract.VERSION, p["sha256"], p["page"], index,
+                 records.inference_settings(job), *topics[p["asset_id"]]]
             )
             target = cache / (signature + ".json")
             response = records.read(target)

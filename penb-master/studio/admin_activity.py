@@ -124,8 +124,10 @@ def users():
         rows = db.execute("""
             SELECT a.id,a.login,a.name,a.admin,l.last_login,l.prior,coalesce(l.successes,0) AS logins,
                    coalesce(p.total,0) AS projects,coalesce(p.archived,0) AS archived,
-                   coalesce(f.total,0) AS feedback
+                   coalesce(f.total,0) AS feedback,
+                   m.state AS mail_state,m.sent_at AS mail_sent_at,m.attempts AS mail_attempts
             FROM accounts a LEFT JOIN login_totals l ON l.uid=a.id
+            LEFT JOIN approval_mail m ON m.uid=a.id AND a.admin=0
             LEFT JOIN (
                 SELECT o.uid,count(*) AS total,count(r.pid) AS archived
                 FROM owners o JOIN projects p ON p.id=o.pid

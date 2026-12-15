@@ -23,5 +23,9 @@ def read(path, default=None):
     return json.loads(path.read_text()) if path.is_file() else default
 
 
+def inference_settings(job):
+    return {key: job.get(key) for key in ("model", "reasoning_effort")}
+
+
 def source_hash(doc):
     return penb.digest([(a["id"], a["sha256"]) for a in doc.evidence if not a.get("studio_answers")])

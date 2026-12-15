@@ -18,6 +18,9 @@ import threading
 import time
 
 HOST = "penb.sunio.cz"
+# This file is also distributed as a standalone connector. Keep the CLI defaults here.
+MODEL = "gpt-6.3-astra"
+REASONING_EFFORT = "high"
 TLS = ssl.create_default_context()
 if sys.platform == "darwin" and not TLS.cert_store_stats()["x509_ca"]:
     TLS.load_verify_locations(cafile="/etc/ssl/cert.pem")
@@ -125,12 +128,12 @@ def run_task(exe, task, cancelled, *, loopback_port=None):
         schema = root / "schema.json"
         answer = root / "output.json"
         schema.write_text(json.dumps(task["schema"]))
-        cmd = [exe, "exec", "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check",
+        cmd = [exe, "exec", "--model", MODEL, "--ignore-user-config", "--ignore-rules", "--skip-git-repo-check",
                "--ephemeral", "--sandbox", "read-only", "-C", directory, "--output-schema", str(schema),
                "--output-last-message", str(answer)]
         config = {"approval_policy": "never", "web_search": "disabled", "features.shell_tool": False,
                   "features.multi_agent_v2": False, "features.js_repl": False, "features.apps": False,
-                  "shell_environment_policy.inherit": "none", "model_reasoning_effort": "low"}
+                  "shell_environment_policy.inherit": "none", "model_reasoning_effort": REASONING_EFFORT}
         prefix = "mcp_servers.penb_reader."
         if task["kind"] == "studio-analysis" or "inputs_json" in task["schema"].get("properties", {}):
             config.update({prefix + "command": sys.executable, prefix + "args": [str(Path(__file__).resolve()), "--read", *([str(loopback_port)] if loopback_port else [])],

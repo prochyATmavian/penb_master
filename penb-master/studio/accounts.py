@@ -79,7 +79,7 @@ def init():
             token TEXT PRIMARY KEY, expires INTEGER NOT NULL, seen INTEGER NOT NULL DEFAULT 0);
           CREATE TABLE IF NOT EXISTS approval_mail(
             uid INTEGER PRIMARY KEY, delivery_id TEXT UNIQUE NOT NULL, state TEXT NOT NULL DEFAULT 'queued',
-            attempts INTEGER NOT NULL DEFAULT 0, next_try INTEGER NOT NULL DEFAULT 0);
+            attempts INTEGER NOT NULL DEFAULT 0, next_try INTEGER NOT NULL DEFAULT 0, sent_at TEXT);
           CREATE TABLE IF NOT EXISTS owners(pid TEXT PRIMARY KEY, uid INTEGER NOT NULL);
           CREATE INDEX IF NOT EXISTS owners_uid ON owners(uid);
           CREATE TABLE IF NOT EXISTS registration_contacts(
@@ -91,6 +91,9 @@ def init():
         """)
         feedback.init(db)
         db.execute("BEGIN IMMEDIATE")
+        # Older successful deliveries have a known state, but no recorded send time.
+        if "sent_at" not in {r["name"] for r in db.execute("PRAGMA table_info(approval_mail)")}:
+            db.execute("ALTER TABLE approval_mail ADD COLUMN sent_at TEXT")
         admin_activity.init(db)
         if not db.execute("SELECT 1 FROM accounts WHERE admin=1 AND status='active'").fetchone():
             if os.environ.get("CREDENTIALS_DIRECTORY"):
@@ -414,7 +417,9 @@ def admin_history(uid: int, request: Request, before: int | None = None, logins:
 def notifications(request: Request):
     admin(request)
     with store.connect() as db:
-        rows = db.execute("""SELECT a.id,name,login AS email,status,created,decided,c.organization,c.phone,m.state AS mail_state FROM accounts a
+        rows = db.execute("""SELECT a.id,name,login AS email,status,created,decided,c.organization,c.phone,
+                             m.state AS mail_state,m.sent_at AS mail_sent_at,m.attempts AS mail_attempts
+                             FROM accounts a
                              LEFT JOIN registration_contacts c ON c.uid=a.id
                              LEFT JOIN approval_mail m ON m.uid=a.id WHERE admin=0
                              ORDER BY status='pending' DESC,coalesce(decided,created) DESC LIMIT 520""")

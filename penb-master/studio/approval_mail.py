@@ -79,6 +79,8 @@ def flush_one():
     with store.connect() as db:
         db.execute(f"UPDATE {table} SET state=?, attempts=?, next_try=? WHERE delivery_id=?",
                    (state, attempts, time.time() + delay, key))
+        if table == "approval_mail" and state == "sent":
+            db.execute("UPDATE approval_mail SET sent_at=? WHERE delivery_id=?", (store.now(), key))
     return True
 
 

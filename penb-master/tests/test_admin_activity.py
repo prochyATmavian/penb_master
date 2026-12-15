@@ -1,4 +1,4 @@
-from studio import accounts, admin_activity, records
+from studio import accounts, admin_activity, approval_mail, records
 from studio.engine import store
 from test_ai_quota import finish, login_tester
 from test_pilot import demo, report
@@ -37,7 +37,8 @@ def test_login_counts_only_successes_and_keeps_history(client):
     person = overview(c)[USER["login"]]
     assert person["logins"] == 1 and person["last_login"] and person["prior"] is None
     assert person["projects"] == 0 and not person["admin"]
-    assert set(person)=={"id","name","login","admin","logins","last_login","prior","projects","archived","feedback"}
+    assert set(person)=={"id","name","login","admin","logins","last_login","prior","projects","archived","feedback",
+                         "mail_state","mail_attempts","mail_sent_at"}
     since = c.get(USERS).json()["since"]
     accounts.init()
     auth(c, USER)
@@ -56,6 +57,56 @@ def test_login_counts_only_successes_and_keeps_history(client):
         person2["last_login"], person["last_login"]]
     assert c.get(path+"?before=0").status_code == 422
     assert c.post(path,json={}).status_code == 405
+
+
+def test_approval_mail_status_and_manual_retry(client, monkeypatch):
+    login_tester(client)
+    auth(client)
+    def person():
+        return overview(client)[USER["login"]]
+
+    assert overview(client)["penb"]["mail_state"] is None
+    assert person()["mail_state"] == "queued" and person()["mail_sent_at"] is None
+    monkeypatch.setattr(approval_mail, "deliver", lambda *args: "unconfigured")
+    assert approval_mail.flush_one()
+    assert person()["mail_state"] == "unconfigured" and person()["mail_attempts"] == 0
+    monkeypatch.setattr(approval_mail, "deliver", lambda *args: "failed")
+    for i in range(1,6):
+        with store.connect() as db:
+            db.execute("UPDATE approval_mail SET next_try=0")
+        assert approval_mail.flush_one()
+        row = person()
+        assert row["mail_state"] == ("queued" if i < 5 else "failed")
+        assert row["mail_attempts"] == i and row["mail_sent_at"] is None
+    retry = f"/auth/notifications/{row['id']}/retry"
+    client.post(retry, json={}).raise_for_status()
+    monkeypatch.setattr(approval_mail, "deliver", lambda *args: "sent")
+    before = store.now()
+    assert approval_mail.flush_one()
+    after = person()
+    assert after["mail_state"] == "sent" and after["mail_attempts"] == 1
+    assert before <= after["mail_sent_at"] <= store.now()
+    assert client.get("/auth/notifications").json()[0]["mail_sent_at"] == after["mail_sent_at"]
+    assert client.post(retry, json={}).status_code == 409
+    assert not approval_mail.flush_one()
+
+
+def test_historical_approval_mail_has_no_invented_timestamp(client):
+    login_tester(client)
+    auth(client)
+    with store.connect() as db:
+        db.execute("DROP TABLE approval_mail")
+        db.execute("""CREATE TABLE approval_mail(uid INTEGER PRIMARY KEY,delivery_id TEXT,
+                      state TEXT,attempts INTEGER,next_try INTEGER)""")
+        db.execute("""INSERT INTO approval_mail SELECT id,'old','sent',1,1234567
+                      FROM accounts WHERE admin=0""")
+    accounts.init()
+    accounts.init()
+    previous = overview(client)[USER["login"]]
+    assert previous["mail_state"] == "sent" and previous["mail_sent_at"] is None
+    with store.connect() as db:
+        db.execute("DELETE FROM approval_mail")
+    assert overview(client)[USER["login"]]["mail_state"] is None
 
 
 def test_activity_tracks_successes_without_contents_or_customer_actions(client):

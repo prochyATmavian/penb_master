@@ -10,7 +10,7 @@ import threading
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import jsonschema
-from . import contract, extract, mapping, records
+from . import contract, extract, mapping, penb_codex, records
 from .engine import DATA, ENGINE, ROOT, store
 
 _processes = {}
@@ -68,6 +68,7 @@ def transform(job, prompt, schema, images, sources):
         records.write(work / "sources.json", sources)
         prefix = "mcp_servers.penb_reader."
         options = {
+            "model_reasoning_effort": job.get("reasoning_effort") or penb_codex.REASONING_EFFORT,
             "approval_policy": "never",
             "web_search": "disabled",
             "features.shell_tool": False,
@@ -90,6 +91,8 @@ def transform(job, prompt, schema, images, sources):
         cmd = [
             exe,
             "exec",
+            "--model",
+            job.get("model") or penb_codex.MODEL,
             "--ignore-user-config",
             "--skip-git-repo-check",
             "--ephemeral",
@@ -102,8 +105,6 @@ def transform(job, prompt, schema, images, sources):
             "--output-last-message",
             str(work / "answer.json"),
         ]
-        if job.get("model"):
-            cmd.extend(["-m", job["model"]])
         for k, v in options.items():
             # Config overrides take TOML values. Environment tables use TOML inline-table syntax.
             encoded = (

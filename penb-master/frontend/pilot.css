@@ -37,7 +37,8 @@
 .activity-caption { margin:0 0 16px; color:var(--muted); font-size:.84rem; }
 .account-filters,.activity-author,.activity-subhead { display:flex; align-items:center; gap:12px; }
 .account-filters,.activity-author { margin:0 0 16px; }
-.account-filters input { width:min(340px,42%); }
+.account-filters { flex-wrap:wrap; }
+.account-filters input { width:min(300px,32%); }
 .account-filters select { width:auto; }
 .account-filters :is(input,select) { background:white; min-height:40px; font-size:.88rem; }
 .account-filters small,.activity-subhead button { margin-left:auto; }
@@ -45,8 +46,8 @@
 .activity-author button,.report-info .link { overflow-wrap:anywhere; text-align:left; }
 .activity-list { font-size:.9rem; font-variant-numeric:tabular-nums; }
 .activity-grid {
-  display:grid; grid-template-columns:minmax(0,1.6fr) 105px minmax(180px,1fr) 82px 18px;
-  align-items:center; gap:20px; padding:14px 22px; width:100%; text-align:left;
+  display:grid; grid-template-columns:minmax(0,1.6fr) minmax(152px,1fr) 82px minmax(154px,1fr) 66px 18px;
+  align-items:center; gap:clamp(10px,1.5vw,18px); padding:14px 22px; width:100%; text-align:left;
 }
 .activity-head { background:#f7f9fc; padding-block:11px; font-size:.81rem; font-weight:550; color:var(--muted); border-radius:8px 8px 0 0; }
 .activity-list article { border-top:1px solid var(--line); }
@@ -57,7 +58,17 @@
 .activity-name strong { font-weight:620; }
 .activity-name>span { display:block; font-size:.81rem; color:var(--muted); margin-top:1px; }
 .activity-name small,.activity-detail li small { font-size:.76rem; margin-left:6px; color:var(--blue); font-weight:550; }
-.activity-number,.activity-head :is(:nth-child(2),:nth-child(4)) { text-align:center; }
+.activity-number,.activity-head :is(:nth-child(3),:nth-child(5)) { text-align:center; }
+.approval-mail { color:var(--muted); font-size:.82rem; }
+.approval-mail strong { font-weight:550; }
+.approval-mail time { display:block; font-size:.78rem; margin-top:1px; }
+.approval-mail[data-state=sent] strong { color:#146640; }
+.approval-mail[data-state=pending] strong { color:#885012; }
+.approval-mail[data-state=problem] strong { color:#a32525; font-weight:680; }
+.approval-warning { border-left:3px solid #b62e2e; background:#fff3f1; padding:10px 14px; margin-bottom:16px; font-size:.87rem; }
+.approval-warning .link { color:#982323; font-weight:650; margin-right:6px; text-decoration:underline; }
+.activity-detail .approval-note { margin:0; padding-bottom:12px; font-size:.82rem; }
+.approval-note span { display:inline-block; margin-left:6px; }
 .activity-number { font-weight:600; }
 .activity-date { font-size:.86rem; }
 .activity-date.muted { color:var(--muted); }
@@ -85,7 +96,7 @@
 .event-history .event-login strong { color:var(--blue); font-weight:680; }
 .event-more { padding-block:9px; font-size:.86rem; font-weight:600; }
 @media(min-width:761px) {
-  .activity-number>span,.activity-date>span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
+  .activity-number>span,.activity-date>span,.approval-mail>span { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 }
 @media(max-width:760px) {
   .admin-actions { gap:6px; }
@@ -99,6 +110,8 @@
   .activity-number,.activity-date { font-size:.8rem; text-align:left; }
   .activity-number>span,.activity-date>span { color:var(--muted); font-weight:400; margin-right:4px; }
   .activity-date { grid-row:3; grid-column:1/-1; }
+  .approval-mail { grid-row:4; grid-column:1/-1; display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 6px; font-size:.8rem; }
+  .approval-mail time { margin:0; }
   .activity-detail { padding-inline:16px; }
   .activity-detail li { grid-template-columns:1fr; gap:2px; }
   .event-history time { color:var(--muted); }

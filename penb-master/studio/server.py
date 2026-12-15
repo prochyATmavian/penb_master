@@ -18,7 +18,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from . import ai_quota, owner_codex, intake, agent, comparison, contract, evidence, facades, manual, manual_evidence, mapping, records, room_areas, parts
 from .engine import DATA, ENGINE, ROOT, native, penb, penb_pipeline, source_data, store
 from .catalogue import catalogue
-from . import addressing, admin_activity, detailed as expert, project_lifecycle, review
+from . import addressing, admin_activity, detailed as expert, penb_codex, project_lifecycle, review
 
 ACTIVE = {"running", "queued"}
 ANALYSIS = "studio-analysis"
@@ -844,9 +844,12 @@ def start_agent(doc, kind, request=None, review_only=False):
     if review_only:
         job["review_only"] = True
     job["desktop"] = desktop
-    job["model"] = "codex-plugin" if codex else os.getenv("PENB_CODEX_MODEL")
     if codex:
+        job["model"] = "codex-plugin"
         job["runner"] = "codex"
+    else:
+        job["model"] = penb_codex.MODEL if desktop else os.getenv("PENB_CODEX_MODEL") or penb_codex.MODEL
+        job["reasoning_effort"] = penb_codex.REASONING_EFFORT
     store.put_job(job)
     threading.Thread(target=agent.worker, args=(job,), daemon=True).start()
     result = {"id": job["id"]}
