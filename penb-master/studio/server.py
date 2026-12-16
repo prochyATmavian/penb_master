@@ -929,6 +929,8 @@ def prepare_input(pid, body, kind, request=None):
     snapshot = dict(
         **operands, resolved=form["resolved"], answers={k: v for k, v in answers.items() if k in active}
     )
+    if contract.EXEMPT not in snapshot["answers"]:
+        snapshot["system_defaults"] = {contract.EXEMPT: form["resolved"][contract.EXEMPT]}
     chosen = variants.selected_sources(ex, snapshot["answers"])
     if form.get("building"):
         snapshot["interview_variant"]=form["variant"]

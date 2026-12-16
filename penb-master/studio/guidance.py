@@ -6,44 +6,16 @@ from . import contract, estimates, plan_rooms
 
 DATE = "purpose.date"
 BRIDGE = "bridges.details"
-EXEMPT = "purpose.exemptions"
+EXEMPT = contract.EXEMPT
 MEASURES = "alternatives.measures"
 OPTIONS = "alternatives.options"
-NO_CLAIM = "Pro výpočet neuplatňujeme výjimku."
+NO_CLAIM = contract.NO_CLAIM
 # Comparison values shared with the one-zone engine, not design specifications.
 UN = dict(wall=0.30, roof=0.24, ground=0.45, door=1.70, window=1.50)
 
 
 def today():
     return datetime.now(ZoneInfo("Europe/Prague")).date().isoformat()
-
-
-def exceptions(v, evidence=()):
-    """Request evidence of a claim only for a specific trigger, never grant it here."""
-    out = []
-    area = v.get("reference_area.area")
-    if v.get("purpose.scope") == "whole_building" and area is not None and 0 < area < 50:
-        out.append(f"Celá budova má energeticky vztažnou plochu {area:g} m², tedy méně než 50 m².")
-    if v.get("identity.heritage") in ("building", "area", "both"):
-        out.append("Ověřte kulturní památku nebo památkovou rezervaci. Samotná památková zóna k výjimce z průkazu nestačí.")
-    period = str(v.get("identity.period", ""))
-    years = [int(y) for y in re.findall(r"\b(?:1[0-9]{3}|20[0-9]{2})\b", period)]
-    if v.get("purpose.reason") in ("sale", "rent") and any(y < 1947 for y in years) and not re.search(
-            r"(?:větší změn|zásadní rekonstrukc).{0,30}(?:19(?:4[7-9]|[5-9][0-9])|20[0-9]{2})",period,re.I):
-        out.append("Při prodeji nebo pronájmu musí být stavba i poslední větší změna před 1. 1. 1947 a obě strany se musí písemně dohodnout.")
-    use = " ".join(str(v.get(k, "")) for k in ("zones.uses", "profiles.operation", "purpose.part")).casefold()
-    if re.search(r"bohosluž|kostel|modlitebn|nábožensk", use):
-        out.append("Ověřte využití k bohoslužbám a náboženským účelům.")
-    if re.search(r"rodinn.{0,3} rekreac|chalup|\bchat[ayěu]\b", use):
-        out.append("Ověřte sezónní rodinnou rekreaci a odhad spotřeby pod 25 % celoročního užívání.")
-    if re.search(r"průmysl|výrobní hal|zeměděl|dílensk.{0,3} provoz", use):
-        out.append("Ověřte druh provozu a doložte, zda spotřeba energie nepřesáhne 195 MWh ročně.")
-    if re.search(r"obrana státu|ozbrojen|zpravodajsk|utajovan|bezpečnostní sbor", use):
-        out.append("Ověřte zvláštní zákonný režim budovy. Nevkládejte utajované informace.")
-    if not out and any(o["quality"] == "conflict" or (not ordinary_assessment(str(o["value"])) and re.search(
-            r"výjimk|osvobozen|energetick.{0,3} audit", str(o["value"]), re.I)) for o in evidence):
-        out.append("V podkladech je zmínka o možné výjimce. Ověřte, zda se týká průkazu, nebo pouze energetických požadavků.")
-    return out
 
 
 def options(v):
@@ -166,13 +138,7 @@ def apply(ex, model, facts, manual, answers):
             val = next(iter(values))
             put(BRIDGE, f"ΔU = {val:g} W/(m²·K)", "Přirážka uvedená pro vybraný stav.", "evidence", delta=val, refs=refs)
         else:
-            put(BRIDGE, "ΔU = 0,05 W/(m²·K)", "Pracovní výchozí přirážka jádra bez podrobného výpočtu tepelných vazeb. Skutečné provedení spojů není doloženo.", "estimate", delta=0.05)
-    if missing(EXEMPT):
-        triggers = exceptions(v, facts.get(EXEMPT, ()))
-        if triggers:
-            alerts[EXEMPT] = " ".join(triggers) + " Pokud výjimku neuplatňujete, zvolte běžné posouzení."
-        else:
-            put(EXEMPT, NO_CLAIM, "Není doložen důvod pro výjimku. Pokud ji chcete uplatnit, doplňte důvod a podklad.")
+            put(BRIDGE, "ΔU = 0,05 W/(m²·K)", "Předpokládáme mírné tepelné vazby, například u domu se souvislým kontaktním zateplením. Provedení detailů není doloženo. Jde o odhad pro celou obálku.", "estimate", delta=0.05)
     if missing(OPTIONS):
         put(OPTIONS, options(v), "Návrh systémů k posouzení podle vybavení domu. Dostupnost ani ceny se nepředpokládají.", "proposal")
     if missing(MEASURES):

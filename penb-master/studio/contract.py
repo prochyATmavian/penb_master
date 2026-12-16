@@ -5,6 +5,9 @@ import math
 from .engine import penb
 from . import branches
 
+# A request for a PENB starts an assessment, not an enquiry about certificate duty.
+EXEMPT = "purpose.exemptions"
+NO_CLAIM = "Pro výpočet neuplatňujeme výjimku."
 YES = {"yes": "Ano", "no": "Ne"}
 PURPOSE = dict(
     sale="Prodej",
@@ -431,6 +434,10 @@ def form(extraction, answers, *, legacy_editor=False):
         if legacy_editor and f["key"] in FOLLOWUPS and f["key"] not in answers:
             continue
         key = f["key"]
+        if key == EXEMPT and not legacy_editor and key not in answers:
+            # Preserve the legal input without soliciting a claim or inferring one from a document.
+            resolved[key] = NO_CLAIM
+            continue
         cond = f["when"]
         if legacy_editor and key == "renewables.pv_details" and "renewables.layout" not in answers:
             cond = branches.PV

@@ -11,8 +11,8 @@ import { IntakeForm, IntakePanel, VoiceInput } from "./intake.js?v=8";
 import { DemoProject, ProjectHome, ProjectModeSwitch, loadDemo } from "./demo.js?v=20";
 import { ResultOverview } from "./results.js?v=1";
 import { Specialist } from "./specialist.js?v=16";
-import { QuestionRow, questionGroup, questionText } from "./questions.js?v=4";
-import { VariantSelect, BuildingPanel } from "./building.js?v=3";
+import { QuestionRow, questionGroup, questionText } from "./questions.js?v=5";
+import { VariantSelect, BuildingPanel } from "./building.js?v=4";
 import { HeatedRooms } from "./heated.js?v=1";
 import { Catalogue, loadPresets } from "./catalogue.js?v=3";
 

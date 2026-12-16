@@ -159,6 +159,8 @@ def test_http_flow_produces_native_pdf(tmp_path, monkeypatch, variant):
             if "estimates" in schema.get("properties", {}):
                 return {"estimates":[dict(key="heating.efficiency", value="91", reason="Zkušební předpoklad pro plynový kotel.")]}
             snap = records.read(records.directory(doc.id) / "submission.json")
+            assert snap["system_defaults"] == {contract.EXEMPT:contract.NO_CLAIM}
+            assert contract.EXEMPT not in snap["answers"]
             bindings = []
             for key in snap["resolved"]:
                 if key in mapping.FIXED_PATHS:
@@ -186,6 +188,7 @@ def test_http_flow_produces_native_pdf(tmp_path, monkeypatch, variant):
         r.raise_for_status()
         s = wait(c, base, "questions")
         assert s["form"]["variant"] == variant
+        assert all(q["key"]!=contract.EXEMPT for q in s["form"]["questions"]+s["form"]["known"])
         initial = 2 if variant=="v1" else 1
         assert s["remaining"] == initial
         early_url = base + "/manual?from_extraction=true"

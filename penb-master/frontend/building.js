@@ -1,4 +1,4 @@
-import {questionText, questionGroup, SourceDialog} from "./questions.js?v=4";
+import {questionText, questionGroup, SourceDialog} from "./questions.js?v=5";
 
 const direction={N:"S",NE:"SV",E:"V",SE:"JV",S:"J",SW:"JZ",W:"Z",NW:"SZ",horizontal:"Vodorovně",unknown:"Neurčeno"};
 const boundary={outside:"Ven",unheated:"K nevytápěné části",inside:"Mimo tepelnou obálku",unknown:"Ověřit hranici"};

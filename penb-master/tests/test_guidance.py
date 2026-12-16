@@ -63,17 +63,33 @@ def test_intake_choices_respect_state_conflicts_and_closed_branches():
     assert "cooling.present" not in result()["resolved"]
 
 
-def test_requires_exception_review_only_for_specific_indication():
+@pytest.mark.parametrize("extra",[
+    {"reference_area.area":27,"purpose.scope":"whole_building"},
+    {"identity.heritage":"building"},
+    {"identity.period":"1938","purpose.reason":"sale"},
+    {"zones.uses":"Kostel pro bohoslužby"},
+    {"profiles.operation":"Sezónní rodinná rekreace"},
+    {"profiles.operation":"Průmyslová výrobní hala"},
+])
+def test_certificate_duty_never_stops_a_requested_assessment(extra):
     ex,cache=fixture()
-    def apply(area,scope="whole_building",**more):
-        return building.apply(ex,cache,"proposed",{"purpose.scope":scope,"reference_area.area":area,**more})[2]
-    assert g.EXEMPT in apply(50)["resolved"]
-    assert g.EXEMPT in apply(25,"part")["resolved"]
-    assert "50 m²" in next(q for q in apply(49.9)["questions"] if q["key"]==g.EXEMPT)["guidance"]
-    assert g.EXEMPT not in apply(120,**{"identity.heritage":"building"})["resolved"]
-    assert g.EXEMPT not in apply(120,**{"identity.period":"1938","purpose.reason":"sale"})["resolved"]
-    assert g.EXEMPT in apply(120,**{"identity.period":"1938","purpose.reason":"voluntary"})["resolved"]
-    assert g.EXEMPT in apply(49,**{g.EXEMPT:"bez výjimky"})["resolved"]
+    ex["facts"][g.EXEMPT]=[dict(value="Možná výjimka",quality="conflict",asset_id="test",page=1,locator="Poznámka")]
+    answers={**extra, contract.ESTIMATES:[g.EXEMPT]}
+    for f in (contract.form(ex["facts"],answers),building.apply(ex,cache,"proposed",answers)[2]):
+        assert f["resolved"][g.EXEMPT]==g.NO_CLAIM
+        assert g.EXEMPT not in f["estimate_keys"]
+        assert g.EXEMPT not in {q["key"] for q in f["questions"]+f["known"]}
+        assert all(f["resolved"][k]==v for k,v in extra.items())
+    assert g.EXEMPT not in answers
+
+
+def test_previously_entered_specific_claim_survives_without_a_new_question():
+    ex,cache=fixture()
+    prior="Podklad k výjimce z požadavků u památky"
+    for f in (contract.form({}, {g.EXEMPT:prior}),building.apply(ex,cache,"proposed",{g.EXEMPT:prior})[2]):
+        assert f["resolved"][g.EXEMPT]==prior
+        assert g.EXEMPT not in {q["key"] for q in f["questions"]}
+        assert not g.ordinary_assessment(prior)
 
 
 def pins():

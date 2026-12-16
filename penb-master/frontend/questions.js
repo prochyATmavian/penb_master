@@ -21,7 +21,7 @@ const wording = {
   "purpose.original_area": ["Jak velká byla vytápěná část před úpravami?", "Sečtěte plochy vytápěných podlaží včetně obvodových zdí."],
   "purpose.changed_envelope": ["Kolik čtverečních metrů stěn, oken, střech a podlah se upravuje?", "Sečtěte jen plochy, kterých se stavební změna týká. Okna a dveře započítejte jen jednou."],
   "purpose.final_envelope": ["Jak velká bude po úpravách celá plocha kolem vytápěných místností?", "Sečtěte stěny, okna, dveře, střechu a podlahy, které oddělují vytápěné místnosti od venku, země nebo nevytápěných prostor."],
-  "purpose.exemptions": ["Platí pro dům výjimka z energetických požadavků?", "Pokud ano, uveďte důvod a doklad. Pokud žádná neplatí, napište „bez výjimky“."],
+  "purpose.exemptions": ["Jaká výjimka byla dříve zadána?", "Zde můžete upravit dříve uložený důvod a podklad."],
   "purpose.project": ["Bude průkaz součástí projektu stavby?"],
   "purpose.designers": ["Kdo stavbu připravuje?", "Z titulní strany projektu opište název stavby, stavebníka, projektanty, čísla autorizace a stupeň dokumentace."],
   "geometry.plans": ["Jak velká jsou jednotlivá podlaží a jaký mají tvar?", "U každého podlaží doplňte chybějící vnější rozměry a výšku. U nepravidelného tvaru pomůže označení konkrétní části výkresu."],
@@ -219,12 +219,15 @@ export const QuestionRow = {
   data:()=>({source:null,trial:null,expanded:false,editing:false,trialEstimate:null}),
   computed:{
     copy(){
+      if(this.known && this.q.key==="purpose.exemptions")return {label:"Dříve zadaná výjimka",hint:"Uložený důvod a podklad můžete změnit."};
       if(this.q.automatic){
         const label={"purpose.date":"Datum posouzení","purpose.exemptions":"Výjimky","alternatives.measures":"Doporučená opatření",
           "alternatives.options":"Alternativní zdroje energie","bridges.details":"Přirážka na tepelné vazby"}[this.q.key];
         if(label)return {label,hint:this.q.key==="bridges.details"?"Uveďte ΔU ve W/(m²·K), případně popište podrobný výpočet.":""};
       }
-      if(this.q.guidance)return {label:this.q.key==="purpose.exemptions"?"Chcete uplatnit výjimku?":this.q.label,hint:this.q.guidance};return questionText(this.known?{...this.q,takeoff:null}:this.q);},
+      if(this.q.guidance)return {label:this.q.label,hint:this.q.guidance};
+      return questionText(this.known?{...this.q,takeoff:null}:this.q);
+    },
     fixedState(){return this.form?.building && ["purpose.state","purpose.date"].includes(this.q.key);},
     automatic(){return this.base ? this.trialEstimate ?? !!this.q.estimate : !!this.q.estimate;},
     previewChildren(){
@@ -311,8 +314,6 @@ export const QuestionRow = {
       <p v-if="copy.hint && !known && !automatic" class="qh" :id="q.key+'-hint'">{{copy.hint}}</p>
       <button v-if="!known && q.key==='zones.uses' && form.building?.plan?.pages.some(p=>doc.evidence.some(f=>f.preview&&f.id===p.asset_id))"
         type="button" class="secondary" :disabled="busy||dictating" @click="$emit('rooms')">Otevřít půdorysy</button>
-      <button v-if="!base && q.guidance && q.key==='purpose.exemptions' && !automatic && !known"
-        type="button" class="secondary" :disabled="busy||dictating" @click="select('Pro výpočet neuplatňujeme výjimku.')">Pokračovat bez výjimky</button>
       <div v-if="q.takeoff && !known" class="v2-focus">
         <p v-if="!q.takeoff.covered">Zkontrolujte, jestli v soupisu něco nechybí, a potvrďte jeho rozsah.</p>
         <button type="button" class="link" @click="$emit('inspect',q.takeoff.group)">Otevřít soupis ({{q.takeoff.rows}})</button>

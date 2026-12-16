@@ -79,6 +79,8 @@ def project_form(doc, variant=None):
 
 def answer_asset(doc, snapshot):
     values = dict(snapshot["answers"])
+    if snapshot.get("system_defaults"):
+        values["Výchozí nastavení výpočtu"] = snapshot["system_defaults"]
     model = snapshot.get("building", {})
     if model.get("automatic"):
         values["Automaticky doplněné údaje"] = model["automatic"]
@@ -116,7 +118,8 @@ def compile_mapping(doc, snapshot, response):
         raise ValueError(" · ".join(response["limitations"]))
     resolved = snapshot["resolved"]
     pages = snapshot["pages"]
-    answers = snapshot["answers"]
+    defaults = snapshot.get("system_defaults", {})
+    answers = {**defaults, **snapshot["answers"]}
     estimates = snapshot.get("estimates", {})
     t = doc.model_copy(deep=True)
     original_aids = {a["id"] for a in doc.evidence if not a.get("studio_answers")}
@@ -212,8 +215,9 @@ def compile_mapping(doc, snapshot, response):
     scope = {"whole_building": "whole_building", "part": "self_contained_part"}[resolved["purpose.scope"]]
     legal = pipeline["legal_scope"]
     automatic = snapshot.get("building", {}).get("automatic", {})
-    if "purpose.exemptions" in automatic:
+    if contract.EXEMPT in automatic or (contract.EXEMPT in defaults and contract.EXEMPT not in snapshot["answers"]):
         legal["exemptions"] = []
+        legal.pop("unit_invoice_substitution", None)
     if "bridges.details" in automatic:
         bridges = raw["bridges"].setdefault("calculation", {})
         detailed = any(bridges.get(k) is not None for k in ("detailed_thermal_bridges","coupled_thermal_bridges"))
@@ -233,6 +237,8 @@ def compile_mapping(doc, snapshot, response):
     def basis(key):
         if key in answers or key in estimates:
             source, locator = asset, key
+            if key in defaults and key not in snapshot["answers"]:
+                locator = "Výchozí nastavení výpočtu · " + key
             if key in automatic:
                 locator = "Automaticky · " + key + " · " + automatic[key]["reason"]
             if key in estimates:
@@ -472,6 +478,9 @@ def prepare(doc, snapshot, job, call, progress):
         "Neaktivní technologie nepřebírej z podkladů. Část estimates jsou schválené pracovní předpoklady, "
         "nejsou to ověřená fakta ani citace z výkresů. Uveď je jako odhady, použij jejich hodnoty. "
     )
+    if contract.EXEMPT in snapshot.get("system_defaults", {}):
+        instructions += ("Průkaz je vyžádaný. Neověřuj povinnost opatřit průkaz. Nepřidávej zákonnou výjimku ani "
+                         "náhradu vyúčtováním. Zachovej účel a rozhodné údaje pro energetické požadavky. ")
     if snapshot.get("building"):
         instructions += ("Výběr building.plan.pins určuje vytápění označených místností. Souřadnice jsou v desetitisícinách "
                          "rozměrů stránky od levého horního rohu. Každý bod v pořadí pins musí mít právě jednu Room, "
