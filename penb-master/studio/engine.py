@@ -9,6 +9,8 @@ ROOT = Path(__file__).resolve().parents[1]
 # In a checkout the shared engine lives one level above the application.
 _default_engine = ROOT.parent
 if not (_default_engine / "backend/penb_pipeline.py").is_file():
+    _default_engine = ROOT / "runtime/engine"
+if not (_default_engine / "backend/penb_pipeline.py").is_file():
     _default_engine = ROOT.parent / "semestrální projekt"
 ENGINE = Path(os.environ.get("REBUILD_ROOT", _default_engine)).resolve()
 DATA = Path(os.environ.get("PENB_DATA", ROOT / "runtime")).resolve()

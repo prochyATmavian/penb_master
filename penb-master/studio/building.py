@@ -6,7 +6,7 @@ scope is not zero, unheated boundaries do not become external windows.
 import math
 import re
 from collections import defaultdict
-from . import contract, model_extract as mx
+from . import contract, guidance, model_extract as mx
 from .engine import penb
 
 GROUPS = {"openings.inventory":"openings", "openings.types":"openings",
@@ -316,9 +316,19 @@ def apply(ex,cache,target,answers):
             derived.append(key)
         supplemental[key]=basis
         questions[key]=dict(group=group,rows=len(selected),gaps=gaps,covered=covered,conflict=disputed)
+    alerts=guidance.apply(ex,model,facts,manual,answers)
     form=contract.form(facts,manual)
     for q in form["questions"]+form["known"]:
         k=q["key"]
+        if k in alerts:
+            q["guidance"]=alerts[k]
+        if k in model["automatic"]:
+            q["automatic"]=model["automatic"][k]
+            row=q["automatic"]
+            if row.get("refs"):
+                q["sources"]=[dict(ref,value=q["value"],quality="complete",locator=row["reason"]) for ref in row["refs"]]
+            elif k==guidance.DATE:
+                q["sources"]=[]
         if k in questions:
             if not questions[k]["conflict"]:
                 q["takeoff"]=questions[k]
@@ -338,7 +348,8 @@ def compare(ex,cache,target):
     old,current=fields(base),fields(new)
     closed=(old-current)&new["resolved"].keys()
     openings=[r for r in model["elements"] if r["active"] and r["group"]=="openings"]
-    return dict(v1=len(old),v2=len(current),resolved=sorted(closed),deferred=sorted(old-current-closed),
+    auto={k for k,r in model["automatic"].items() if r["kind"] not in ("evidence","intake")} & closed
+    return dict(v1=len(old),v2=len(current),resolved=sorted(closed-auto),automatic=sorted(auto),deferred=sorted(old-current-closed),
         added=sorted(current-old),focused=sorted(q["key"] for q in new["questions"] if q.get("takeoff")),pages=len(ex["pages"]),
         calls=cache["calls"],seconds=cache["seconds"],hash=cache["fingerprint"][:12],
         target=target,version=cache["version"],observations=len(mx.ledger(ex)),conflicts=len(model["conflicts"]),

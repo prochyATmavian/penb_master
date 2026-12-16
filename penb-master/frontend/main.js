@@ -11,8 +11,9 @@ import { IntakeForm, IntakePanel, VoiceInput } from "./intake.js?v=8";
 import { DemoProject, ProjectHome, ProjectModeSwitch, loadDemo } from "./demo.js?v=20";
 import { ResultOverview } from "./results.js?v=1";
 import { Specialist } from "./specialist.js?v=16";
-import { QuestionRow, questionGroup, questionText } from "./questions.js?v=3";
-import { VariantSelect, BuildingPanel } from "./building.js?v=2";
+import { QuestionRow, questionGroup, questionText } from "./questions.js?v=4";
+import { VariantSelect, BuildingPanel } from "./building.js?v=3";
+import { HeatedRooms } from "./heated.js?v=1";
 import { Catalogue, loadPresets } from "./catalogue.js?v=3";
 
 const privacyVersion = "2026-12-14.3";
@@ -96,7 +97,7 @@ async function api(path, body) {
 createApp({
   provide(){return {portalApi:api, openCatalogue:spec=>this.$refs.catalogue.show(spec)};},
   components: {AccountMenu, AnalysisPanel, DocumentPicker, WelcomeGuide, ReportIssue, ResultFeedback, AdminBoard, AdminProject, IntakeForm, IntakePanel, VoiceInput,
-    VariantSelect, BuildingPanel, QuestionRow, Catalogue, ProjectHome, ProjectModeSwitch, DemoProject, ResultOverview,
+    VariantSelect, BuildingPanel, HeatedRooms, QuestionRow, Catalogue, ProjectHome, ProjectModeSwitch, DemoProject, ResultOverview,
   },
   data: () => ({
     steps, privacyVersion,
@@ -316,6 +317,8 @@ createApp({
     pending() {
       return (this.form && [...this.form.questions, ...this.form.known].some((q) => this.dirty(q))) || false;
     },
+    systemRows(){return (this.form?.known||[]).filter(f=>f.automatic);},
+    savedRows(){return (this.form?.known||[]).filter(f=>!f.automatic);},
     groups() {
       const groups = new Map();
       for (const q of this.form?.questions || []) {
@@ -1142,7 +1145,9 @@ createApp({
       try{
         const s=await api(this.path("answers"),{revision:this.doc.revision,token:this.form.token,values:{},...change});
         this.applyAnswers(s);
-      }catch(e){this.error=e.message;}finally{this.busy=false;}
+        if(change.rooms)delete this.drafts["zones.uses"];
+        return true;
+      }catch(e){this.error=e.message;return false;}finally{this.busy=false;}
     },
     async setEstimate(q, enabled) {
       if(this.viewer||this.busy)return;

@@ -32,7 +32,7 @@ def can_change(asset):
                                              "studio_answers", "sketch_original_id"))
 
 
-def ingest(project_id, items, *, sample=False, intake=False, intake_topics=None, replace_id=None):
+def ingest(project_id, items, *, sample=False, intake=False, intake_topics=None, intake_picks=None, replace_id=None):
     doc = store.get(project_id)
     retired = []
     if replace_id:
@@ -108,6 +108,8 @@ def ingest(project_id, items, *, sample=False, intake=False, intake_topics=None,
                 asset["studio_from_intake"] = True
             if intake_note:
                 asset["studio_intake"] = True
+                if intake_picks:
+                    asset["studio_intake_picks"] = intake_picks
             if origin:
                 asset["sketch_original_id"] = origin
             doc.evidence.append(asset)

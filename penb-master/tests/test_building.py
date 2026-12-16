@@ -53,7 +53,7 @@ def test_measured_geometry_never_closes_missing_thermal_data():
     data = cached(ex, reply)
     result = b.compare(ex, data, "proposed")
     assert result["resolved"] == [INV] and result["derived"] == 1
-    assert result["v1"] == result["v2"] + 1 and not result["deferred"]
+    assert result["v1"] == result["v2"] + 1 + len(result["automatic"]) and not result["deferred"]
     effective, _, form = b.apply(ex, data, "proposed", {})
     assert "3.36 m²" in form["resolved"][INV]
     assert effective["facts"][INV][0]["page"] == 2

@@ -4,6 +4,9 @@ cd "$(dirname "$0")"
 if [ -z "${REBUILD_ROOT:-}" ]; then
   if [ -f ../backend/penb_pipeline.py ]; then
     REBUILD_ROOT=$(cd .. && pwd)
+  elif [ -f runtime/engine/backend/penb_pipeline.py ]; then
+    REBUILD_ROOT=$(cd runtime/engine && pwd)
+    PENB_PYTHON=${PENB_PYTHON:-"../semestrální projekt/.venv/bin/python"}
   else
     REBUILD_ROOT=$(cd '../semestrální projekt' && pwd)
   fi

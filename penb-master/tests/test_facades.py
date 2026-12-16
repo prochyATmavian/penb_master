@@ -238,3 +238,18 @@ def test_interview_installed_pv_charges_battery_without_manual_mode(sample):
     assert result["options"]["installed_pv_kwp"]==20
     assert result["options"]["pv_kwp"]==0
     print("PV scenario",result["energy_class"],{k:round(v,1) for k,v in energy.items()})
+
+
+def test_v2_measures_are_a_separate_calculated_scenario(sample):
+    values,schedule,params,_=sample
+    options=facades.calculation_options(schedule,params["assumptions"],{})
+    result=facades.calculate(values,schedule,params["perimeter_m"],assumptions=params["assumptions"],
+                             options=options,auto_measures=True)
+    assert result["energy_class"]=="D"
+    assert result["primary_per_m2"]==pytest.approx(127.6709,abs=.001)
+    package=result["recommended"]
+    assert package["envelope_targets"]=={"wall":.30}
+    assert package["model_recovery"]==.75 and package["fan_energy_kwh"]>0
+    assert package["energy_class"]=="C"
+    assert package["annual_primary_kwh"]<result["annual_primary_kwh"]
+    assert not options["recovery"] and not options["pv_kwp"]

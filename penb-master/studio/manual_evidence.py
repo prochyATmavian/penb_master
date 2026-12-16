@@ -124,8 +124,15 @@ def seed(extraction, resolved):
             values[key] = value
     heated = unanimous(sorted(set(row["storeys"])) for page in pages
                        for row in page.get("heated_storeys", []) if row["state"] in accepted_states)
-    takeoff = room_areas.from_drawings(pages, heated)
+    from . import plan_rooms
+    model = extraction.get("building", {})
+    if "bridges.details" in model.get("automatic", {}):
+        values["bridge_delta_u"] = model["automatic"]["bridges.details"]["delta"]
+    pins = model.get("plan", {}).get("pins")
+    takeoff = plan_rooms.takeoff(extraction) if pins else room_areas.from_drawings(pages, heated)
     if takeoff:
+        if pins:
+            values["net_floor_area_m2"] = takeoff["net_floor_area_m2"]
         values.setdefault("net_floor_area_m2", takeoff["net_floor_area_m2"])
         if abs(values["net_floor_area_m2"] - takeoff["net_floor_area_m2"]) <= 0.1:
             values["windowed_floor_fraction"] = takeoff["windowed_floor_fraction"]

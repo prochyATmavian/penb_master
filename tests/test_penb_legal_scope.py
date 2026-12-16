@@ -321,7 +321,7 @@ def test_sale_or_public_duty_cannot_masquerade_proposed_as_current(state):
     assert any(x['code']=='actual_state_required' for x in l.evaluate(c)['blockers'])
 
 
-@pytest.mark.parametrize('d',['2026-07-31','2026-11-23','2030-01-01'])
+@pytest.mark.parametrize('d',['2026-07-31','2027-01-01','2030-01-01'])
 def test_outside_reviewed_legal_version_cannot_auto_accept(d):
     c=request();c['assessment_date']=d
     assert any(x['code']=='legal_version_review_required' for x in l.evaluate(c)['blockers'])
@@ -419,14 +419,15 @@ def test_mutated_typed_objects_are_revalidated_without_mutating_callers():
     with pytest.raises(ValueError):l.evaluate(c)
 
 
-@pytest.mark.parametrize('day',['2026-11-04','2026-11-14','2026-11-19','2026-11-20','2026-11-22'])
+@pytest.mark.parametrize('day',['2026-11-04','2026-11-14','2026-11-19','2026-11-20','2026-11-22','2026-12-16','2026-12-31'])
 def test_newly_reviewed_current_day_uses_same_legal_scope_without_future_approval(day):
     c=request();c['assessment_date']=day
     r=l.evaluate(c)
     assert r['ready_for_assessment']
-    assert r['legal_version']['law_review_through']=='2026-11-22'
+    assert r['legal_version']['law_review_through']=='2026-12-31'
+    assert r['legal_version']['fresh_version_check']['reviewed_on']=='2026-12-16'
     assert r['legal_version']['fresh_version_check']['current_decree_amendment']=='222/2024 Sb.'
     assert r['legal_version']['amendment_review']['identifier']=='197/2026 Sb.'
     assert not r['energy_methods_validated'] and not r['can_issue']
-    c['assessment_date']='2026-11-23'
+    c['assessment_date']='2027-01-01'
     assert any(x['code']=='legal_version_review_required' for x in l.evaluate(c)['blockers'])

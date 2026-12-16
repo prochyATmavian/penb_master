@@ -37,7 +37,10 @@ PICKERS = {
                    "Obchod nebo služby", "Smíšené využití"),
             picker("schedule", "Kdy se budova používá", "Celoročně", "V pracovní dny", "Sezónně", "Příležitostně")],
     "purpose": [picker("reason", "Účel průkazu", "Prodej", "Pronájem", "Novostavba", "Rekonstrukce", "Dotace"),
-                picker("state", "Posuzovaný stav", "Současný stav", "Navrhovaný stav")],
+                picker("state", "Posuzovaný stav", "Současný stav", "Navrhovaný stav", "Skutečné provedení"),
+                picker("project", "Bude průkaz součástí projektové dokumentace?", "Ano", "Ne"),
+                picker("authority", "Užívá budovu orgán veřejné moci?", "Ano", "Ne"),
+                picker("access", "Je budova určená pro návštěvy veřejnosti?", "Ano", "Ne")],
     "heat": [picker("heating", "Vytápění", "Plynový kotel", "Tepelné čerpadlo", "Dálkové vytápění",
                     "Elektrický kotel", "Elektrické přímotopy", "Kotel na tuhá paliva", "Kamna nebo krb",
                     "Více zdrojů", equipment=True),
@@ -46,9 +49,11 @@ PICKERS = {
     "air": [picker("ventilation", "Větrání", "Otevíráním oken", "Odtahové ventilátory",
                    "Nucené větrání s rekuperací", "Nucené větrání bez rekuperace", equipment=True),
             picker("cooling", "Chlazení", "Bez chlazení", "Klimatizace v části budovy",
-                   "Chlazení celé budovy", equipment=True)],
+                   "Chlazení celé budovy", equipment=True),
+            picker("humidity", "Je instalované zařízení pro úpravu vlhkosti?", "Ano", "Ne")],
     "other": [picker("pv", "Fotovoltaika", "Je instalovaná", "Není instalovaná", equipment=True),
               picker("solar", "Solární ohřev vody", "Je instalovaný", "Není instalovaný", equipment=True),
+              picker("other_source", "Je kromě fotovoltaiky další obnovitelný zdroj?", "Ano", "Ne"),
               picker("shading", "Venkovní stínění", "Venkovní žaluzie", "Rolety", "Markýzy",
                      "Pevné stínění", "Více druhů stínění", "Bez venkovního stínění")],
 }
@@ -318,7 +323,8 @@ def update(pid, form):
                 topics[index] = SLOTS[f["slot"]]
             elif f.get("role", "auto") != "auto":
                 topics[index] = DOCUMENT_TYPES[f["role"]]
-        evidence.ingest(pid, submission_items(db, pid, files, streams, content), intake=True, intake_topics=topics)
+        evidence.ingest(pid, submission_items(db, pid, files, streams, content), intake=True, intake_topics=topics,
+                        intake_picks={k:v for a in answers.values() if not a["unknown"] for k,v in a["picks"].items()})
         db.execute("DELETE FROM intake_drafts WHERE pid=?", (pid,))
         db.execute("DELETE FROM intake_files WHERE pid=?", (pid,))
     return {"submitted": True}

@@ -332,6 +332,10 @@ def run(doc, job, call, progress):
                 for key, entries in page_facts.items():
                     facts.setdefault(key, []).extend(entries)
     result = dict(source_sha=records.source_hash(doc), contract=contract.VERSION, facts=facts, pages=pages)
+    from . import guidance
+    for asset in doc.evidence:
+        if asset.get("studio_intake") and asset.get("studio_intake_picks"):
+            result["intake_choices"] = guidance.choices(asset)
     review.run(doc, result, job, call, progress)
     records.write(folder / "extraction.json", result)
     return dict(pages=len(pages), fields=len(facts))

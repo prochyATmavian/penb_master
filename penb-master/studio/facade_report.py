@@ -816,11 +816,23 @@ def create(path, values, r, *, photo=None, sources=()):
         body(values["heating.network"])
     body(values["dhw.details"])
     section("H  Doporučená opatření a alternativní systémy")
+    bridge_note = r.get("automatic", {}).get("bridges.details", {})
+    if bridge_note.get("kind") == "estimate":
+        body("Tepelné vazby – " + bridge_note["reason"])
     body(values["alternatives.options"])
     body(values["alternatives.measures"])
     variant = r["recommended"]
     if variant:
         sub("Vyčíslená varianta")
+        if variant.get("envelope_targets"):
+            labels={"wall":"stěny","ground":"podlaha","roof":"střecha","window":"okna","door":"dveře"}
+            targets=", ".join(f"{labels[k]} {n(u,2)}" for k,u in variant["envelope_targets"].items())
+            body("Modelový přepočet obálky pro U ve W/(m²·K) – " + targets +
+                 ". Mění se pouze horší konstrukce. Geometrie a prostup sluneční energie zůstávají stejné.")
+        if variant.get("model_recovery"):
+            body(f"Součástí modelu je také vyvážené větrání s rekuperací {n(100*variant['model_recovery'],0)} % a dvěma ventilátory po {n(opt['fan_sfp_each'],0)} W·s/m³. Instalaci a prostor pro rozvody je nutné ověřit.")
+        if variant.get("model_recovery") or variant.get("envelope_targets"):
+            body("Výpočet zachycuje jen uvedenou variantu. Další návrhy nejsou v úspoře zahrnuty.")
         if opt["recovery"]:
             body(
                 f"Vyvážené větrání se zpětným získáváním tepla. Modelová účinnost {n(100 * opt['recovery'], 0)} %, dva ventilátory po {n(opt['fan_sfp_each'], 0)} W·s/m³. Netěsnostmi nadále proudí venkovní vzduch."
@@ -863,10 +875,11 @@ def create(path, values, r, *, photo=None, sources=()):
         body(
             f"Měrné hodnoty jsou v kWh/(m²·rok). Třída dnes {r['energy_class']}, po modelovaných opatřeních {variant['energy_class']}."
         )
+    elif r.get("automatic", {}).get("alternatives.measures"):
+        if not (r["energy_class"]=="A" and r["classifications"]["delivered"]["energy_class"]=="A"):
+            body("Pro další přepočet chybí parametry navrhovaných technologií. Roční úsporu neuvádíme.")
     else:
-        body(
-            "Kvantifikovatelná varianta nebyla rozpoznána. Návrh opatření musí v tomto případě ověřit specialista."
-        )
+        body("Kvantifikovatelná varianta nebyla rozpoznána. Návrh opatření musí v tomto případě ověřit specialista.")
     section("I  Přehled plnění závazných požadavků")
     body(
         "Dokončená budova je posuzována ve stávajícím stavu. Závazný požadavek na stavební změnu se pro tento účel nestanoví."

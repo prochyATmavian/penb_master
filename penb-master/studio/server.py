@@ -17,6 +17,7 @@ from pydantic_core import to_json
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from . import building, interviews, model_extract
 from . import ai_quota, owner_codex, intake, agent, comparison, contract, evidence, facades, manual, manual_evidence, mapping, records, room_areas, parts
+from . import guidance, plan_rooms
 from .engine import DATA, ENGINE, ROOT, native, penb, penb_pipeline, source_data, store
 from .catalogue import catalogue
 from . import addressing, admin_activity, detailed as expert, penb_codex, project_lifecycle, review, variants
@@ -489,7 +490,7 @@ def add_interview(out, doc, extraction, variant=None):
     if form.get("building"):
         cache=model_extract.load(records.directory(doc.id),baseline)
         metrics=building.compare(baseline,cache,form["variant"])
-        metrics["labels"]={k:contract.INDEX[k]["label"] for group in ("resolved","deferred","added","focused")
+        metrics["labels"]={k:contract.INDEX[k]["label"] for group in ("resolved","automatic","deferred","added","focused")
                            for k in metrics[group]}
         form["comparison"]=metrics
     out["map"] = extraction.get("map", {})
@@ -498,7 +499,7 @@ def add_interview(out, doc, extraction, variant=None):
         if current_query.text != out["map"].get("query"):
             out["map"] = dict(message="Adresa se změnila. Ověřte novou adresu a okolí domu.", status="changed")
     for q in form["known"]:
-        if q["original"] is None and not q.get("takeoff"):
+        if q["original"] is None and not q.get("takeoff") and not q.get("automatic"):
             variants.add_choices(q, extraction)
     for q in form["questions"]:
         if q.get("takeoff") and not q["takeoff"]["conflict"]:
@@ -506,7 +507,7 @@ def add_interview(out, doc, extraction, variant=None):
             continue
         variants.add_choices(q, extraction)
         q["gap"] = extraction.get("gaps", {}).get(q["key"]) if q["kind"]=="text" else None
-        q["basis"] = extraction.get("supplements", {}).get(q["key"])
+        q["basis"] = None if q.get("guidance") else extraction.get("supplements", {}).get(q["key"])
         if q["key"] == addressing.KEY:
             # Never prepend prose about a failed search to the actual address.
             q["gap"] = q["basis"] = None
@@ -931,6 +932,11 @@ def prepare_input(pid, body, kind, request=None):
     chosen = variants.selected_sources(ex, snapshot["answers"])
     if form.get("building"):
         snapshot["interview_variant"]=form["variant"]
+        for key,row in form["building"]["automatic"].items():
+            if row.get("refs"):
+                chosen[key]=row["refs"]
+        if form["building"]["plan"].get("pins"):
+            chosen[plan_rooms.USE]=form["building"]["plan"]["refs"]
         for key in form["building"]["focus"]:
             if key in snapshot["answers"]:
                 chosen[key]=building.source_refs(ex["facts"].get(key,[]))
@@ -980,6 +986,7 @@ def calculate(pid: str, body: Calculate):
         raise ValueError("Podklady se změnily po přípravě. Výpočet vyžaduje novou kontrolu revize.")
     if prepared.get("method") == facades.METHOD:
         job = store.new_job(pid, FACADE_CALC, doc.revision)
+        job["generation_day"] = guidance.today()
         job["inputs_sha256"] = prepared["inputs_sha256"]
         if reviewed:
             job["reviewed_drawings"] = reviewed
@@ -1004,7 +1011,16 @@ def calculate(pid: str, body: Calculate):
         or preview["preview_sha256"] != prepared["preview_sha256"]
     ):
         raise ValueError("Výpočtové jádro nepřijalo aktuální zadání. Zkontrolujte revizi a vstupy.")
-    run = penb_pipeline.RunRequest(**params.model_dump(), preview_sha256=prepared["preview_sha256"])
+    if guidance.DATE in sealed.get("building",{}).get("automatic",{}):
+        day=guidance.today()
+        if sealed["resolved"][guidance.DATE]!=day:
+            data=params.model_dump()
+            data["legal_scope"]["assessment_date"]=day
+            params=penb_pipeline.Request.model_validate(data)
+            preview=penb_pipeline.preview(doc, params)
+            if not preview["ready_to_calculate"] or preview["document_questions"]:
+                raise ValueError("K dnešnímu dni je nutné znovu připravit výpočet.")
+    run = penb_pipeline.RunRequest(**params.model_dump(), preview_sha256=preview["preview_sha256"])
     return {"id": native.enqueue_penb_pipeline(doc, run, preview)["id"]}
 
 
@@ -1069,6 +1085,7 @@ class Answer(Revision):
 
 
 class Answers(Revision):
+    rooms: list[plan_rooms.Pin] | None = Field(default=None, max_length=250)
     values: dict[str, str | float | int]
     estimates: dict[str, bool] = Field(default_factory=dict)
     variant: str | None = None
@@ -1077,7 +1094,7 @@ class Answers(Revision):
     token: str
 
 
-def save_answers(pid, revision, token, values, estimates=None, *,elements=None,confirmed=None):
+def save_answers(pid, revision, token, values, estimates=None, *,elements=None,confirmed=None,rooms=None):
     require_phase(pid, "questions", "prepare_failed")
     doc = current(pid, revision)
     if form_token(doc) != token:
@@ -1087,6 +1104,21 @@ def save_answers(pid, revision, token, values, estimates=None, *,elements=None,c
     answer_file,undo_file=interviews.files(folder)
     answers=records.read(answer_file,{})
     previous = answers.copy()
+    if rooms is not None:
+        if not form.get("building") or values or estimates or elements or confirmed:
+            raise ValueError("Výběr místností uložte samostatně v modelu V2.")
+        if rooms:
+            answers[plan_rooms.KEY]=[p.model_dump() for p in rooms]
+            answers.pop(plan_rooms.USE,None)
+            estimates={plan_rooms.USE:False} if plan_rooms.USE in form["estimate_keys"] else {}
+        else:
+            answers.pop(plan_rooms.KEY,None)
+    elif plan_rooms.USE in values or (estimates or {}).get(plan_rooms.USE):
+        answers.pop(plan_rooms.KEY,None)
+    if form.get("building") and (guidance.DATE in values or guidance.DATE in (estimates or {})):
+        raise ValueError("Datum posouzení se doplní při vypracování průkazu.")
+    if form.get("building") and any((estimates or {}).get(k) for k in (guidance.EXEMPT,guidance.BRIDGE,guidance.MEASURES,guidance.OPTIONS)):
+        raise ValueError("Tento údaj zpracuje systém přímo podle podkladů. Při rozporu vyberte platný údaj.")
     if elements or confirmed:
         interviews.edit(form,answers,elements or {},confirmed or {})
     if form.get("building") and ("purpose.state" in values or "purpose.state" in (estimates or {})):
@@ -1155,7 +1187,7 @@ def answers(pid: str, body: Answers, request: Request = None):
         doc=current(pid,body.revision)
         if body.token!=form_token(doc):
             raise HTTPException(409,"Mezitím se změnil dotazník. Obnovte projekt.")
-        if body.values or body.estimates or body.elements or body.confirmed:
+        if body.values or body.estimates or body.elements or body.confirmed or body.rooms is not None:
             raise ValueError("Změnu verze proveďte samostatně.")
         variant=interviews.check(body.variant)
         folder=records.directory(pid)
@@ -1169,7 +1201,7 @@ def answers(pid: str, body: Answers, request: Request = None):
         interviews.select(folder,variant,ex)
         return state(pid,request)
     return save_answers(pid, body.revision, body.token, body.values, body.estimates,
-                        elements=body.elements,confirmed=body.confirmed)
+                        elements=body.elements,confirmed=body.confirmed,rooms=body.rooms)
 
 
 @app.get("/api/projects/{pid}/assets/{asset_id}")

@@ -27,10 +27,11 @@ METHOD = 'CZ-PENB-legal-scope-2026-10-28-v1'
 LAW_URL = 'https://www.e-sbirka.cz/sb/2000/406'
 DECREE_URL = 'https://www.e-sbirka.cz/sb/2020/264'
 LAW_REVIEW_FROM = date(2026, 8, 1)
-# The official Act and Decree amendment lists were rechecked on 22 November.
-# Act 197/2026 changes §13b(4). Decree 222/2024 remains the latest
-# amendment to Decree 264/2020 for the selected §7 and §7a routes.
-LAW_REVIEW_THROUGH = date(2026, 11, 22)
+# Consolidation 37 is effective 20 November through 31 December 2026.
+# Act 220/2026 §20 changes ecodesign provisions, not §7 or §7a.
+# Decree 222/2024 remains the latest amendment of Decree 264/2020.
+LAW_REVIEWED_ON = date(2026, 12, 16)
+LAW_REVIEW_THROUGH = date(2026, 12, 31)
 DECREE_FROM = date(2024, 9, 1)
 Purpose = Literal['new_building', 'major_change', 'other_change', 'extension',
     'sale', 'rent', 'public_authority', 'district_heating_change', 'voluntary']
@@ -415,7 +416,10 @@ def evaluate(value: Request | dict):
         required_outputs=outputs,classification_reference='nzeb_2022_common_scale',
         legal_version=dict(law_review_from=str(LAW_REVIEW_FROM),law_review_through=str(LAW_REVIEW_THROUGH),
             decree_effective_from=str(DECREE_FROM),source_urls=[LAW_URL,DECREE_URL],
-            fresh_version_check=dict(reviewed_on=str(LAW_REVIEW_THROUGH),
+            fresh_version_check=dict(reviewed_on=str(LAW_REVIEWED_ON),
+                consolidation_url='https://www.zakonyprolidi.cz/cs/2000-406/historie',
+                ecodesign_amendment_url='https://www.zakonyprolidi.cz/cs/2026-220#p20',
+                decree_url='https://www.zakonyprolidi.cz/cs/2020-264',
                 law_amendments_url='https://e-sbirka.gov.cz/sb/2000/406?zalozka=souvislosti',
                 decree_history_url='https://e-sbirka.gov.cz/sb/2020/264?zalozka=historie',
                 current_decree_amendment='222/2024 Sb.',

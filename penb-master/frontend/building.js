@@ -1,4 +1,4 @@
-import {questionText, questionGroup, SourceDialog} from "./questions.js?v=3";
+import {questionText, questionGroup, SourceDialog} from "./questions.js?v=4";
 
 const direction={N:"S",NE:"SV",E:"V",SE:"JV",S:"J",SW:"JZ",W:"Z",NW:"SZ",horizontal:"Vodorovně",unknown:"Neurčeno"};
 const boundary={outside:"Ven",unheated:"K nevytápěné části",inside:"Mimo tepelnou obálku",unknown:"Ověřit hranici"};
@@ -84,12 +84,12 @@ export const BuildingPanel={
   <section class="building-panel">
     <details class="v2-compare" v-if="comparison">
       <summary>Srovnání před vyplněním · V1 {{comparison.v1}} / V2 {{comparison.v2}} otázek</summary>
-      <p>Pro obě verze jsme předem zvolili stejný stav budovy. Používáme stejný rozbor bez dalších odpovědí a odhadů. Po výběru zařízení mohou přibýt další otázky.</p>
+      <p>Pro obě verze jsme předem zvolili stejný stav budovy. Vycházíme ze stejného rozboru bez odpovědí z druhého kroku. Pravidla, odhady a návrhy V2 uvádíme zvlášť. Po výběru zařízení mohou přibýt další otázky.</p>
       <p>{{comparison.pages}} stran · {{comparison.elements}} aktivních položek obálky · {{comparison.derived}} dopočtených ploch · sestavení V2 navíc {{fmt(comparison.seconds)}} s</p>
       <p v-if="comparison.opening_rows">Okna a dveře mají {{comparison.opening_rows}} řádků. Plochu známe u {{comparison.opening_areas}}, z toho u {{comparison.opening_geometry}} známe i orientaci a hranici vytápěného prostoru.</p>
       <p v-if="!comparison.resolved.length">Žádná další otázka se zatím z podkladů nevyřešila celá.</p>
-      <div v-for="(label,k) in {resolved:'Vyřešeno z podkladů',focused:'Upřesněno podle prvků',deferred:'Čeká na předchozí volbu',added:'Nově k ověření'}" :key="k">
-        <details v-if="comparison[k].length"><summary>{{label}} ({{comparison[k].length}})</summary>
+      <div v-for="(label,k) in {resolved:'Vyřešeno z podkladů',automatic:'Automatická pravidla, odhady a návrhy',focused:'Upřesněno podle prvků',deferred:'Čeká na předchozí volbu',added:'Nově k ověření'}" :key="k">
+        <details v-if="comparison[k]?.length"><summary>{{label}} ({{comparison[k].length}})</summary>
           <ul><li v-for="f in comparison[k]" :key="f">{{title(f)}}</li></ul></details>
       </div>
     </details>

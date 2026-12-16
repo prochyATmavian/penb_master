@@ -12,7 +12,8 @@
       { "imports": { "vue": "/engine-ui/vue.js" } }
     </script>
     <link rel="stylesheet" href="/pilot.css?v=29" />
-    <script type="module" src="/main.js?v=65"></script>
+    <link rel="stylesheet" href="/heated.css?v=1" />
+    <script type="module" src="/main.js?v=66"></script>
   </head>
   <body>
     <div id="app" v-cloak>
@@ -347,6 +348,15 @@
                 <p v-if="viewer" class="trial-note">Možnosti a katalogy si můžete vyzkoušet. Odpovědi uživatele se nezmění.</p>
                 <variant-select :value="form.variant||'v1'" :available="form.model_available" existing :viewer="!!viewer"
                   :disabled="busy||dictating" @select="selectInterview"></variant-select>
+                <details v-if="systemRows.length" class="known system-answers">
+                  <summary>Automaticky doplněno ({{systemRows.length}}) · zkontrolovat hodnoty a návrhy</summary>
+                  <question-row v-for="k in systemRows" :key="k.key" :q="k" known
+                    :form="form" :doc="doc" :base="viewer?.base" :heat="heatingAnswer" :busy="busy" :dictating="dictating"
+                    :value="value(k)" @update="drafts[k.key]=$event" @save="saveAnswer(k)" @estimate="setEstimate(k,$event)" @dictate="dictating=$event"></question-row>
+                </details>
+                <heated-rooms v-if="form.building?.plan" :key="doc.id+form.variant+'-rooms'" ref="rooms"
+                  :plan="form.building.plan" :doc="doc" :base="viewer?.base" :busy="busy||dictating" :notice="error"
+                  :answered="savedRows.some(q=>q.key==='zones.uses')" :persist="saveElements"></heated-rooms>
                 <building-panel v-if="form.building" ref="building" :key="doc.id+form.variant" :model="form.building" :comparison="form.comparison"
                   :doc="doc" :base="viewer?.base" :busy="busy||dictating" :notice="error" @persist="saveElements"></building-panel>
                 <details class="map-review" :open="!!mapContext?.message">
@@ -366,9 +376,9 @@
                   </div>
                 </details>
                 <div v-if="!viewer && form.can_undo" class="survey-options"><button class="link" :disabled="busy" @click="undoAnswer">Vrátit poslední změnu</button></div>
-                <details v-if="form.known.length" class="known">
-                  <summary>{{viewer?'Uložené údaje':'Zkontrolovat nebo změnit uložené údaje'}} ({{form.known.length}})</summary>
-                  <question-row v-for="k in form.known" :key="k.key" :q="k" known
+                <details v-if="savedRows.length" class="known">
+                  <summary>{{viewer?'Uložené údaje':'Zkontrolovat nebo změnit uložené údaje'}} ({{savedRows.length}})</summary>
+                  <question-row v-for="k in savedRows" :key="k.key" :q="k" known
                     :form="form" :doc="doc" :base="viewer?.base" :heat="heatingAnswer" :busy="busy" :dictating="dictating"
                     :value="value(k)" @update="drafts[k.key]=$event" @save="saveAnswer(k)" @estimate="setEstimate(k,$event)" @dictate="dictating=$event"></question-row>
                 </details>
@@ -376,7 +386,7 @@
                   <summary><span>{{name}}</span><small>{{qs.filter(q=>!q.estimate).length}} k doplnění<template v-if="qs.some(q=>q.estimate)"> · odhad {{qs.filter(q=>q.estimate).length}}×</template></small><ui-icon name="chevron" class="expand-icon"></ui-icon></summary>
                   <question-row v-for="q in qs" :key="q.key" :q="q"
                     :form="form" :doc="doc" :base="viewer?.base" :heat="heatingAnswer" :busy="busy" :dictating="dictating"
-                    :value="value(q)" @update="drafts[q.key]=$event" @save="saveAnswer(q)" @inspect="(g,id)=>$refs.building?.show(g,id)" @estimate="setEstimate(q,$event)" @dictate="dictating=$event"></question-row>
+                    :value="value(q)" @update="drafts[q.key]=$event" @save="saveAnswer(q)" @rooms="$refs.rooms?.show()" @inspect="(g,id)=>$refs.building?.show(g,id)" @estimate="setEstimate(q,$event)" @dictate="dictating=$event"></question-row>
                 </details>
               </fieldset>
 

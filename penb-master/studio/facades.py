@@ -2,7 +2,7 @@
 
 import hashlib
 import math
-from datetime import date
+from . import guidance, plan_rooms
 from pathlib import Path
 from typing import Literal
 
@@ -30,14 +30,14 @@ METHOD = "PENB master 2.0"
 IMPLEMENTATION_SHA = penb.digest(
     {
         name: hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
-        for name in ("facades.py", "comparison.py", "facade_report.py", "room_areas.py", "parts.py", "manual.py", "tzb.py")
+        for name in ("facades.py", "comparison.py", "facade_report.py", "room_areas.py", "guidance.py", "plan_rooms.py", "parts.py", "manual.py", "tzb.py")
     }
 )
 DECREE = "https://www.e-sbirka.cz/sb/2020/264"
 NORM_2011 = "https://csnonline.agentura-cas.cz/Detailnormy.aspx?k=89012"
 NORM_2025 = "https://csnonline.agentura-cas.cz/Detailnormy.aspx?k=520674"
 # Ordinary vertical elements, flat roof and slab, zone at 20 °C. Both editions agree for these types.
-UN = dict(wall=0.30, roof=0.24, ground=0.45, door=1.70, window=1.50)
+UN = guidance.UN
 
 
 def supported(values, *, manual=False):
@@ -45,7 +45,7 @@ def supported(values, *, manual=False):
         cp.supported(values, heat_sources=cp.SIMPLE_HEAT,manual=manual)
         and values.get("purpose.state") == "existing_actual"
         and values.get("purpose.reason") in {"voluntary", "sale", "rent"}
-        and "2024-09-01" <= str(values.get("purpose.date", "")) <= date.today().isoformat()
+        and "2024-09-01" <= str(values.get("purpose.date", "")) <= guidance.today()
     )
 
 
@@ -306,10 +306,27 @@ def section_e(zone, baseline, a, air_volume):
     )
 
 
-def improved_case(zone, services, config, options, a):
+def envelope_case(zone, schedule):
+    """Isolate an envelope change. Keep geometry, optics, systems and the reference unchanged."""
+    ranked=guidance.ranking([e.model_dump() for e in schedule.elements])
+    if not ranked:
+        return zone, {}
+    surfaces=[]
+    ground=zone.ground
+    for surface,e in zip(zone.surfaces,schedule.elements,strict=True):
+        if e.kind in ranked and e.u>UN[e.kind]:
+            resistance=surface.resistance_m2k_w + 1/UN[e.kind] - 1/e.u
+            surface=surface.model_copy(update={"resistance_m2k_w":resistance})
+            if e.kind=="ground":
+                ground=ground.model_copy(update={"floor_resistance_m2k_w":resistance})
+        surfaces.append(surface)
+    return zone.model_copy(update={"surfaces":surfaces,"ground":ground}), {k:UN[k] for k in ranked}
+
+
+def improved_case(zone, services, config, options, a, *, envelope=None):
     recovery = options["recovery"]
     pv = options["pv_kwp"]
-    if not recovery and not pv:
+    if not recovery and not pv and not envelope:
         return None
     leak = options["air_volume_m3"] * a["infiltration_ach"]
     hours=zone.hours
@@ -366,7 +383,8 @@ def prepare_case(values, schedule, perimeter, *, assumptions=None, options=None,
 
 
 def calculate(
-    values, schedule, perimeter, *, assumptions=None, options=None, progress=lambda message: None, manual=False
+    values, schedule, perimeter, *, assumptions=None, options=None, progress=lambda message: None, manual=False,
+    auto_measures=False
 ):
     progress("Počítám hodnocenou budovu z výměr jednotlivých fasád.")
     a, opts, (z, services, cfg, source_sha, schedule) = prepare_case(
@@ -395,12 +413,28 @@ def calculate(
     )
     progress("Počítám referenci pro dokončenou budovu a variantu úsporných opatření.")
     existing, _ = run_reference(z, services, cfg, values["purpose.date"], schedule, a, opts, "requirement")
-    improved = improved_case(z, services, cfg, opts, a)
+    scenario, targets = z, {}
+    assess_package=auto_measures and not (classes["delivered"]["energy_class"]==classes["nonrenewable_primary"]["energy_class"]=="A")
+    if assess_package:
+        scenario, targets = envelope_case(z, schedule)
+    improved = improved_case(scenario, services, cfg, opts, a, envelope=targets)
+    if (assess_package and values.get("ventilation.kind")=="natural"
+            and not opts["recovery"] and not opts["pv_kwp"]):
+        # Compare with the same indicative balanced ventilation package already used by the manual tool.
+        # Recalculate the fan load and the classification reference if this package is retained.
+        alternative = dict(opts, recovery=0.75)
+        candidate = improved_case(scenario, services, cfg, alternative, a, envelope=targets)
+        baseline = actual["annual_nonrenewable_primary_kwh"]
+        if candidate[0]["annual_primary_kwh"] < min(baseline, improved[0]["annual_primary_kwh"] if improved else baseline):
+            improved = candidate
+            improved[0]["model_recovery"]=alternative["recovery"]
     variant = None
     if improved:
         variant, improved_inputs = improved
+        if targets:
+            variant["envelope_targets"]=targets
         variant_reference = ref
-        if opts["recovery"]:
+        if opts["recovery"] or variant.get("model_recovery"):
             # Residential reference recovery is zero. Keep the original thermal airflow;
             # the changed reference system has two mechanical fans at the prescribed SFP.
             variant_reference, _ = run_reference(
@@ -563,6 +597,10 @@ def prepare(snapshot, job, call, revision):
     if "heating_generation_pct" in typed and schedule.heating_generation_pct != typed["heating_generation_pct"]:
         raise ValueError("Účinnost kotle neodpovídá odpovědi v dotazníku.")
     supplied = mapped.supplement.model_dump(exclude_none=True)
+    if guidance.MEASURES in snapshot.get("building", {}).get("automatic", {}):
+        # A suggestion is not an installed system or a specified PV capacity.
+        supplied.pop("proposed_pv_kwp", None)
+        supplied.pop("proposed_recovery", None)
     supplied.update({k: typed[k] for k in ("storage_l", "hot_water_c", "pipe_loss_operation") if k in typed})
     for k, value in supplied.items():
         if k not in EXTRA_FIELDS:
@@ -592,10 +630,14 @@ def prepare(snapshot, job, call, revision):
 
 
 def apply_room_schedules(snapshot, supplied, assumptions, options):
-    takeoff = room_areas.from_drawings(snapshot.get("pages", []), supplied.get("heated_storeys"))
+    pins = snapshot.get("building", {}).get("plan", {}).get("pins")
+    takeoff = (plan_rooms.takeoff(snapshot) if pins else
+               room_areas.from_drawings(snapshot.get("pages", []), supplied.get("heated_storeys")))
     if not takeoff:
         return
     options["room_takeoff"] = takeoff
+    if pins:
+        options["net_floor_area_m2"] = takeoff["net_floor_area_m2"]
     options.setdefault("net_floor_area_m2", takeoff["net_floor_area_m2"])
     if "clear_height_m" not in supplied and "clear_height_m" in takeoff:
         assumptions["clear_height_m"] = takeoff["clear_height_m"]
@@ -628,6 +670,9 @@ def run_job(doc, snapshot, job, progress):
         params["options"].update(branches.installed_pv(snapshot["resolved"]))
         apply_room_schedules(reviewed, dict(supplied, heated_storeys=reviewed["heated_storeys"]),
                              params["assumptions"], params["options"])
+    if guidance.DATE in snapshot.get("building", {}).get("automatic", {}):
+        day=job.get("generation_day") or guidance.today()
+        snapshot=dict(snapshot, resolved=dict(snapshot["resolved"], **{guidance.DATE:day}))
     return render_job(doc, snapshot, params, job, progress)
 
 
@@ -635,6 +680,7 @@ def render_job(doc, snapshot, params, job, progress, *, manual=False):
     from . import facade_report
 
     folder = records.directory(doc.id)
+    automatic = snapshot.get("building", {}).get("automatic", {})
     result = calculate(
         snapshot["resolved"],
         (cp.ManualSchedule if manual else cp.Schedule).model_validate(params["schedule"]),
@@ -642,8 +688,16 @@ def render_job(doc, snapshot, params, job, progress, *, manual=False):
         assumptions=params["assumptions"],
         options=params["options"],
         manual=manual,
+        auto_measures=guidance.MEASURES in automatic,
         progress=lambda msg: progress(job, msg),
     )
+    if automatic:
+        values = snapshot["resolved"].copy()
+        if guidance.MEASURES in automatic:
+            values[guidance.MEASURES]=guidance.measures(values,params["schedule"]["elements"],result["classifications"])
+        snapshot=dict(snapshot,resolved=values)
+        result["automatic"]={k:dict(row,value=values[k]) for k,row in automatic.items()}
+        result["assessment_date"]=values[guidance.DATE]
     result.update(
         snapshot_sha256=params["snapshot_sha256"],
         inputs_sha256=penb.digest(params),
@@ -656,6 +710,8 @@ def render_job(doc, snapshot, params, job, progress, *, manual=False):
         dict(
             params,
             resolved=snapshot["resolved"],
+            automatic=result.get("automatic", {}),
+            plan_selection=snapshot.get("building", {}).get("plan", {}).get("pins", []),
             estimates=snapshot.get("estimates", {}),
             source_inventory_sha256=snapshot["source_sha"],
             documents=[

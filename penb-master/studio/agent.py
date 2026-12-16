@@ -188,10 +188,16 @@ def worker(job):
                 from . import estimates
                 progress(job, "Dopočítávám označené údaje z podkladů a kontroluji navazující otázky.")
                 snap = estimates.complete(doc, snap, job, transform)
+            if job["kind"] == "studio-prepare" and (snap.get("estimate_keys") or snap.get("building")):
+                from . import guidance
+                guidance.finalize(snap)
                 records.write(folder / "submission.json", snap)
             if job["kind"] == "studio-facades-calc":
                 result = facades.run_job(doc, snap, job, progress)
-            elif job["kind"] == "studio-prepare" and facades.supported(snap["resolved"]):
+            elif job["kind"] == "studio-prepare" and facades.supported(snap["resolved"]) and not (
+                snap.get("building",{}).get("automatic") and
+                not facades.guidance.ordinary_assessment(snap["resolved"].get("purpose.exemptions",""))
+            ):
                 progress(job, "Převádím souhrnné výměry fasád a parametry soustav.")
                 try:
                     params = facades.prepare(snap, job, transform, doc.revision)

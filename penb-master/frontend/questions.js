@@ -215,11 +215,17 @@ export const QuestionRow = {
   components:{Pick,VoiceInput,SourceDialog},
   props:{q:Object,form:Object,doc:Object,base:String,known:Boolean,busy:Boolean,dictating:Boolean,
     value:[String,Number],heat:[String,Number]},
-  emits:["update","save","dictate","estimate","inspect"],
+  emits:["update","save","dictate","estimate","inspect","rooms"],
   data:()=>({source:null,trial:null,expanded:false,editing:false,trialEstimate:null}),
   computed:{
-    copy(){return questionText(this.known?{...this.q,takeoff:null}:this.q);},
-    fixedState(){return this.form?.building && this.q.key==="purpose.state";},
+    copy(){
+      if(this.q.automatic){
+        const label={"purpose.date":"Datum posouzení","purpose.exemptions":"Výjimky","alternatives.measures":"Doporučená opatření",
+          "alternatives.options":"Alternativní zdroje energie","bridges.details":"Přirážka na tepelné vazby"}[this.q.key];
+        if(label)return {label,hint:this.q.key==="bridges.details"?"Uveďte ΔU ve W/(m²·K), případně popište podrobný výpočet.":""};
+      }
+      if(this.q.guidance)return {label:this.q.key==="purpose.exemptions"?"Chcete uplatnit výjimku?":this.q.label,hint:this.q.guidance};return questionText(this.known?{...this.q,takeoff:null}:this.q);},
+    fixedState(){return this.form?.building && ["purpose.state","purpose.date"].includes(this.q.key);},
     automatic(){return this.base ? this.trialEstimate ?? !!this.q.estimate : !!this.q.estimate;},
     previewChildren(){
       if(!this.base || this.trial==null || this.automatic)return [];
@@ -299,9 +305,14 @@ export const QuestionRow = {
       <template v-else>
         <strong>{{copy.label}}</strong>
         <p class="known-value">{{entered}} {{q.unit||''}}</p>
-        <small v-if="fixedState">Stav se mění v nabídce Průchod.</small>
+        <small v-if="q.automatic" class="auto-note"><b>{{({estimate:"Pracovní odhad",intake:"Vstupní dotazník",proposal:"Návrh systému",rule:"Automaticky",evidence:"Z podkladů"})[q.automatic.kind]}}</b> · {{q.automatic.reason}}</small>
+        <small v-else-if="fixedState">Stav se mění v nabídce Průchod.</small>
       </template>
       <p v-if="copy.hint && !known && !automatic" class="qh" :id="q.key+'-hint'">{{copy.hint}}</p>
+      <button v-if="!known && q.key==='zones.uses' && form.building?.plan?.pages.some(p=>doc.evidence.some(f=>f.preview&&f.id===p.asset_id))"
+        type="button" class="secondary" :disabled="busy||dictating" @click="$emit('rooms')">Otevřít půdorysy</button>
+      <button v-if="!base && q.guidance && q.key==='purpose.exemptions' && !automatic && !known"
+        type="button" class="secondary" :disabled="busy||dictating" @click="select('Pro výpočet neuplatňujeme výjimku.')">Pokračovat bez výjimky</button>
       <div v-if="q.takeoff && !known" class="v2-focus">
         <p v-if="!q.takeoff.covered">Zkontrolujte, jestli v soupisu něco nechybí, a potvrďte jeho rozsah.</p>
         <button type="button" class="link" @click="$emit('inspect',q.takeoff.group)">Otevřít soupis ({{q.takeoff.rows}})</button>
@@ -396,7 +407,7 @@ export const QuestionRow = {
         <button v-if="!base" type="submit" class="secondary" :disabled="busy||dictating||!changed">{{known?'Uložit změnu':'Uložit'}}</button>
         <button v-else-if="trial!=null" type="button" class="link" @click="trial=null">Zrušit ukázku</button>
       </form>
-      <div v-if="!known || (editing && q.original===null)" class="estimate-choice" :class="{automatic}">
+      <div v-if="(!known || (editing && q.original===null)) && !q.automatic && !(form?.building && ['purpose.exemptions','bridges.details','alternatives.measures','alternatives.options'].includes(q.key))" class="estimate-choice" :class="{automatic}">
         <label><input type="checkbox" :checked="automatic" :disabled="busy||dictating"
           :aria-label="'Odhadnout systémem · '+copy.label" @change="toggleEstimate">Odhadnout systémem</label>
         <span v-if="automatic">{{base && trialEstimate!=null?'Ukázka se neukládá.':'Po pokračování systém doplní i navazující údaje. Výsledek uvidíte ve výpočtu.'}}</span>

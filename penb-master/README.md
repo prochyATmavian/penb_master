@@ -273,3 +273,13 @@ Nad jedním nebo více uloženými rozbory s již vytvořeným modelem lze ze sl
 ```sh
 python -m studio.benchmark runtime/studio/ID_PROJEKTU/extraction.json
 ```
+
+### Automatické doplnění a půdorysy ve V2
+
+V kroku **Doplnění údajů** otevřete **Automaticky doplněno**. U každé položky je vidět její původ. Výpočet upřednostní úpravu specialisty a doložené údaje před pracovními odhady. Při novém odeslání vstupního dotazníku se přenášejí jednoznačné volby pro odpovídající stav budovy. Volba „Nevím“ nepotvrzuje nepřítomnost zařízení. V porovnání verzí se zvlášť počítají pracovní odhady, automatická pravidla a návrhy.
+
+- Datum posouzení se aktualizuje při spuštění výpočtu podle času v Praze. Datum rozhodné pro stavební řízení zůstává samostatné. Jádro kontroluje období účinnosti ověřeného znění právních předpisů.
+- Bez podrobného výpočtu tepelných vazeb a bez doložené hodnoty se použije upravitelný pracovní odhad ΔU 0,05 W/(m²·K). Při rozporu v hodnotách je potřeba vybrat platný údaj.
+- Tlačítko **Označit vytápěné místnosti** otevře stránky podkladů. Vyberte režim, klikněte do místnosti a případně ji spojte s řádkem tabulky. Zkontrolujte všechna podlaží a výběr uložte. Úplná tabulka umožňuje sečíst čisté plochy vytápěných místností. Energeticky vztažná plocha se měří po vnějším obvodu, body samy neurčují plochy.
+- Bez konkrétního důvodu se výpočet provede bez uplatnění výjimky. Indicie otevře cílený dotaz. Výjimky z povinnosti opatřit průkaz se liší od výjimek z energetických požadavků podle [§ 7 a § 7a zákona č. 406/2000 Sb.](https://www.zakonyprolidi.cz/cs/2000-406#p7).
+- Systém seřadí konstrukce podle součtu ploch násobených kladným rozdílem U vůči porovnávacím hodnotám. Navrhne až tři skupiny konstrukcí a opatření podle technologií. Souhrnný výpočet umí přepočítat obálku a porovnat účinek modelové rekuperace včetně ventilátorů. Výchozí klasifikace zůstává samostatná. Technická, ekonomická a ekologická proveditelnost ani dosažení cíle podle [§ 7 a § 8 vyhlášky č. 264/2020 Sb.](https://www.zakonyprolidi.cz/cs/2020-264#p8) nejsou zaručeny.

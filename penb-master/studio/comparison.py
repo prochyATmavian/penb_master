@@ -236,6 +236,9 @@ def prepare(
         )
     schema = model.model_json_schema()
     result = call(job, prompt, schema, [], {})
+    bridge = snapshot.get("building", {}).get("automatic", {}).get("bridges.details")
+    if bridge:
+        result = dict(result, bridge_delta_u=bridge["delta"])
     schedule = model.model_validate(result)
     supplement = getattr(schedule, "supplement", None)
     validate(values, schedule, heat_sources=heat_sources,

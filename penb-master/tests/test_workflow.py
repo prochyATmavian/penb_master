@@ -41,6 +41,8 @@ def payload(m):
 
 @pytest.mark.parametrize("variant", ["v1", "existing_actual"])
 def test_http_flow_produces_native_pdf(tmp_path, monkeypatch, variant):
+    from studio import guidance
+    monkeypatch.setattr(guidance,"today",lambda: "2026-12-16")
     from studio import server, contract, agent, extract, mapping, records
     from studio.engine import ENGINE, store, penb
     from fastapi.testclient import TestClient
@@ -184,7 +186,8 @@ def test_http_flow_produces_native_pdf(tmp_path, monkeypatch, variant):
         r.raise_for_status()
         s = wait(c, base, "questions")
         assert s["form"]["variant"] == variant
-        assert s["remaining"] == 2
+        initial = 2 if variant=="v1" else 1
+        assert s["remaining"] == initial
         early_url = base + "/manual?from_extraction=true"
         early = c.get(early_url).json()
         assert early["from_extraction"] and early["draft"]["values"]["reference_area.area"] == 90
@@ -203,7 +206,7 @@ def test_http_flow_produces_native_pdf(tmp_path, monkeypatch, variant):
             },
         )
         assert bad.status_code == 422
-        assert c.get(base).json()["remaining"] == 2
+        assert c.get(base).json()["remaining"] == initial
         original = c.get(f"/api/projects/{doc.id}/assets/{ref['id']}")
         assert original.is_success and original.headers["content-disposition"].startswith("inline")
         # A specialist can reconsider an earlier answer, but never delegate a documented value.
@@ -214,16 +217,17 @@ def test_http_flow_produces_native_pdf(tmp_path, monkeypatch, variant):
             "values":{"heating.efficiency":87}})
         entered.raise_for_status()
         token = entered.json()["form"]["token"]
-        assert entered.json()["remaining"] == 1
+        assert entered.json()["remaining"] == initial-1
         r = c.post(
             base + "/answers",
-            json={"revision": doc.revision, "token": token, "values": {"purpose.date": "2026-10-28"}, "estimates":{"heating.efficiency":True}},
+            json={"revision": doc.revision, "token": token, "values": {"purpose.date": "2026-10-28"} if variant=="v1" else {}, "estimates":{"heating.efficiency":True}},
         )
         r.raise_for_status()
         s = r.json()
         assert s["remaining"] == 0
         assert s["form"]["estimate_keys"] == ["heating.efficiency"]
-        assert any(k["key"] == "purpose.date" and k["value"] == "2026-10-28" for k in s["form"]["known"])
+        day="2026-10-28" if variant=="v1" else guidance.today()
+        assert any(k["key"] == "purpose.date" and k["value"] == day for k in s["form"]["known"])
         assert c.post(base + "/prepare", json={"revision": doc.revision, "token": token}).status_code == 409
         r = c.post(base + "/prepare", json={"revision": doc.revision, "token": s["form"]["token"]})
         r.raise_for_status()
@@ -275,6 +279,7 @@ def test_http_flow_produces_native_pdf(tmp_path, monkeypatch, variant):
             json={"revision": doc.revision, "token": token, "key": "purpose.date", "value": "2026-10-27"},
         )
         assert r.status_code == 409
+        monkeypatch.setattr(guidance,"today",lambda: "2026-12-17")
         r = c.post(base + "/calculate", json={"revision": s["doc"]["revision"]})
         r.raise_for_status()
         s = wait(c, base, "result")

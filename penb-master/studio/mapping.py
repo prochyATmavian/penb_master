@@ -79,6 +79,13 @@ def project_form(doc, variant=None):
 
 def answer_asset(doc, snapshot):
     values = dict(snapshot["answers"])
+    model = snapshot.get("building", {})
+    if model.get("automatic"):
+        values["Automaticky doplněné údaje"] = model["automatic"]
+        for key in model["automatic"]:
+            values.pop(key, None)
+    if model.get("plan", {}).get("pins"):
+        values["Body v půdorysech"] = model["plan"]["pins"]
     if snapshot.get("estimates"):
         values["Pracovní odhady systému (nepotvrzeno)"] = snapshot["estimates"]
     content = (json.dumps(values, ensure_ascii=False, indent=2) + "\n").encode()
@@ -130,6 +137,8 @@ def compile_mapping(doc, snapshot, response):
             )
         if not r["source_ids"] or not set(r["source_ids"]) <= original_aids | {asset["id"]}:
             raise ValueError("Prostor odkazuje na neznámý podklad.")
+    from . import plan_rooms
+    plan_rooms.bind(snapshot.get("building", {}).get("plan", {}), room_data)
     t.rooms = [Room.model_validate(dict(r, origin="documents")) for r in room_data]
     if len({r.id for r in t.rooms}) != len(t.rooms):
         raise ValueError("Duplicitní identifikátory prostorů.")
@@ -202,6 +211,13 @@ def compile_mapping(doc, snapshot, response):
         zone_config.pop("residential_units", None)
     scope = {"whole_building": "whole_building", "part": "self_contained_part"}[resolved["purpose.scope"]]
     legal = pipeline["legal_scope"]
+    automatic = snapshot.get("building", {}).get("automatic", {})
+    if "purpose.exemptions" in automatic:
+        legal["exemptions"] = []
+    if "bridges.details" in automatic:
+        bridges = raw["bridges"].setdefault("calculation", {})
+        detailed = any(bridges.get(k) is not None for k in ("detailed_thermal_bridges","coupled_thermal_bridges"))
+        bridges["thermal_bridge_delta_u"] = 0 if detailed else automatic["bridges.details"]["delta"]
     legal.update(
         building_id=t.id,
         purpose=resolved["purpose.reason"],
@@ -217,6 +233,8 @@ def compile_mapping(doc, snapshot, response):
     def basis(key):
         if key in answers or key in estimates:
             source, locator = asset, key
+            if key in automatic:
+                locator = "Automaticky · " + key + " · " + automatic[key]["reason"]
             if key in estimates:
                 locator = "Pracovní odhad systému · " + key + " · " + estimates[key]["reason"]
         else:
@@ -455,6 +473,12 @@ def prepare(doc, snapshot, job, call, progress):
         "nejsou to ověřená fakta ani citace z výkresů. Uveď je jako odhady, použij jejich hodnoty. "
     )
     if snapshot.get("building"):
+        instructions += ("Výběr building.plan.pins určuje vytápění označených místností. Souřadnice jsou v desetitisícinách "
+                         "rozměrů stránky od levého horního rohu. Každý bod v pořadí pins musí mít právě jednu Room, "
+                         "s polem source_room_id rovno pin-1, pin-2 atd. a asset_id výkresu v source_ids. "
+                         "Použij je spolu s daným výkresem a označením, "
+                         "nikdy jako měřítko nebo hranici místností. Nevytápěné místnosti nezahrnuj do vytápěné plochy. "
+                         "Návrhy v automatic nejsou doklad o proveditelnosti nebo nákladech. ")
         instructions += ("V building je kontrolovaný soupis V2. Použij pouze prvky active=true, nepočítej je "
                          "podruhé z výkresů. Upravované hodnoty mají přednost. Rozliš hranici k nevytápěné "
                          "části. Nedoložené údaje nepokládej za nulové. Zohledni doplnění v resolved. ")
