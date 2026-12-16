@@ -259,3 +259,17 @@ Před spuštěním z čistého repozitáře a sestavením serverového balíčku
 Rhasspy a vytvoří lokální soubory v `frontend/assets/voice/` včetně licencí.
 Prohlížeč potřebuje HTTPS nebo localhost a přístup k mikrofonu. Model se načte při prvním použití
 (přibližně 49 MB). Přepis probíhá v zařízení. Do projektu se ukládá až text odpovědi.
+
+### Srovnání dotazníků V1 a V2
+
+V režimu **S AI** vyberte v nabídce **Průchod** buď původní dotazník V1 (výchozí), nebo V2 se stávajícím stavem, návrhem či skutečným provedením. Verzi lze měnit i v kroku **Doplnění údajů** před uzavřením zadání. Odpovědi, úpravy prvků a krok zpět jsou oddělené. Administrátor může v náhledu porovnat již připravené verze bez přepnutí projektu vlastníka. Ruční režim nevolá AI.
+
+V2 nad stejným rozborem stran sestaví soupis prvků s odkazy do dokumentů. První sestavení přidává volání modelu. Po změně stavu se soupis znovu použije. Plochy obdélníků dopočítá server z počtu a rozměrů. Starší datované návrhy stejné skupiny ponechá k ověření. Úplnost nelze předpokládat z dílčího výpisu. Například známá plocha okna sama nestačí k určení propustnosti skla. Ověřte soupis, nezařazené prvky i hranici vytápěné části.
+
+**Srovnání před vyplněním** porovnává stejné zadání stavu bez dalších odpovědí. Počet otázek ovlivňuje větvení. Sledujte zvlášť nově doložené údaje, odložené otázky, dotazy zpřesněné podle prvků a nové požadavky na ověření. Při kontrole porovnejte počty kusů, výměry a orientace s nezávislým výkazem. Menší počet otázek sám nepotvrzuje vyšší přesnost PENB.
+
+Nad jedním nebo více uloženými rozbory s již vytvořeným modelem lze ze složky aplikace přepočítat všechny tři stavy offline. Příkaz nic neukládá, nečerpá AI a vypíše souhrnné metriky a otisky vstupů do JSON.
+
+```sh
+python -m studio.benchmark runtime/studio/ID_PROJEKTU/extraction.json
+```

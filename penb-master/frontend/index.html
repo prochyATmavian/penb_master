@@ -11,8 +11,8 @@
     <script type="importmap">
       { "imports": { "vue": "/engine-ui/vue.js" } }
     </script>
-    <link rel="stylesheet" href="/pilot.css?v=28" />
-    <script type="module" src="/main.js?v=64"></script>
+    <link rel="stylesheet" href="/pilot.css?v=29" />
+    <script type="module" src="/main.js?v=65"></script>
   </head>
   <body>
     <div id="app" v-cloak>
@@ -225,6 +225,7 @@
                   <ui-icon name="download"></ui-icon>{{output.classified_draft?'Stáhnout návrh PENB':output.complete?'Stáhnout nepodepsaný PENB':'Stáhnout pracovní PDF'}}
                 </a>
               </div>
+              <variant-select v-if="!editor && editable && !viewer" :value="analysisVariant" :disabled="busy" @select="analysisVariant=$event"></variant-select>
               <details v-if="estimateRows.length" class="estimate-summary">
                 <summary>Pracovní odhady k ověření ({{estimateRows.length}})</summary>
                 <p>Před použitím průkazu ověřte předpoklady výpočtu. V ručním zadání můžete hodnoty upravit.</p>
@@ -342,8 +343,12 @@
                   Zastavit
                 </button>
               </div>
-              <fieldset v-if="form" class="questionnaire view-questions">
+              <fieldset v-if="form" :key="form.variant" class="questionnaire view-questions">
                 <p v-if="viewer" class="trial-note">Možnosti a katalogy si můžete vyzkoušet. Odpovědi uživatele se nezmění.</p>
+                <variant-select :value="form.variant||'v1'" :available="form.model_available" existing :viewer="!!viewer"
+                  :disabled="busy||dictating" @select="selectInterview"></variant-select>
+                <building-panel v-if="form.building" ref="building" :key="doc.id+form.variant" :model="form.building" :comparison="form.comparison"
+                  :doc="doc" :base="viewer?.base" :busy="busy||dictating" :notice="error" @persist="saveElements"></building-panel>
                 <details class="map-review" :open="!!mapContext?.message">
                   <summary>ČÚZK · {{mapContext?.address || 'Ověření adresy a okolí domu'}}</summary>
                   <p v-if="mapContext?.message" role="status">{{mapContext.message}}</p>
@@ -355,7 +360,7 @@
                     <p v-for="f in mapContext.facades" :key="f.edge">Fasáda {{f.edge}} · {{f.azimuth_deg}}° · délka {{f.length_m}} m<span v-if="f.profile.length"> · nejvyšší překážka z výšky 1,5 m: {{Math.max(...f.profile.map(r=>r.horizon_deg[0]))}}° nad obzorem</span><span v-if="f.direct_sun"> · přímé sluneční záření ve výškách 1,5 / 4,5 / 7,5 m: {{f.direct_sun.shaded_kwh_m2_year.join(' / ')}} kWh/m² za rok</span></p><small>Modelový klimatický rok MPO. Přímá složka na venkovní straně svislé fasády.</small></details>
                   </template>
                   <p v-else-if="!mapContext?.message">Společná kontrola porovná půdorysy, řez a dostupnou adresu s mapou.</p>
-                  <div v-if="!viewer" class="survey-options">
+                  <div v-if="!viewer && !form.building" class="survey-options">
                     <button class="secondary" :disabled="busy" @click="verifyAddress">{{checkingMap?'Ověřuji adresu…':'Ověřit adresu a mapu'}}</button>
                     <button class="link" :disabled="busy||!aiReady" @click="act('review')">Znovu ověřit všechny podklady s AI</button>
                   </div>
@@ -371,7 +376,7 @@
                   <summary><span>{{name}}</span><small>{{qs.filter(q=>!q.estimate).length}} k doplnění<template v-if="qs.some(q=>q.estimate)"> · odhad {{qs.filter(q=>q.estimate).length}}×</template></small><ui-icon name="chevron" class="expand-icon"></ui-icon></summary>
                   <question-row v-for="q in qs" :key="q.key" :q="q"
                     :form="form" :doc="doc" :base="viewer?.base" :heat="heatingAnswer" :busy="busy" :dictating="dictating"
-                    :value="value(q)" @update="drafts[q.key]=$event" @save="saveAnswer(q)" @estimate="setEstimate(q,$event)" @dictate="dictating=$event"></question-row>
+                    :value="value(q)" @update="drafts[q.key]=$event" @save="saveAnswer(q)" @inspect="(g,id)=>$refs.building?.show(g,id)" @estimate="setEstimate(q,$event)" @dictate="dictating=$event"></question-row>
                 </details>
               </fieldset>
 
@@ -379,7 +384,7 @@
                 <button v-if="emptyQuestions" class="link" @click="nextQuestion">Další otázka · zbývá {{emptyQuestions}}</button>
                 <small v-else-if="form.estimate_keys?.length">Systém doplní označené odpovědi ({{form.estimate_keys.length}}) a uvede důvody odhadů.</small>
                 <small v-else>Všechny otázky jsou vyplněné.</small>
-                <button class="primary" :disabled="!!viewer||busy||dictating||emptyQuestions>0||!aiReady" @click="act('prepare')">
+                <button class="primary" :disabled="!!viewer||busy||dictating||emptyQuestions>0||!aiReady||!!form.building?.conflicts?.length" @click="act('prepare')">
                   {{codexPlugin?'Pokračovat v Codexu':'Pokračovat ve zpracování'}}
                 </button>
               </div>

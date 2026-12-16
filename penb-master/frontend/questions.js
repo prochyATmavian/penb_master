@@ -62,6 +62,16 @@ const wording = {
 };
 
 export function questionText(q) {
+  if(q.takeoff){
+    const labels={
+      "openings.inventory":"Co ještě chybí u vyznačených oken a dveří?",
+      "openings.types":"Které vlastnosti zbývá u oken a dveří doplnit?",
+      "opaque.walls":"Co zbývá ověřit u uvedených stěn?",
+      "opaque.top":"Co ještě chybí u střechy a stropů?",
+      "opaque.base":"Co zbývá doplnit u podlah a konstrukcí u země?",
+    };
+    return {label:labels[q.key]||q.label,hint:"Vyberte položku v soupisu nebo dopište jen chybějící údaje. Vyplněné hodnoty už máme."};
+  }
   const [label, hint=""]=wording[q.key] || [q.label,q.hint];
   return {label,hint};
 }
@@ -133,7 +143,7 @@ export function answerVariants(q,doc){
   })).filter(item=>item.pages.length);
 }
 
-const SourceDialog = {
+export const SourceDialog = {
   inject:["portalApi"],
   props:{source:Object,question:Object,base:String,doc:Object,canUse:Boolean},
   emits:["close","use"],
@@ -205,10 +215,11 @@ export const QuestionRow = {
   components:{Pick,VoiceInput,SourceDialog},
   props:{q:Object,form:Object,doc:Object,base:String,known:Boolean,busy:Boolean,dictating:Boolean,
     value:[String,Number],heat:[String,Number]},
-  emits:["update","save","dictate","estimate"],
+  emits:["update","save","dictate","estimate","inspect"],
   data:()=>({source:null,trial:null,expanded:false,editing:false,trialEstimate:null}),
   computed:{
-    copy(){return questionText(this.q);},
+    copy(){return questionText(this.known?{...this.q,takeoff:null}:this.q);},
+    fixedState(){return this.form?.building && this.q.key==="purpose.state";},
     automatic(){return this.base ? this.trialEstimate ?? !!this.q.estimate : !!this.q.estimate;},
     previewChildren(){
       if(!this.base || this.trial==null || this.automatic)return [];
@@ -288,9 +299,24 @@ export const QuestionRow = {
       <template v-else>
         <strong>{{copy.label}}</strong>
         <p class="known-value">{{entered}} {{q.unit||''}}</p>
+        <small v-if="fixedState">Stav se mění v nabídce Průchod.</small>
       </template>
       <p v-if="copy.hint && !known && !automatic" class="qh" :id="q.key+'-hint'">{{copy.hint}}</p>
-      <div v-if="variants.length || pages.length || q.gap || q.basis" class="question-evidence">
+      <div v-if="q.takeoff && !known" class="v2-focus">
+        <p v-if="!q.takeoff.covered">Zkontrolujte, jestli v soupisu něco nechybí, a potvrďte jeho rozsah.</p>
+        <button type="button" class="link" @click="$emit('inspect',q.takeoff.group)">Otevřít soupis ({{q.takeoff.rows}})</button>
+        <div v-if="!automatic">
+          <button v-for="r in q.takeoff.gaps.slice(0,3)" type="button" class="v2-gap" @click="$emit('inspect',q.takeoff.group,r.id)">
+            <b>{{r.label}}</b> · {{r.missing.join(', ')}}
+          </button>
+          <details v-if="q.takeoff.gaps.length>3"><summary>Další položky ({{q.takeoff.gaps.length-3}})</summary>
+            <button type="button" class="v2-gap" v-for="r in q.takeoff.gaps.slice(3)" @click="$emit('inspect',q.takeoff.group,r.id)">
+              <b>{{r.label}}</b> · {{r.missing.join(', ')}}
+            </button>
+          </details>
+        </div>
+      </div>
+      <div v-else-if="variants.length || pages.length || q.gap || q.basis" class="question-evidence">
         <template v-if="variants.length">
           <p v-if="disputed" class="evidence-warning">Podklady se liší. Který údaj platí pro tento dům?</p>
           <p v-else class="evidence-title">Co uvádějí podklady</p>
@@ -345,7 +371,7 @@ export const QuestionRow = {
         </details>
       </div>
       <p v-else-if="!known && q.group!=='purpose' && choiceCount" class="missing-source">V podkladech jsme odpověď nenašli.</p>
-      <button v-if="known && (!base || choiceCount || preset || q.variants?.length)" type="button" class="link known-edit" :aria-expanded="editing"
+      <button v-if="known && !fixedState && (!base || choiceCount || preset || q.variants?.length)" type="button" class="link known-edit" :aria-expanded="editing"
         @click="editing=!editing">{{editing?'Skrýt možnosti':base?'Prohlédnout možnosti':'Upravit údaj'}}</button>
       <p v-if="known && editing && copy.hint" class="qh" :id="q.key+'-hint'">{{copy.hint}}</p>
       <div v-if="variants.length && !automatic" class="own-variant">

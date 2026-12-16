@@ -556,6 +556,9 @@ def prepare(snapshot, job, call, revision):
         heat_sources=cp.SIMPLE_HEAT,
     )
     schedule = cp.Schedule.model_validate(mapped.model_dump(exclude={"supplement"}))
+    if snapshot.get("building"):
+        from .building import check_schedule
+        check_schedule(snapshot["building"],schedule)
     assumptions = dict(cp.ASSUMPTIONS)
     if "heating_generation_pct" in typed and schedule.heating_generation_pct != typed["heating_generation_pct"]:
         raise ValueError("Účinnost kotle neodpovídá odpovědi v dotazníku.")

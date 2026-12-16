@@ -68,13 +68,13 @@ FIXED_PATHS.update({
 })
 
 
-def project_form(doc):
+def project_form(doc, variant=None):
     folder = records.directory(doc.id)
     ex = records.read(folder / "extraction.json")
     if not ex or ex["source_sha"] != records.source_hash(doc) or ex["contract"] not in contract.COMPATIBLE:
         raise ValueError("Rozbor neodpovídá aktuálním podkladům nebo verzi dotazníku.")
-    answers = records.read(folder / "answers.json", {})
-    return ex, answers, contract.form(ex["facts"], answers)
+    from . import interviews
+    return interviews.read(folder,ex,variant)
 
 
 def answer_asset(doc, snapshot):
@@ -454,6 +454,10 @@ def prepare(doc, snapshot, job, call, progress):
         "Neaktivní technologie nepřebírej z podkladů. Část estimates jsou schválené pracovní předpoklady, "
         "nejsou to ověřená fakta ani citace z výkresů. Uveď je jako odhady, použij jejich hodnoty. "
     )
+    if snapshot.get("building"):
+        instructions += ("V building je kontrolovaný soupis V2. Použij pouze prvky active=true, nepočítej je "
+                         "podruhé z výkresů. Upravované hodnoty mají přednost. Rozliš hranici k nevytápěné "
+                         "části. Nedoložené údaje nepokládej za nulové. Zohledni doplnění v resolved. ")
     context = {
         "project_id": doc.id,
         "answer_asset_id": aid,

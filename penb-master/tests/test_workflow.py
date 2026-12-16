@@ -3,6 +3,7 @@
 import json
 import time
 import fitz
+import pytest
 
 
 def isolate(path, monkeypatch):
@@ -38,7 +39,8 @@ def payload(m):
     return dict(revision=m["revision"], token=m["token"], own=m["own"], **m["draft"])
 
 
-def test_http_flow_produces_native_pdf(tmp_path, monkeypatch):
+@pytest.mark.parametrize("variant", ["v1", "existing_actual"])
+def test_http_flow_produces_native_pdf(tmp_path, monkeypatch, variant):
     from studio import server, contract, agent, extract, mapping, records
     from studio.engine import ENGINE, store, penb
     from fastapi.testclient import TestClient
@@ -143,6 +145,9 @@ def test_http_flow_produces_native_pdf(tmp_path, monkeypatch):
         ]
 
         def substitute(job, prompt, schema, images, sources):
+            if "coverage" in schema.get("properties", {}):
+                assert variant == "existing_actual"
+                return dict(elements=[], equipment=[], coverage=[])
             if schema == extract.SCHEMA:
                 return dict(
                     observations=observations,
@@ -175,9 +180,10 @@ def test_http_flow_produces_native_pdf(tmp_path, monkeypatch):
             )
 
         monkeypatch.setattr(agent, "transform", substitute)
-        r = c.post(base + "/analyze", json={"revision": doc.revision})
+        r = c.post(base + "/analyze", json={"revision": doc.revision, "variant": variant})
         r.raise_for_status()
         s = wait(c, base, "questions")
+        assert s["form"]["variant"] == variant
         assert s["remaining"] == 2
         early_url = base + "/manual?from_extraction=true"
         early = c.get(early_url).json()

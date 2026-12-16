@@ -113,6 +113,9 @@ def seed(extraction, resolved):
     values = choice_values(resolved)
     state = "proposed" if resolved.get("purpose.state") == "proposed" else "existing"
     accepted_states = {"unspecified", state}
+    if extraction.get("building"):
+        # Older page schemas have no distinct code for the post-construction survey.
+        accepted_states = {state} if resolved.get("purpose.state") != "as_built" else set()
     data = [item for page in pages for item in page.get("calculation_values", [])
             if item["state"] in accepted_states]
     for key in VALUE_KEYS:
@@ -146,5 +149,8 @@ def seed(extraction, resolved):
         rows = unanimous(schedules)
         if rows:
             elements[kind] = [dict(kind=kind, **row) for row in rows]
+    if extraction.get("building"):
+        from .building import manual_rows
+        elements.update(manual_rows(extraction["building"]))
     values.update(branches.manual_values(resolved))
     return values, elements

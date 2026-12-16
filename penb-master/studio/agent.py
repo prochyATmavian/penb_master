@@ -1,4 +1,4 @@
-"""Two bounded transformations. Codex returns data; the server owns all writes and transitions."""
+"""Bounded transformations. Codex returns data, the server owns writes and transitions."""
 
 import json
 import os
@@ -155,7 +155,25 @@ def worker(job):
         doc = store.get(job["project_id"])
         folder = records.directory(doc.id)
         if job["kind"] == "studio-analysis":
-            result = extract.run(doc, job, transform, progress)
+            from . import interviews, model_extract
+            variant=interviews.check(job.get("variant","v1"))
+            if job.get("review_only") and variant!="v1":
+                ex=records.read(folder/"extraction.json")
+                if not ex or ex["source_sha"]!=records.source_hash(doc):
+                    raise ValueError("Rozbor už neodpovídá podkladům.")
+                result=dict(pages=len(ex["pages"]),fields=len(ex["facts"]))
+            else:
+                result = extract.run(doc, job, transform, progress)
+                ex=records.read(folder/"extraction.json")
+            if variant!="v1":
+                # V1 is already valid. Keep it usable even when the optional step fails.
+                job["review_only"]=True
+                job["model_step"]=True
+                progress(job,"Sestavuji model V2 a kontroluji prvky mezi výkresy.")
+                model_extract.ensure(folder,ex,job,transform)
+                progress(job,"Ověřuji soupis a chybějící údaje.")
+                interviews.read(folder,ex,variant)
+            interviews.select(folder,variant,ex)
         else:
             snap = records.read(folder / "submission.json")
             if (

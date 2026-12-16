@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from pydantic_core import to_json
 from starlette.middleware.trustedhost import TrustedHostMiddleware
+from . import building, interviews, model_extract
 from . import ai_quota, owner_codex, intake, agent, comparison, contract, evidence, facades, manual, manual_evidence, mapping, records, room_areas, parts
 from .engine import DATA, ENGINE, ROOT, native, penb, penb_pipeline, source_data, store
 from .catalogue import catalogue
@@ -157,6 +158,10 @@ class NewProject(BaseModel):
 
 class Revision(BaseModel):
     revision: int = Field(ge=0)
+
+
+class Analyze(Revision):
+    variant: str = "v1"
 
 
 class Submit(Revision):
@@ -476,19 +481,29 @@ def create(body: NewProject, request: Request):
     return project_view(doc)
 
 
-def add_interview(out, doc, extraction):
+def add_interview(out, doc, extraction, variant=None):
     """Read the saved interview for the owner and for earlier steps of an admin preview."""
     stage = out["phase"]
-    _, saved_answers, form = mapping.project_form(doc)
+    baseline=extraction
+    extraction, saved_answers, form = mapping.project_form(doc,variant)
+    if form.get("building"):
+        cache=model_extract.load(records.directory(doc.id),baseline)
+        metrics=building.compare(baseline,cache,form["variant"])
+        metrics["labels"]={k:contract.INDEX[k]["label"] for group in ("resolved","deferred","added","focused")
+                           for k in metrics[group]}
+        form["comparison"]=metrics
     out["map"] = extraction.get("map", {})
     if out["map"].get("address"):
         current_query = review.find_address(doc, extraction.get("raw_facts", extraction["facts"]), saved_answers)
         if current_query.text != out["map"].get("query"):
             out["map"] = dict(message="Adresa se změnila. Ověřte novou adresu a okolí domu.", status="changed")
     for q in form["known"]:
-        if q["original"] is None:
+        if q["original"] is None and not q.get("takeoff"):
             variants.add_choices(q, extraction)
     for q in form["questions"]:
+        if q.get("takeoff") and not q["takeoff"]["conflict"]:
+            q["observations"]=[]
+            continue
         variants.add_choices(q, extraction)
         q["gap"] = extraction.get("gaps", {}).get(q["key"]) if q["kind"]=="text" else None
         q["basis"] = extraction.get("supplements", {}).get(q["key"])
@@ -500,7 +515,8 @@ def add_interview(out, doc, extraction):
     out["working_available"] = (
         stage == "prepare_failed" and not form["remaining"] and not form["estimate_keys"] and comparison.supported(form["resolved"])
     )
-    out["form"] = {k: form[k] for k in ("known", "questions", "version", "estimate_keys")}
+    out["form"] = {k: form[k] for k in ("known", "questions", "version", "estimate_keys",
+                   "variant","model_available","building","comparison") if k in form}
 
 
 @app.get("/studio/projects/{pid}")
@@ -527,6 +543,7 @@ def state(pid: str, request: Request = None):
                 "started",
                 "finished",
                 "analysis",
+                "model_step",
             )
         }
         if job
@@ -550,7 +567,7 @@ def state(pid: str, request: Request = None):
     if stage in ("questions", "prepare_failed"):
         add_interview(out, doc, extraction)
         out["form"]["token"] = form_token(doc)
-        undo = records.read(records.directory(pid) / "answers-undo.json", {})
+        undo = records.read(interviews.files(records.directory(pid))[1], {})
         out["form"]["can_undo"] = undo.get("after") == out["form"]["token"]
     if stage in ("ready", "working_ready", "calculate_failed", "working_calculate_failed", "result"):
         submission = records.read(records.directory(pid) / "submission.json", {})
@@ -790,12 +807,12 @@ def sample(pid: str, body: Revision):
 
 
 @app.post("/studio/projects/{pid}/analyze", status_code=202)
-def analyze(pid: str, body: Revision, request: Request = None):
+def analyze(pid: str, body: Analyze, request: Request = None):
     require_phase(pid, "upload", "analysis_failed")
     doc = current(pid, body.revision)
     if not any(a["kind"] != "sketchup" for a in doc.evidence):
         raise ValueError("Nahrajte čitelný podklad nebo uložte popis budovy.")
-    return start_agent(doc, ANALYSIS, request)
+    return start_agent(doc, ANALYSIS, request, variant=interviews.check(getattr(body,"variant","v1")))
 
 
 @app.post("/studio/projects/{pid}/verify-address")
@@ -807,8 +824,11 @@ def verify_address(pid: str, body: Submit, request: Request):
     if getattr(request.state, "hosted", False):
         from . import accounts
         accounts.limit(request, "verify-address", 12, 300)
-    ex, answers, _ = mapping.project_form(doc)
+    _, answers, _ = mapping.project_form(doc)
     folder = records.directory(pid)
+    if interviews.current(folder)!="v1":
+        raise ValueError("Ověření společné mapy je dostupné ve V1.")
+    ex = records.read(folder / "extraction.json")
     undo = records.read(folder / "answers-undo.json", {})
     review.recheck_address(doc, ex, answers)
     records.write(folder / "extraction.json", ex)
@@ -823,10 +843,12 @@ def review_sources(pid: str, body: Submit, request: Request = None):
     doc = current(pid, body.revision)
     if body.token != form_token(doc):
         raise HTTPException(409, "Dotazník se změnil. Obnovte projekt.")
+    if interviews.current(records.directory(pid))!="v1":
+        raise ValueError("Nové čtení společných podkladů spusťte ve V1.")
     return start_agent(doc, ANALYSIS, request, review_only=True)
 
 
-def start_agent(doc, kind, request=None, review_only=False):
+def start_agent(doc, kind, request=None, review_only=False, variant="v1"):
     codex = False
     owner = False
     hosted = request is not None and getattr(request.state, "hosted", False)
@@ -850,6 +872,8 @@ def start_agent(doc, kind, request=None, review_only=False):
     job = store.new_job(doc.id, kind, doc.revision)
     if review_only:
         job["review_only"] = True
+    if kind==ANALYSIS:
+        job["variant"]=variant
     job["desktop"] = desktop
     if codex:
         job["model"] = "codex-plugin"
@@ -892,6 +916,8 @@ def prepare_input(pid, body, kind, request=None):
     if body.token != form_token(doc):
         raise HTTPException(409, "Odpovědi se mezitím změnily. Obnovte dotazník.")
     ex, answers, form = mapping.project_form(doc)
+    if form.get("building",{}).get("conflicts"):
+        raise ValueError("V soupisu zvolte jednu variantu téhož prvku nebo opravte nesoulad plochy s rozměry.")
     if form["remaining"]:
         raise ValueError(f"K odevzdání zbývá vyplnit {form['remaining']} odpovědí.")
     if kind == WORK_MAP and (form["estimate_keys"] or not comparison.supported(form["resolved"])):
@@ -903,6 +929,11 @@ def prepare_input(pid, body, kind, request=None):
         **operands, resolved=form["resolved"], answers={k: v for k, v in answers.items() if k in active}
     )
     chosen = variants.selected_sources(ex, snapshot["answers"])
+    if form.get("building"):
+        snapshot["interview_variant"]=form["variant"]
+        for key in form["building"]["focus"]:
+            if key in snapshot["answers"]:
+                chosen[key]=building.source_refs(ex["facts"].get(key,[]))
     if chosen:
         snapshot["answer_sources"] = chosen
     if form["estimate_keys"]:
@@ -1028,10 +1059,7 @@ def download_result(pid, name, job):
 
 
 def form_token(doc, answers=None):
-    folder = records.directory(doc.id)
-    if answers is None:
-        answers = records.read(folder / "answers.json", {})
-    return penb.digest([doc.revision, contract.VERSION, answers, records.read(folder / "extraction.json", {}).get("review_sha")])
+    return interviews.token(doc,answers)
 
 
 class Answer(Revision):
@@ -1043,16 +1071,26 @@ class Answer(Revision):
 class Answers(Revision):
     values: dict[str, str | float | int]
     estimates: dict[str, bool] = Field(default_factory=dict)
+    variant: str | None = None
+    elements: dict[str,dict[str,str|int|float|bool|None]] = Field(default_factory=dict)
+    confirmed: dict[str, bool] = Field(default_factory=dict)
     token: str
 
 
-def save_answers(pid, revision, token, values, estimates=None):
+def save_answers(pid, revision, token, values, estimates=None, *,elements=None,confirmed=None):
     require_phase(pid, "questions", "prepare_failed")
     doc = current(pid, revision)
     if form_token(doc) != token:
         raise HTTPException(409, "Odpovědi se mezitím změnily. Obnovte dotazník.")
-    _, answers, form = mapping.project_form(doc)
+    _, _, form = mapping.project_form(doc)
+    folder=records.directory(pid)
+    answer_file,undo_file=interviews.files(folder)
+    answers=records.read(answer_file,{})
     previous = answers.copy()
+    if elements or confirmed:
+        interviews.edit(form,answers,elements or {},confirmed or {})
+    if form.get("building") and ("purpose.state" in values or "purpose.state" in (estimates or {})):
+        raise ValueError("Stav budovy se ve V2 mění přepínačem u modelu.")
     active = {q["key"] for q in form["questions"] + form["known"]}
     estimates = estimates or {}
     pending = {q["key"] for q in form["questions"]}
@@ -1082,10 +1120,12 @@ def save_answers(pid, revision, token, values, estimates=None):
     else:
         answers.pop(contract.ESTIMATES, None)
     if answers != previous:
-        folder = records.directory(pid)
+        if form.get("building"):
+            original=records.read(folder/"extraction.json")
+            building.apply(original,model_extract.load(folder,original),form["variant"],answers)
         after = form_token(doc, answers)
-        records.write(folder / "answers-undo.json", {"after": after, "previous": previous})
-        records.write(folder / "answers.json", answers)
+        records.write(undo_file, {"after": after, "previous": previous})
+        records.write(answer_file, answers)
     return state(pid)
 
 
@@ -1094,11 +1134,12 @@ def undo_answer(pid: str, body: Submit):
     require_phase(pid, "questions", "prepare_failed")
     doc = current(pid, body.revision)
     folder = records.directory(pid)
-    undo = records.read(folder / "answers-undo.json", {})
+    answer_file,undo_file=interviews.files(folder)
+    undo = records.read(undo_file, {})
     if not body.token or form_token(doc) != body.token or undo.get("after") != body.token:
         raise HTTPException(409, "Tuto změnu už nelze vrátit. Obnovte dotazník.")
-    records.write(folder / "answers.json", undo["previous"])
-    (folder / "answers-undo.json").unlink(missing_ok=True)
+    records.write(answer_file, undo["previous"])
+    undo_file.unlink(missing_ok=True)
     return state(pid)
 
 
@@ -1108,8 +1149,27 @@ def answer(pid: str, body: Answer):
 
 
 @app.post("/studio/projects/{pid}/answers")
-def answers(pid: str, body: Answers):
-    return save_answers(pid, body.revision, body.token, body.values, body.estimates)
+def answers(pid: str, body: Answers, request: Request = None):
+    if body.variant is not None:
+        require_phase(pid,"questions","prepare_failed")
+        doc=current(pid,body.revision)
+        if body.token!=form_token(doc):
+            raise HTTPException(409,"Mezitím se změnil dotazník. Obnovte projekt.")
+        if body.values or body.estimates or body.elements or body.confirmed:
+            raise ValueError("Změnu verze proveďte samostatně.")
+        variant=interviews.check(body.variant)
+        folder=records.directory(pid)
+        ex=records.read(folder/"extraction.json")
+        if not ex or ex["source_sha"]!=records.source_hash(doc):
+            raise ValueError("Podklady se změnily.")
+        if variant!="v1" and not model_extract.load(folder,ex):
+            return start_agent(doc,ANALYSIS,request,review_only=True,variant=variant)
+        if variant!="v1":
+            interviews.read(folder,ex,variant)
+        interviews.select(folder,variant,ex)
+        return state(pid,request)
+    return save_answers(pid, body.revision, body.token, body.values, body.estimates,
+                        elements=body.elements,confirmed=body.confirmed)
 
 
 @app.get("/api/projects/{pid}/assets/{asset_id}")

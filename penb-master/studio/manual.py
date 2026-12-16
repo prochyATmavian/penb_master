@@ -1141,7 +1141,10 @@ def context(doc, latest, *, own=False, from_extraction=False):
     else:
         resolved = interview["resolved"] if extraction is not None else snap["resolved"] if snap else {}
         groups, initial = new_form(resolved, params, extraction=extraction)
-    path = folder / ("manual-" + source + ".json")
+    draft_source = source
+    if extraction is not None and interview.get("building"):
+        draft_source = "v2-" + interview["variant"] + "-" + interview["building"]["fingerprint"][:16] + "-extraction"
+    path = folder / ("manual-" + draft_source + ".json")
     saved = records.read(path, {})
     # The source version and draft revision are both covered, even while the draft is incomplete.
     token = penb.digest(

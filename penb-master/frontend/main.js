@@ -11,7 +11,8 @@ import { IntakeForm, IntakePanel, VoiceInput } from "./intake.js?v=8";
 import { DemoProject, ProjectHome, ProjectModeSwitch, loadDemo } from "./demo.js?v=20";
 import { ResultOverview } from "./results.js?v=1";
 import { Specialist } from "./specialist.js?v=16";
-import { QuestionRow, questionGroup, questionText } from "./questions.js?v=2";
+import { QuestionRow, questionGroup, questionText } from "./questions.js?v=3";
+import { VariantSelect, BuildingPanel } from "./building.js?v=2";
 import { Catalogue, loadPresets } from "./catalogue.js?v=3";
 
 const privacyVersion = "2026-12-14.3";
@@ -95,7 +96,7 @@ async function api(path, body) {
 createApp({
   provide(){return {portalApi:api, openCatalogue:spec=>this.$refs.catalogue.show(spec)};},
   components: {AccountMenu, AnalysisPanel, DocumentPicker, WelcomeGuide, ReportIssue, ResultFeedback, AdminBoard, AdminProject, IntakeForm, IntakePanel, VoiceInput,
-    QuestionRow, Catalogue, ProjectHome, ProjectModeSwitch, DemoProject, ResultOverview,
+    VariantSelect, BuildingPanel, QuestionRow, Catalogue, ProjectHome, ProjectModeSwitch, DemoProject, ResultOverview,
   },
   data: () => ({
     steps, privacyVersion,
@@ -111,7 +112,7 @@ createApp({
     guest:false, dashboard:false, viewer:null, viewerFile:null, reportCount:0,
     doc: null, demo: null, demoStart: 1, demoStep: 1,
     phase: "upload",
-    remaining: null, estimates: {},
+    remaining: null, estimates: {}, analysisVariant:"v1",
     workingAvailable: false,
     job: null,
     aiOutput: null,
@@ -215,6 +216,7 @@ createApp({
       return this.busy || this.pending || this.dictating || !!this.description.trim() || this.manualRunning;
     },
     showAnalysis() {
+      if(this.job?.model_step)return false;
       return this.phase === "analyzing" || (this.phase === "analysis_failed" && !!this.job?.analysis?.total);
     },
     analysis() {
@@ -330,7 +332,7 @@ createApp({
       return ["analyzing", "preparing", "calculating"].includes(this.phase);
     },
     failed() {
-      return this.phase.endsWith("_failed");
+      return this.phase.endsWith("_failed") || (this.phase==="questions" && this.job?.model_step && this.job.status==="failed");
     },
     editable() {
       return this.phase === "upload" || this.phase === "analysis_failed";
@@ -929,6 +931,7 @@ createApp({
       return localStorage.getItem("penb-mode-"+id) || (p?.manual_status ? (p.manual_detailed?"detail-":"")+(p.manual_own ? "vlastni" : p.manual_from_extraction ? "podklady" : "rucni") : "ai");
     },
     async choose(id, mode = null, opened = false) {
+      this.analysisVariant="v1";
       this.projectNotice = "";
       this.archiveOpen = false;
       this.demo = null;
@@ -1093,7 +1096,8 @@ createApp({
           await this.persistAnswers();
           if ((action!=="review" && this.remaining) || this.pending) return;
         }
-        const result = await api(this.path(action), { revision: this.doc.revision, token: this.form?.token });
+        const result = await api(this.path(action), { revision: this.doc.revision, token: this.form?.token,
+          ...(action==="analyze"?{variant:this.analysisVariant}:{}) });
         if (result.codex_url?.startsWith("codex://new?prompt=")) location.assign(result.codex_url);
         await this.refresh();
       });
@@ -1107,6 +1111,38 @@ createApp({
     sourceLink(o) {
       if(this.viewer)return windowLink(this.viewer.base+"/files/"+encodeURIComponent(o.asset_id)+"?page="+(o.page||1));
       return this.asset({ id: o.asset_id }) + "#page=" + o.page;
+    },
+    async selectInterview(variant) {
+      if(!this.form||this.busy||this.dictating||this.form.variant===variant)return;
+      if(this.viewer){
+        const viewer=this.viewer;
+        this.busy=true;
+        try{
+          const data=await api(viewer.base+"/view?variant="+encodeURIComponent(variant));
+          if(!data.form)throw Error("Pro tuto variantu zatím chybí model.");
+          if(this.viewer===viewer){viewer.data=data;this.viewStep(2);}
+        }catch(e){this.error=e.message;}finally{this.busy=false;}
+        return;
+      }
+      await this.work(async()=>{
+        if(this.pending)await this.persistAnswers();
+        if(this.pending)return;
+        const s=await api(this.path("answers"),{revision:this.doc.revision,token:this.form.token,values:{},variant});
+        this.drafts={};
+        if(s.form)this.applyAnswers(s);
+        else {
+          if(s.codex_url?.startsWith("codex://new?prompt="))location.assign(s.codex_url);
+          await this.refresh();
+        }
+      });
+    },
+    async saveElements(change) {
+      if(this.viewer||this.busy||this.dictating)return;
+      this.busy=true;this.error="";
+      try{
+        const s=await api(this.path("answers"),{revision:this.doc.revision,token:this.form.token,values:{},...change});
+        this.applyAnswers(s);
+      }catch(e){this.error=e.message;}finally{this.busy=false;}
     },
     async setEstimate(q, enabled) {
       if(this.viewer||this.busy)return;
@@ -1138,7 +1174,7 @@ createApp({
         token: this.form.token,
         values: Object.fromEntries(Object.entries(submitted).map(([k,v])=>{
           const row=this.form.questions.find(q=>q.key===k);
-          return [k,row?.kind==="text" && !row.variants?.length && k!=="identity.address" && row.basis && v && !String(v).includes(row.basis) ? row.basis+"\nDoplnění specialisty: "+v : v];
+          return [k,row?.kind==="text" && !row.takeoff && !row.variants?.length && k!=="identity.address" && row.basis && v && !String(v).includes(row.basis) ? row.basis+"\nDoplnění specialisty: "+v : v];
         })),
       });
       this.applyAnswers(state,submitted);

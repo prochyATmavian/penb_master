@@ -373,7 +373,7 @@ def admin_project_view(uid: int, pid: str, request: Request):
 def admin_user_view(uid: int, pid: str, request: Request):
     admin(request)
     from . import admin_project
-    return admin_project.workflow(uid, pid)
+    return admin_project.workflow(uid, pid, request.query_params.get("variant"))
 
 
 @router.get("/auth/admin/users/{uid}/projects/{pid}/view/manual")

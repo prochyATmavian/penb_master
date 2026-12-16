@@ -187,17 +187,17 @@ def _display_output(output, current):
         output["reference_available"] = False
 
 
-def workflow(uid, pid):
+def workflow(uid, pid, variant=None):
     """Project screens use the same persisted state as the owner's UI, without changing identity."""
     project = _project(uid, pid)
     folder = records.directory(pid)
     try:
         data = server.state(pid)
-        if data["phase"] not in ("upload", "analysis_failed", "analyzing") and not data.get("form"):
+        if data["phase"] not in ("upload", "analysis_failed", "analyzing") and (variant is not None or not data.get("form")):
             extraction = records.read(folder / "extraction.json")
             if extraction:
                 try:
-                    server.add_interview(data, store.get(pid), extraction)
+                    server.add_interview(data, store.get(pid), extraction,variant)
                 except (KeyError, ValueError):
                     # An older interview may no longer fit the current contract.
                     data.pop("form", None)

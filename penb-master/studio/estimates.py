@@ -89,6 +89,12 @@ def propose(doc, snapshot, job, call, fields):
         "v resolved. Při chybějícím základním měřítku nelze vymyslet geometrii domu. "
         "Pokud nelze hodnotu obhájit, vrať prázdnou hodnotu a důvod.\n"
     )
+    if snapshot.get("building"):
+        model=snapshot["building"]
+        context["active_elements"]=[r for r in model["elements"] if r["active"]]
+        context["active_equipment"]=[r for r in model["equipment"] if r["active"]]
+        prompt += ("U prvků V2 doplň jen chybějící údaje jednotlivých řádků. Zachovej názvy, "
+                   "hodnoty i počty, neduplikuj doložené plochy. Pracuj jen se zvoleným stavem.\n")
     reply = call(job, prompt + json.dumps(context, ensure_ascii=False), schema, [], sources)
     result = {}
     for item in reply["estimates"]:
@@ -145,6 +151,10 @@ def complete(doc, snapshot, job, call):
         value, reason = suggestions.get(key, (None, ""))
         if value is None or value == "" or len(reason) < 8:
             raise ValueError(f"Odhad nemá dostatečný podklad. {f['label']} {reason[:240]}")
+        if key in snapshot.get("building",{}).get("focus",{}):
+            basis=snapshot["supplements"].get(key)
+            if basis and basis not in str(value):
+                value=basis+"\nOdhad chybějících údajů: "+str(value)
         value = resolved[key] = contract.normalize(f, value)
         estimates[key] = dict(value=value, reason=reason, label=f["label"],
                               display=(f["choices"] or {}).get(value, value), unit=f["unit"])
